@@ -74,6 +74,15 @@ Each edge runs in two phases:
 - **Phase 2 (if alive):** monthly short NIFTY straddle vs long top-10 constituent straddles, vega-weighted, delta-hedged at EOD with futures.
 - **Capacity:** moderate. **Main risk:** many legs × STT; margin. BANKNIFTY has monthlies only since Nov 2024, so the monthly tenor is the natural one.
 
+### E4: far out-of-the-money premium on the largest stocks (added 2026-11-29)
+
+- **Source:** the user's "Passive Income Club" iron-condor approach (Strategy 2 / 4), brought 2026-11-29. Its returns were a Monte Carlo on an assumed 82% win rate, so they are not evidence.
+- **Who pays us:** retail buys cheap far out-of-the-money options on household-name stocks; monthly tenor, results cycles removed.
+- **Data:** stock options and futures (bhavcopy), results events (as E1), AMFI market-cap lists for the top-50 universe.
+- **Phase 1:** sell the ~10-delta put and call at ≤ 21 days to expiry, buy back the day before expiry, results stock-months excluded; net P&L per cycle.
+- **Kill line:** cycle mean ≤ 0 or t < 2.0, < 0 in either half, ≤ 0 at 2 × spread, or ≤ 0 without the best year. Pre-registration: `E4_LARGECAP_CONDOR_PREREG_2026-11-29.md`.
+- **Phase 2 (if alive):** the 5-strike condor with leg-level 3× stops at EOD, RSI filter vs none, as a ₹5L portfolio.
+
 ## 5. Research standards
 
 1. **Pre-register before any run**, signed off by the user. A failed test is reported as failed, never re-tuned in the same round.
@@ -100,6 +109,7 @@ The v3 map is for **placing risk**: strikes, stops, hedge levels. It is not a so
 | E3 | Overnight vs intraday, phase 1 | **DEAD 2026-11-27** (net −7.1 / −6.3 bps a night at 2026 costs); closed | 0169450 | see `E3_OVERNIGHT_RESULTS_2026-11-27.md` |
 | E1 | Results-day vol, phase 1 | next | — | — |
 | E2 | Implied-correlation premium, phase 1 | after E1 | — | — |
+| E4 | Large-cap far-OTM premium (condor), phase 1 | **draft prereg 2026-11-29**, awaiting sign-off; spreads sampled 11-30 with E1 | E4_LARGECAP_CONDOR_PREREG_2026-11-29.md | — |
 | — | Widen the bhavcopy reader | index futures done (`core/fno/bhavcopy_futures.py`, ae333f8); stock options needed for E1/E2 | — | — |
 
 Parked (only when the user asks): MA cross run (`MA_CROSS_PREREG_2026-11-27.md`, code ready), Darvas exit pre-registration, map v3 test.
