@@ -41,9 +41,10 @@ Phase 1 measures the premium in the short legs themselves (naked, no wings, no s
 
 ## Spread calibration (before the run, no P&L)
 
-On **2026-11-30** (Monday), in the same 10:30, 12:30 and 14:30 IST runs as E1's calibration (`scripts/calibrate_option_spreads.py`, read-only Fyers quotes, no orders), add one more sample:
+On **2026-11-30** (Monday), at **10:35, 12:35 and 14:35 IST**, five minutes after each of E1's calibration runs and through the same script in its `--otm` mode (`scripts/calibrate_option_spreads.py`, read-only Fyers quotes, no orders, its own CSV `~/.quantos/e4_otm_spreads_20261130.csv`; E1's sample is unchanged), take this sample:
 
-- **Stocks:** every 2nd stock of the 50 largest on the AMFI list in force, alphabetical.
+- **Stocks:** every 2nd stock, alphabetical, of the 50 largest on the AMFI list in force (2026H1) that have stock options: 25 stocks, ADANIENT to ULTRACEMCO (checked against the Fyers symbol list 2026-11-29; VAML, TMCV and ICICIAMC have no stock options and are skipped).
+- **Strike ties:** puts go to the lower strike, calls to the higher.
 - **Expiry:** the Dec 2026 monthly.
 - **Strikes:** the listed put strike nearest 0.91 × spot, and the listed call strike nearest 1.09 × spot. That is about 10-delta for a 25% IV stock at ~30 days. The exact delta doesn't matter here; the spread on far out-of-the-money strikes does.
 - **h_otm** = the mean over quoted legs of (ask − bid) / 2 / mid. Legs with no bid or no ask are excluded and counted.

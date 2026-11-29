@@ -13,6 +13,14 @@ expiry; strike = the listed strike nearest spot (ties to the lower); both the ca
 quoted. A leg with no bid or no ask is recorded and excluded from h.
 
 h = mean over all quoted legs of (ask - bid) / 2 / mid.
+
+E4 mode (--otm, docs/E4_LARGECAP_CONDOR_PREREG_2026-11-29.md): every 2nd stock, alphabetical, of the
+50 largest on the AMFI list in force (--amfi CSV, rank order) that have stock options; nearest
+expiry; the put strike nearest 0.91 x spot (ties to the lower) and the call strike nearest
+1.09 x spot (ties to the higher). Same columns, its own CSV; h_otm = the same mean. E1's sample is
+unchanged.
+
+    python scripts/calibrate_option_spreads.py --otm --amfi data_cache/amfi_mcap/amfi_2026H1.csv         --out ~/.quantos/e4_otm_spreads_20261130.csv
 """
 
 from __future__ import annotations
@@ -23,6 +31,7 @@ import statistics
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -37,6 +46,41 @@ def sample(underlyings: list[str], step: int = STEP) -> list[str]:
 
 def atm_strike(strikes: list[float], spot: float) -> float:
     return min(strikes, key=lambda k: (abs(k - spot), k))
+
+
+OTM_PUT, OTM_CALL = 0.91, 1.09
+OTM_TOP, OTM_STEP = 50, 2
+
+
+def otm_strike(strikes: list[float], spot: float, right: str) -> float:
+    """Listed strike nearest 0.91 x spot (PE, ties lower) or 1.09 x spot (CE, ties higher)."""
+    if right == "PE":
+        t = spot * OTM_PUT
+        return min(strikes, key=lambda k: (abs(k - t), k))
+    t = spot * OTM_CALL
+    return min(strikes, key=lambda k: (abs(k - t), -k))
+
+
+def otm_sample(amfi_ranked: list[str], optionable: set[str], top: int = OTM_TOP, step: int = OTM_STEP) -> list[str]:
+    """Top `top` AMFI symbols (rank order) that have stock options, then every `step`-th alphabetically."""
+    keep = []
+    for sym in amfi_ranked:
+        if sym in optionable and sym not in keep:
+            keep.append(sym)
+        if len(keep) == top:
+            break
+    return sorted(keep)[::step]
+
+
+def load_amfi(path: Path) -> list[str]:
+    with path.open(encoding="utf-8") as f:
+        rows = sorted(csv.DictReader(f), key=lambda r: int(r["rank"]))
+    out = []
+    for r in rows:                                   # deep rows can carry no symbol at all
+        sym = r.get("nse_symbol") or (r["symbols"].split() or [""])[-1]
+        if sym:
+            out.append(sym)
+    return out
 
 
 def leg_row(ts, sym, spot, exp, k, right, v: dict) -> dict:
@@ -57,14 +101,14 @@ def summarize(rows: list[dict]) -> dict:
                 h_p75=statistics.quantiles(ok, n=4)[2] if len(ok) > 3 else float("nan"))
 
 
-def run(out: Path) -> int:
+def run(out: Path, otm: bool = False, amfi: Optional[Path] = None) -> int:
     from core.mcp_tools.live import LiveMarket
     from core.options import fyers_symbol_master as fsm
     m = LiveMarket()
     text = fsm._load_master_text("NSE_FO")
     rows_all = list(csv.reader(text.splitlines()))
     unders = [r[fsm._COL_UNDERLYING] for r in rows_all if len(r) > fsm._COL_OPTION_TYPE and r[fsm._COL_INSTRUMENT_TYPE] == "15"]
-    picks = sample(unders)
+    picks = otm_sample(load_amfi(amfi), set(unders)) if otm else sample(unders)
     ts = datetime.now(IST).strftime("%Y-%m-%d %H:%M")
     today = datetime.now(IST).date()
     out_rows = []
@@ -75,11 +119,18 @@ def run(out: Path) -> int:
             rs = [r for r in fsm._parse_rows(text, sym) if fsm._row_expiry(r) >= today]
             exp = min(fsm._row_expiry(r) for r in rs)
             rs = [r for r in rs if fsm._row_expiry(r) == exp]
-            k = atm_strike(sorted({float(r[fsm._COL_STRIKE]) for r in rs}), spot)
-            legs = {r[fsm._COL_OPTION_TYPE]: r[fsm._COL_FYERS_SYMBOL] for r in rs if float(r[fsm._COL_STRIKE]) == k}
+            strikes = sorted({float(r[fsm._COL_STRIKE]) for r in rs})
+            if otm:
+                ks = {right: otm_strike(strikes, spot, right) for right in ("CE", "PE")}
+            else:
+                k = atm_strike(strikes, spot)
+                ks = {"CE": k, "PE": k}
+            legs = {right: next(r[fsm._COL_FYERS_SYMBOL] for r in rs
+                                if r[fsm._COL_OPTION_TYPE] == right and float(r[fsm._COL_STRIKE]) == ks[right])
+                    for right in ("CE", "PE")}
             q = m.quotes([legs["CE"], legs["PE"]])
             for right in ("CE", "PE"):
-                out_rows.append(leg_row(ts, sym, spot, exp.isoformat(), k, right, q.get(legs[right], {})))
+                out_rows.append(leg_row(ts, sym, spot, exp.isoformat(), ks[right], right, q.get(legs[right], {})))
         except Exception as e:                       # one bad symbol never stops the sample
             out_rows.append(dict(ts_ist=ts, symbol=sym, spot="", expiry="", strike="", right="", bid="", ask="",
                                  mid="", half_spread_frac="", status=f"error: {str(e)[:80]}"))
@@ -97,6 +148,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--summary", type=Path)
+    ap.add_argument("--otm", action="store_true", help="E4 far out-of-the-money sample (needs --amfi)")
+    ap.add_argument("--amfi", type=Path, help="parsed AMFI market-cap CSV for --otm")
     a = ap.parse_args(argv)
     if a.summary:
         with a.summary.expanduser().open(encoding="utf-8") as f:
@@ -105,7 +158,9 @@ def main(argv=None) -> int:
             print(t, summarize([r for r in rows if r["ts_ist"] == t]))
         print("ALL", summarize(rows))
         return 0
-    return run(a.out.expanduser())
+    if a.otm and not a.amfi:
+        ap.error("--otm needs --amfi")
+    return run(a.out.expanduser(), otm=a.otm, amfi=a.amfi.expanduser() if a.amfi else None)
 
 
 if __name__ == "__main__":
