@@ -22,7 +22,7 @@ Phase 1 measures the premium in the short legs themselves (naked, no wings, no s
 
 - **Stock options and stock futures** from the cached NSE F&O bhavcopy, 2019-02-11 to the last expiry fully before 2026-11-27 (`core/fno/bhavcopy_options.py`, `core/fno/bhavcopy_futures.py`; both file generations).
 - **Results events** from `core/fno/results_events.py` (the same source and first-broadcast definition as E1).
-- **Universe lists:** AMFI's half-yearly market-cap classifications (`data_cache/amfi_mcap/`, 2017H2-2023H2 on disk). The lists from 2024H1 onward (published Jan/Jul each year) are downloaded from AMFI **before the run** and committed with the parse. If a list cannot be obtained, the last available one stays in force, and that is reported.
+- **Universe lists:** AMFI's half-yearly market-cap classifications, `data_cache/amfi_mcap/` (public data, gitignored), **2017H2 to 2026H1, no gaps**. The user supplied 2024H1, 2024H2, 2025H1, 2025H2 and 2026H1 on 2026-11-29; they were parsed with `scripts/parse_amfi_mcap.py` (5,049 / 5,097 / 5,158 / 5,372 / 5,427 rows; the only missing ranks are 4 rows near rank 5,040-5,135 in 2025H1). Every top-50 row in all five has an NSE symbol.
 - **Session calendar:** the bhavcopy dates, weekends and the Muhurat sessions excluded (E1 amendment 1).
 
 ## Definitions
@@ -73,7 +73,7 @@ Otherwise it is **DEAD**. It is reported as failed and not re-tuned: no other de
 
 ## Before the run
 
-1. AMFI lists 2024H1 onward downloaded, parsed, and committed.
+1. ~~AMFI lists 2024H1 onward downloaded and parsed.~~ Done 2026-11-29.
 2. Spread calibration (above), committed.
 3. **Data check (counts only, no P&L):** cycles, stock-cycles, legs chosen, sides skipped, results exclusions, exit-price fallbacks. Appended here.
 4. **Worked cases:** 5 stock-cycles (dates, F, strikes, IVs, deltas, entry and exit prices, gross), shown to the user.
