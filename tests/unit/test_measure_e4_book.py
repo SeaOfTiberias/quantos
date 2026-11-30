@@ -169,19 +169,19 @@ def test_book_skips_results_and_respects_caps():
 def test_book_margin_at_entry_blocks_when_cash_short():
     cy = _cycle([8.0, 5.0, 2.0], [3.0, 2.0, 0.5])
     c0 = cy.cands[0]
-    big = m.Cand("BIG", 2, 1100.0, 10_000, 10_000, "Energy", False, "clear", False, True, dict(c0.sides), {})
-    cy.cands.append(big)                              # 50 x 10,000 = Rs 5L of margin: breaks the half-cash rule
+    big = m.Cand("BIG", 2, 1100.0, 20_000, 20_000, "Energy", False, "clear", False, True, dict(c0.sides), {})
+    cy.cands.append(big)                              # Rs 14.4L of margin: breaks the half-cash rule (cash Rs 4L)
     bc = m.run_book([cy], h=0.0, floor=0.0)[0]
     assert [c.symbol for c, _ in bc.positions] == ["X"] and bc.counts["stock: margin at entry"] == 1
 
 
 def test_stress_window_flags_shortfall_when_the_normal_rule_holds():
     cy = _cycle([8.0, 5.0, 2.0], [3.0, 2.0, 0.5])
-    cy.cands[0].lot = 4_000                            # margin 200,000 + 88,000 = 288,000: cash 200k >= half
+    cy.cands[0].lot = 8_000                            # margin 400,000 + 176,000 = 576,000: cash 400k >= half
     old = m.STRESS_DAYS
     m.STRESS_DAYS = ((date(2024, 1, 2), date(2024, 1, 3)),)
     try:
         bc = m.run_book([cy], h=0.0, floor=0.0)[0]
     finally:
         m.STRESS_DAYS = old
-    assert bc.shortfall == [] and bc.shortfall_stress            # x1.5 = 432,000: cash ~204-212k < half
+    assert bc.shortfall == [] and bc.shortfall_stress            # x1.5 = 864,000: cash ~408-424k < half

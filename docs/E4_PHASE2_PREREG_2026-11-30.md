@@ -127,3 +127,12 @@ The broker check (ICICI Direct margin calculator, 1 lot, 29 Dec 2026 expiry, "fi
 | RELIANCE 1260/1210 PE + 1520/1580 CE condor | ₹71,571 | ₹43,930 (39% under) | ₹68,930 (4% under) |
 
 ICICI charges close to both sides of a condor. The draft proxy (wider side only) is 39% under, so the frozen rule would scale it by 1.63, which overstates single spreads by ~40%. Instead the proxy's shape changes: **margin = (sum of the open spreads' widths × lot) + 2% of F × lot**. It is within 20% of both broker figures, so **MARGIN_SCALE = 1.0**. More broker checks (other stocks), if the user sends them, can only raise the scale before the full run, never lower it.
+
+## Amendment 2 (2026-12-01, from the data check's counts, before any P&L): book size and data window
+
+The data check (`research/e4/e4_book_check_2026-12-01.txt`, counts only) on ₹5L: 6.2 positions a cycle; 439 stocks turned away for a full book and 173 for margin; about 13 stocks qualify per cycle before the caps. The ₹5L book cannot hold the 10 positions the design caps at. The user offered more capital (2026-12-01).
+
+- **B = ₹10,00,000**, still 60% pledged NIFTYBEES and 40% cash (₹4L). Sizing: 10 positions at about ₹50k margin each (mostly single verticals) is about ₹5L normally and ₹7.5L on a stress day, which needs ₹3.75L cash under the half-cash rule. Backtest only; any live capital is the user's separate decision.
+- Every other rule is unchanged. The verdict checks are relative to B (monthly return on B, drawdown ≤ 25% of B).
+- **Data window:** a cycle whose E is after the local L1 store's last bar (2026-10-23) has no L-swing levels. It is dropped and reported (the 2026-11 cycle), not counted as a zero month.
+- Reporting fixes: the lot proxy error is split at 2024-11-20 (SEBI's ₹15L contract value); "book full" is now counted only for stocks that otherwise qualify.

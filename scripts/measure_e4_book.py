@@ -35,7 +35,7 @@ from core.fno import bhavcopy_futures as bf       # noqa: E402
 from core.fno import bhavcopy_options as bo       # noqa: E402
 
 # ---------------------------------------------------------------- frozen (prereg)
-B = 500_000.0                    # book capital, rupees
+B = 1_000_000.0                  # book capital, rupees (amendment 2: was Rs 5L; sized from the data check counts)
 COLL_FRAC = 0.60                 # held as NIFTYBEES, pledged
 CASH0 = B * (1 - COLL_FRAC)
 HAIRCUT = 0.06                   # ICICI Direct SAM haircut on NIFTYBEES (user, 2026-11-30)
@@ -57,6 +57,7 @@ DSR_PASS = 0.95
 DD_MAX = 0.25
 SECTOR_DIR = Path("data_cache/nse_sector_lists")
 OUT = Path("research/e4")
+CACHE = Path("data_cache/e4_book_cycles.pkl")    # market data only (no P&L); delete or --rebuild to refresh
 
 
 # ---------------------------------------------------------------- pure rules (unit-tested)
@@ -351,6 +352,9 @@ def build() -> tuple[list[CycleData], Counter]:
                     continue
                 cy.fut.setdefault(sym, {})[s] = fs[n]
                 cy.px.setdefault((sym, right, k), {})[s] = p1.exit_price(rows.get((n, right, k)), fs[n], k, right)[0]
+        if all(c.side_why.get("PE") == "lane: no L1 bar at E" for c in cy.cands):
+            g[f"cycle dropped: no L1 bars at E ({exp})"] += 1     # the local store ends before E
+            continue
         out.append(cy)
         print(f"{exp} E {e} X {x}: {len(cy.cands)} stocks, {sum(len(c.sides) for c in cy.cands)} sides",
               file=sys.stderr, flush=True)
@@ -426,9 +430,6 @@ def run_book(cycles: list[CycleData], wing_n: int = WING_N, rights=("PE", "CE"),
         coll = B * COLL_FRAC * nf_e / nifty0
         margin_used, per_sector = 0.0, Counter()
         for c in cy.cands:
-            if len(bc.positions) >= MAX_POS:
-                bc.counts["stock: book full"] += 1
-                continue
             if c.skip:
                 bc.counts[f"stock: results skip ({c.skip_why})"] += 1
                 continue
@@ -453,6 +454,9 @@ def run_book(cycles: list[CycleData], wing_n: int = WING_N, rights=("PE", "CE"),
                     continue
                 spreads.append(sp)
             if not spreads:
+                continue
+            if len(bc.positions) >= MAX_POS:
+                bc.counts["stock: book full"] += 1
                 continue
             if per_sector[c.sector] >= MAX_SECTOR:
                 bc.counts["stock: sector cap"] += 1
@@ -556,7 +560,7 @@ def check_report(cycles: list[CycleData], g: Counter) -> list[str]:
         for c in cy.cands:
             conf[(c.skip, c.actual_event)] += 1
             if c.lot_real:
-                lot_err.append(lot_proxy(c.f) / c.lot_real - 1)
+                lot_err.append((cy.e < date(2024, 11, 20), lot_proxy(c.f) / c.lot_real - 1))
     out = ["# E4 phase 2 data check (counts only, no P&L)", "",
            f"cycles {len(cycles)} ({cycles[0].expiry} .. {cycles[-1].expiry}); global {dict(g)}",
            f"positions per cycle: mean {statistics.mean(pos):.1f}, min {min(pos)}, max {max(pos)}; "
@@ -567,10 +571,15 @@ def check_report(cycles: list[CycleData], g: Counter) -> list[str]:
             f"traded but event (leakage) {conf[(False, True)]}; traded, no event {conf[(False, False)]}"]
     why = Counter(c.skip_why for cy in cycles for c in cy.cands)
     out += [f"  rule outcome: {dict(why)}"]
-    if lot_err:
-        out += ["", f"lot proxy vs bhavcopy lot ({len(lot_err)} stock-cycles with both): "
-                    f"mean error {statistics.mean(lot_err):+.1%}, median {statistics.median(lot_err):+.1%}, "
-                    f"min {min(lot_err):+.1%}, max {max(lot_err):+.1%}"]
+    for era, name in ((True, "before 2024-11-20 (Rs 5L minimum contract value)"), (False, "from 2024-11-20 (Rs 15L)")):
+        xs = [v for a, v in lot_err if a == era]
+        if xs:
+            out += [f"lot proxy vs bhavcopy lot, {name}: {len(xs)} stock-cycles, mean error {statistics.mean(xs):+.1%}, "
+                    f"median {statistics.median(xs):+.1%}, min {min(xs):+.1%}, max {max(xs):+.1%}"]
+    qual = [bc.counts["positions"] + bc.counts["stock: book full"] + bc.counts["stock: margin at entry"]
+            + bc.counts["stock: sector cap"] for bc in book]
+    out += [f"stocks qualifying per cycle (before book, sector and margin caps): median {statistics.median(qual):g}, "
+            f"mean {statistics.mean(qual):.1f}, 90th pct {sorted(qual)[int(0.9 * len(qual))]}"]
     peaks = [bc.margin_peak for bc in book]
     out += ["", f"entry margin: mean Rs {statistics.mean(peaks):,.0f}, max Rs {max(peaks):,.0f} "
                 f"(cash limit at start Rs {CASH0 / CASH_SHARE:,.0f})"]
@@ -655,8 +664,14 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--worked", action="store_true")
+    ap.add_argument("--rebuild", action="store_true", help="re-read the bhavcopies instead of the cache")
     a = ap.parse_args(argv)
-    cycles, g = build()
+    import pickle
+    if CACHE.exists() and not a.rebuild:
+        cycles, g = pickle.loads(CACHE.read_bytes())
+    else:
+        cycles, g = build()
+        CACHE.write_bytes(pickle.dumps((cycles, g)))
     if a.check:
         out = check_report(cycles, g)
     elif a.worked:
