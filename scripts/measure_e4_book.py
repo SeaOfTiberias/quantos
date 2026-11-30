@@ -45,7 +45,7 @@ STRESS_DAYS = ((date(2020, 2, 20), date(2020, 4, 30)), (date(2022, 5, 1), date(2
                (date(2024, 6, 3), date(2024, 6, 7)))
 CASH_SHARE = 0.50                # SEBI: cash >= 50% of margin
 EXPOSURE = 0.02                  # exposure margin, fraction of F x lot
-MARGIN_SCALE = 1.0               # set from the broker calibration and committed before the full run
+MARGIN_SCALE = 1.0               # broker check 2026-12-01: proxy 13% / 4% under ICICI (spread / condor), inside 20%: no scale
 WING_N, WING_MAX = 5, 8
 WINGS_REPORTED = (4, 6, 8)
 STOP_X = 3.0                     # close when the loss reaches 3 x credit
@@ -79,10 +79,11 @@ def lot_proxy(f: float) -> int:
 
 
 def margin_proxy(widths: list[float], lot: int, f: float, scale: float = MARGIN_SCALE) -> float:
-    """The wider open spread's width x lot, plus exposure margin of 2% of F x lot, times the calibration scale."""
+    """Amendment 1 (ICICI, 2026-12-01: a RELIANCE condor is charged ~both sides): the sum of the open
+    spreads' widths x lot, plus exposure margin of 2% of F x lot, times the calibration scale."""
     if not widths:
         return 0.0
-    return (max(widths) * lot + EXPOSURE * f * lot) * scale
+    return (sum(widths) * lot + EXPOSURE * f * lot) * scale
 
 
 def margin_ok(margin: float, collateral: float, haircut: float, cash: float) -> bool:

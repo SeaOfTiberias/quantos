@@ -116,3 +116,14 @@ A failed check is reported as failed and not re-tuned in this round: no other wi
 5. The full measurement runs once. Results go to `docs/E4_PHASE2_RESULTS_2026-11-30.md`, committed before they are reported.
 
 Trading stays paused until the user lifts it, whatever the result.
+
+## Amendment 1 (2026-12-01, before the data check reported and before any P&L): margin proxy
+
+The broker check (ICICI Direct margin calculator, 1 lot, 29 Dec 2026 expiry, "final margin" with the margin benefit):
+
+| Position | ICICI | Draft proxy (wider side) | Amended proxy (both sides) |
+|---|---|---|---|
+| RELIANCE 1260/1210 PE spread | ₹44,888 | ₹38,930 (13% under) | ₹38,930 (13% under) |
+| RELIANCE 1260/1210 PE + 1520/1580 CE condor | ₹71,571 | ₹43,930 (39% under) | ₹68,930 (4% under) |
+
+ICICI charges close to both sides of a condor. The draft proxy (wider side only) is 39% under, so the frozen rule would scale it by 1.63, which overstates single spreads by ~40%. Instead the proxy's shape changes: **margin = (sum of the open spreads' widths × lot) + 2% of F × lot**. It is within 20% of both broker figures, so **MARGIN_SCALE = 1.0**. More broker checks (other stocks), if the user sends them, can only raise the scale before the full run, never lower it.

@@ -40,10 +40,12 @@ def test_lot_proxy_rounds_up_to_25():
     assert m.lot_proxy(311.0) % 25 == 0 and m.lot_proxy(311.0) * 311.0 >= 500_000
 
 
-def test_margin_proxy_uses_the_wider_side_once_plus_exposure():
+def test_margin_proxy_sums_both_sides_plus_exposure():
     # RELIANCE put spread 1260/1210, lot 500, F 1393 -> 25,000 + 13,930
     assert m.margin_proxy([50.0], 500, 1393.0, 1.0) == pytest.approx(38_930.0)
-    assert m.margin_proxy([50.0, 70.0], 100, 1000.0, 1.0) == pytest.approx(7_000 + 2_000)
+    assert m.margin_proxy([50.0, 70.0], 100, 1000.0, 1.0) == pytest.approx(12_000 + 2_000)
+    # the RELIANCE condor ICICI charged Rs 71,571 for: 1260/1210 PE + 1520/1580 CE, lot 500, F 1393
+    assert m.margin_proxy([50.0, 60.0], 500, 1393.0, 1.0) == pytest.approx(68_930.0)
     assert m.margin_proxy([50.0], 100, 1000.0, 1.2) == pytest.approx((5_000 + 2_000) * 1.2)
     assert m.margin_proxy([], 100, 1000.0) == 0.0
 
