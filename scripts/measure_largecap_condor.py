@@ -41,7 +41,7 @@ UNIVERSE_N = 50
 COST_DATE = date(2026, 4, 1)                     # verdict costs: today's rates
 STAMP_BUY = 0.00003                              # stamp duty on option buys, 0.003% of premium
 MIN_HAIRCUT = 0.025                              # half the Rs0.05 tick
-H_OTM = None                                     # half-spread fraction from the 2026-11-30 calibration; set before the run
+H_OTM = 0.0373                                   # half-spread fraction from the 2026-11-30 calibration; set before the run
 T_PASS = 2.0
 STOP_MULT = 4.0                                  # buy-back at 4x credit = a 3x-credit loss (spec's stop), reported only
 CLOSE = time(15, 30)

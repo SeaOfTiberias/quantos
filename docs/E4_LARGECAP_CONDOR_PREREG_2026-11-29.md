@@ -51,6 +51,17 @@ On **2026-11-30** (Monday), at **10:35, 12:35 and 14:35 IST**, five minutes afte
 
 h_otm is committed with the sample table **before** any P&L is computed, and is not changed afterwards. As with E1, a single Monday is a floor for spreads, so the verdict also checks **2 × h_otm**.
 
+### Calibration result (2026-11-30, committed before any P&L)
+
+| Sample (IST) | Legs | Quoted | Excluded (no bid or ask) | h mean | h median | h p75 |
+|---|---|---|---|---|---|---|
+| 10:49 (planned 10:35; the timer fired late) | 50 | 47 | 3 | 0.0407 | 0.0098 | 0.0208 |
+| 12:35 | 50 | 48 | 2 | 0.0377 | 0.0103 | 0.0189 |
+| 14:35 | 50 | 47 | 3 | 0.0333 | 0.0108 | 0.0175 |
+| **All** | **150** | **142** | **8** | **0.0373** | 0.0104 | 0.0196 |
+
+**h_otm = 0.0373** (the pre-registered mean), set as `H_OTM` in `scripts/measure_largecap_condor.py`. The mean is about 3.6 × the median: a few far strikes with wide quotes carry it, so the mean is the conservative choice. 2 × h_otm = 0.0746, with the haircut floor at ₹0.05.
+
 ## Verdict
 
 Phase 1 is **ALIVE** only if all four hold:

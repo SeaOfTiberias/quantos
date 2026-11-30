@@ -47,6 +47,17 @@ h is committed with the sample table **before** any P&L is computed, and is not 
 
 Known limitation: spreads the evening before results may be wider than on an ordinary Monday. So h is a floor, and the result at **2 × h** is reported.
 
+### Calibration result (2026-11-30, committed before any P&L)
+
+| Sample (IST) | Legs | Quoted | Excluded | h mean | h median | h p75 |
+|---|---|---|---|---|---|---|
+| 10:49 (planned 10:30; the timer fired late) | 88 | 88 | 0 | 0.00713 | 0.00462 | 0.00642 |
+| 12:30 | 88 | 88 | 0 | 0.00713 | 0.00537 | 0.00697 |
+| 14:30 | 88 | 88 | 0 | 0.00806 | 0.00546 | 0.00708 |
+| **All** | **264** | **264** | **0** | **0.00744** | 0.00506 | 0.00672 |
+
+**h = 0.00744** (the pre-registered mean), set as `SPREAD_HALF` in `scripts/measure_results_straddle.py`. 2 × h = 0.01488.
+
 ## Verdict
 
 Phase 1 is **ALIVE** only if all three hold:
