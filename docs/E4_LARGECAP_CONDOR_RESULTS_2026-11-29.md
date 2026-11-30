@@ -67,3 +67,23 @@ L-swing by year (net bps): 2019 −1, 2020 +44, 2021 +31, 2022 +1, 2023 +14, 202
 ## Next
 
 Falsification checks 1-5. Phase 2 (the condor portfolio with wings, pledged-NIFTYBEES margin, wrong-way stress) gets its own pre-registration only for L-swing, and only if the checks hold. Trading stays paused.
+
+## Falsification results (2026-11-30, run once; output `research/e4/e4_falsify_2026-11-30.txt`)
+
+| Check | Result | Holds |
+|---|---|---|
+| 1. Bootstrap | excess +8.9 bps, 95% [+2.4, +15.8]; net +17.4, 95% [+6.4, +26.5] | **yes** |
+| 2. Leave one year out | excess stays > 0 with every year removed (lowest +6.5 without 2024; t drops below 2 without 2024 or 2025: 1.85, 1.97) | **yes** |
+| 3. Puts and calls | puts carry the excess: +18.9 bps, t 2.48 (1,034 legs); calls +4.0, t 1.07 (646). Calls carry the net (+20.2, t 4.34) and puts the information (net +9.0, t 0.79) | reported |
+| 4. Lagged placebo (window ending 20 sessions earlier) | excess −5.4 bps, t −0.65 | **yes** |
+| 5. Neighbours | 10 sessions +1.9 (t 0.31); 30 sessions +6.5 (t 1.30); both positive, both weaker | reported, not fragile |
+
+**The falsification passes (checks 1, 2 and 4 hold).** The current 20-session range carries the effect, not any range: the stale one does nothing.
+
+Read with care:
+- The information is on the **put side**: selling the first put below the current 20-day low beats same-delta puts elsewhere. This fits the mechanism (no puts sold while a stock sits at its low after a fall).
+- The calls make money but no more than same-delta calls elsewhere.
+- The 20-session window is the best of the three windows tried. It was the club's choice, not picked from data, but the neighbours are weaker.
+- The excess is thin in the first half (+2.0 bps) and is no longer t ≥ 2 when 2024 or 2025 is removed.
+
+**Next:** the phase 2 pre-registration (condor with wings, pledged-NIFTYBEES margin, wrong-way stress) for L-swing only. Trading stays paused.
