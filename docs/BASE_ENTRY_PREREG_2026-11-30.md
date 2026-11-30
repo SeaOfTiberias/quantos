@@ -195,3 +195,34 @@ Arm 1 is kept exactly as signed. Asked how to handle this, the user chose to **a
 4. **The user signs off**, then the full measurement runs once. Results go to `docs/BASE_ENTRY_RESULTS_2026-11-30.md`, committed before they are reported.
 
 Order of work (2026-11-30): this runs after the E4 falsification checks.
+
+## Data check (2026-11-30, counts only, no P&L)
+
+848 store symbols were ever in an AMFI top 500. Entries run 2018-02-01 to the store's last bar (2026-10-23).
+
+| Arm | Trades | Controls matched | Per year (2018 → 2026) |
+|---|---|---|---|
+| Arm 1 (VCP base) | 1,501 (1,969 setups; one position per stock) | C1 1,493 | 109, 116, 96, 286, 83, 284, 267, 150, 110 |
+| Arm 1 with confluence (H2) | 207, testable (≥ 100) | — | — |
+| Arm 1b (base + confluence turning on) | 2,430 (4,325 setups) | C1b 2,408 | 158, 181, 147, 469, 166, 412, 492, 190, 215 |
+| Arm 2 (turnaround) | 1,565 (1,715 setups) | C3 1,543 | 145, 229, 429, 55, 228, 129, 34, 192, 124 |
+
+**Arm 1 funnel** (universe bars, first rule that fails):
+
+| Rule | Bars |
+|---|---|
+| 1 trend | 545,708 |
+| 2a no base high | 72,560 |
+| 2b base < 20 sessions | 112,458 |
+| 2c depth > 22% | 135,188 |
+| 3 not tight | 56,777 |
+| 4 no dry-up | 26,956 |
+| 5a trigger volume | 32,925 |
+| 5b close not in the top 35% | 2,779 |
+| setup | 1,969 |
+
+**Arm 2:** the CHoCH-up rule is the main filter. 8,298 CHoCH-up bars had no 40% drawdown; 943 had no higher low; 499 closed at or below the SMA50.
+
+Skipped because the next open was at or below the stop: Arm 1 7, Arm 1b 1.
+
+Arm 2 is concentrated in 2020 (429), and only 34 trades fall in 2024: turnarounds come in waves after market-wide falls. The monthly clustering of t is meant for that.
