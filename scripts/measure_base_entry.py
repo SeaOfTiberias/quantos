@@ -447,15 +447,17 @@ def h2_claim(arm1: list) -> dict:
 
 def scan(symbols: list, get, member, cost_model, want_trades: bool) -> dict:
     rng = random.Random(SEED)
+    last_date = {}
     funnel1, funnel2 = Counter(), Counter()
     arm1, arm2, c1, c3 = [], [], {}, {}
-    funnel1b, arm1b, c1b = Counter(), [], {}
+    funnel1b, arm1b, c1b, late1b = Counter(), [], {}, {}
     skipped = Counter()
     for n_sym, sym in enumerate(symbols):
         b = get(sym)
         if b is None:
             continue
         win = idx_window(b)
+        last_date[sym] = b.d[-1]
         ch = choch_up(b)
         held1 = held2 = held1b = -1
         trig1, mine1, mine2, trig1b, mine1b = [], [], [], [], []
@@ -486,6 +488,11 @@ def scan(symbols: list, get, member, cost_model, want_trades: bool) -> dict:
                     else:
                         tr.confluence = True
                         arm1b.append(tr)
+                        u = t + LATE                                   # falsification placebo: 10 sessions late
+                        if u + 1 < len(b.c):
+                            lt = walk(b, u, b.o[u + 1] * (1 - tr.risk / tr.entry), "late1b", cost_model)
+                            if lt:
+                                late1b[id(tr)] = lt
                         mine1b.append((tr, s1b))
                         held1b = tr.exit_i
             w2, s2 = arm2_setup(b, t, ch)
@@ -537,7 +544,58 @@ def scan(symbols: list, get, member, cost_model, want_trades: bool) -> dict:
         if n_sym % 200 == 0:
             print(f"  {n_sym}/{len(symbols)} {sym}: arm1 {len(arm1)} arm2 {len(arm2)}", file=sys.stderr, flush=True)
     return dict(funnel1=funnel1, funnel2=funnel2, arm1=arm1, arm2=arm2, c1=c1, c3=c3, skipped=skipped,
-                funnel1b=funnel1b, arm1b=arm1b, c1b=c1b)
+                funnel1b=funnel1b, arm1b=arm1b, c1b=c1b, late1b=late1b, last_date=last_date)
+
+
+LATE, BOOT_N = 10, 10_000
+
+
+def boot_ci(xs: list, n: int = BOOT_N, seed: int = SEED) -> tuple:
+    rng = random.Random(seed)
+    ms = sorted(statistics.mean(rng.choices(xs, k=len(xs))) for _ in range(n))
+    return ms[int(0.025 * n)], ms[int(0.975 * n) - 1]
+
+
+def monthly_dated(pairs: list) -> list:
+    by = defaultdict(list)
+    for d, v in pairs:
+        by[(d.year, d.month)].append(v)
+    return [(date(y, m_, 1), statistics.mean(v)) for (y, m_), v in sorted(by.items()) if len(v) >= MIN_MONTH]
+
+
+def falsify_report(r: dict, member) -> list:
+    ts = r["arm1b"]
+    mm = monthly_dated([(t.entry_date, t.net_r) for t in ts])
+    me = monthly_dated([(t.entry_date, t.net_r - r["c1b"][id(t)].net_r) for t in ts if id(t) in r["c1b"]])
+    lo, hi = boot_ci([v for _, v in mm])
+    elo, ehi = boot_ci([v for _, v in me])
+    out = ["## Falsification checks (Arm 1b / H4)", "",
+           f"1. Bootstrap of monthly means ({BOOT_N:,}, seed {SEED}): net R {statistics.mean(v for _, v in mm):+.3f}, 95% [{lo:+.3f}, {hi:+.3f}] "
+           f"({len(mm)} months); excess {statistics.mean(v for _, v in me):+.3f}, 95% [{elo:+.3f}, {ehi:+.3f}].", "",
+           "2. Leave one year out (monthly means):", "", "| Year left out | Net R | t | Excess R | t |", "|---|---|---|---|---|"]
+    for y in sorted({d.year for d, _ in mm}):
+        a = [v for d, v in mm if d.year != y]
+        e = [v for d, v in me if d.year != y]
+        out.append(f"| {y} | {statistics.mean(a):+.3f} | {tstat(a):.2f} | {statistics.mean(e):+.3f} | {tstat(e):.2f} |")
+    late = [(t, r["late1b"][id(t)]) for t in ts if id(t) in r["late1b"]]
+    lm = monthly_dated([(lt.entry_date, lt.net_r) for _, lt in late])
+    out += ["", f"3. Late-entry placebo (same setups, entered {LATE} sessions later, same % stop, same exits): {len(late)} trades, "
+            f"net R {statistics.mean(lt.net_r for _, lt in late):+.3f}, t {tstat([v for _, v in lm]):.2f} "
+            f"(the same setups on time: {statistics.mean(t.net_r for t, _ in late):+.3f}).", ""]
+    rec = [t for t in ts if t.entry_date >= date(2024, 1, 1)]
+    rm = monthly_dated([(t.entry_date, t.net_r) for t in rec])
+    rc = [r["c1b"][id(t)].net_r for t in rec if id(t) in r["c1b"]]
+    out += [f"4. 2024-01 onwards: {len(rec)} trades, net R {statistics.mean(t.net_r for t in rec):+.3f}, t {tstat([v for _, v in rm]):.2f}; "
+            f"control {statistics.mean(rc):+.3f}.", ""]
+    gone = {s for s, d in r["last_date"].items() if d < date(2026, 10, 1)}
+    later = {s for s in r["last_date"] if not member(s, date(2026, 10, 1))}
+    g = [t for t in ts if t.sym in gone]
+    lt_ = [t for t in ts if t.sym in later]
+    rest = [t for t in ts if t.sym not in later]
+    out += [f"5. Survivorship: {len(g)} trades ({len(g) / len(ts):.1%}) on stocks whose bars end before 2026-10-01; "
+            f"{len(lt_)} ({len(lt_) / len(ts):.1%}) on stocks outside the top 500 in force on 2026-10-01, net R "
+            f"{statistics.mean(t.net_r for t in lt_) if lt_ else float('nan'):+.3f} vs {statistics.mean(t.net_r for t in rest):+.3f} for the rest."]
+    return out
 
 
 def check_report(r: dict) -> list:
@@ -635,6 +693,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--worked", action="store_true")
+    ap.add_argument("--falsify", action="store_true", help="Arm 1b falsification checks (results doc)")
     ap.add_argument("--store", type=Path, default=Path("data_cache/l1_store"))
     a = ap.parse_args(argv)
     store, get = load_store(a.store)
@@ -646,6 +705,10 @@ def main(argv=None) -> int:
     syms = sorted(x for x in store.symbols() if member.names(x) & member.ever)
     print(f"{len(syms)} store symbols ever in an AMFI top {TOP_N}", file=sys.stderr, flush=True)
     r = scan(syms, get, member, STRESSED_COST_MODEL, want_trades=True)
+    if a.falsify:
+        out = [repr(dict(H4=claim(r["arm1b"], r["c1b"])))] + falsify_report(r, member)
+        sys.stdout.buffer.write(("\n".join(out) + "\n").encode("utf-8"))
+        return 0
     out = check_report(r)
     if not a.check:
         out += [""] + full_report(r)

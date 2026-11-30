@@ -169,3 +169,11 @@ def test_arm1b_fires_only_when_the_confluence_turns_on(monkeypatch):
     assert m.arm1b_setup(b, t)[0] == "5 confluence already on"
     b.c[t] = 125.0
     assert m.arm1b_setup(b, t)[0] in ("3 closed above the base", "2a no base high")
+
+
+def test_boot_ci_and_monthly_dated():
+    xs = [float(i % 5 - 1) for i in range(80)]
+    lo, hi = m.boot_ci(xs, n=2000)
+    assert lo < sum(xs) / len(xs) < hi
+    pairs = [(date(2020, 1, d), 1.0) for d in (1, 2, 3)] + [(date(2020, 2, 1), 5.0)]
+    assert m.monthly_dated(pairs) == [(date(2020, 1, 1), 1.0)]           # Feb has < 3 trades

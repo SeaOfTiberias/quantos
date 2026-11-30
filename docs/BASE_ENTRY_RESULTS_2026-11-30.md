@@ -32,3 +32,15 @@
 5. Survivorship: the share of H4 trades on stocks that later left the store or the top 500.
 
 Arm 1b also goes into Claude's paper calls only as a scored candidate, not as a rule, until these hold.
+
+**What counts as holding** (fixed 2026-11-30 before the checks run; `--falsify` mode, the same scan and seed):
+
+| Check | Holds if |
+|---|---|
+| 1. Bootstrap | the 95% interval of the monthly-mean net R is above 0 |
+| 2. Leave one year out | the monthly-mean net R stays > 0 with every single year removed |
+| 3. Late-entry placebo (+10 sessions, same % stop, same exits) | its mean net R is less than half of the on-time trades' **and** its t < 2.0 |
+| 4. 2024 onwards | reported; if negative, the rule is described as not working in the current regime and gets no live or paper use until a later year turns positive |
+| 5. Survivorship | reported (the share of trades on stocks that later left the store or the top 500, and their mean) |
+
+**The falsification passes** if checks 1, 2 and 3 hold.
