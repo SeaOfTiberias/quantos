@@ -1,0 +1,118 @@
+# E4 phase 2: the L-swing condor book on pledged-collateral margin (pre-registration DRAFT, 2026-11-30)
+
+**Status: DRAFT, awaiting the user's sign-off.** No code, no data check, no P&L. Research only: trading is paused (2026-11-02), and nothing live changes whatever the result.
+
+**Builds on:**
+- phase 1, `docs/E4_LARGECAP_CONDOR_PREREG_2026-11-29.md`;
+- its results and falsification, `docs/E4_LARGECAP_CONDOR_RESULTS_2026-11-29.md` (L-swing ALIVE, 13e812d; falsification passed, 8f2010e);
+- the collateral note, 9b7927a.
+
+## Question
+
+Phase 1 showed that single short legs placed just outside the 20-session range are worth selling, as a cycle average across stocks. Phase 2 asks whether a **real book** of these trades makes money after costs, with real constraints:
+- defined-risk condors;
+- a stop;
+- a cap on positions;
+- margin drawn from pledged NIFTYBEES plus cash.
+
+Specifically, does it make money without a margin shortfall or an unacceptable drawdown, including through March 2020?
+
+## What phase 1 did that a live book can't: the results exclusion
+
+Phase 1 skipped stock-cycles with a results broadcast inside the holding window, using the **actual** broadcast time. At entry (~21 days before expiry), the date is often not yet announced. Those excluded stock-cycles averaged **−81 bps**, so this matters.
+
+Phase 2 uses an **ex-ante** rule built only from data known at E:
+
+- **Predicted date** = the stock's results broadcast for the same fiscal quarter one year earlier, plus 364 days.
+- **Skip the stock-cycle** if the predicted date falls in (E − 10 days, X + 10 days].
+- **No prior-year event** (a new listing or a data gap): skip if (E, X] overlaps the SEBI deadline window for the quarter just ended. That window runs from the day after quarter end to 45 days after (60 for March).
+- **Leakage**, reported: results that did land inside a traded window, their count and their P&L. This is a cost the live book will pay.
+
+## The book (frozen)
+
+**Signal:**
+- At E (the first session ≤ 21 calendar days to the monthly expiry), the phase 1 universe (AMFI top 50 with a stock future at E) minus the ex-ante results skips.
+- Per stock, L-swing as in amendment 1:
+  - **put** = the highest traded strike below the 20-session low;
+  - **call** = the lowest traded strike above the 20-session high;
+  - each side is sold only if its |delta| is in [0.07, 0.15], with no walking.
+
+**Structure:** each sold side becomes a vertical spread.
+- **The wing** is the 5th listed strike further out than the short strike (the club's Strategy 2).
+- If the wing did not trade at E, take the nearest traded strike further out, up to the 8th. If there is none, that side is not sold. Nothing is ever naked.
+- A stock with both sides is an iron condor. A stock with one side is a single vertical.
+
+**Book size and selection:**
+- **Book capital B = ₹5,00,000**, held as 60% NIFTYBEES (pledged collateral) and 40% cash.
+- **1 lot per stock**, at most **10 stocks** at once, at most **3 per sector** (current NSE sector lists, `data_cache/nse_sector_lists`).
+- When more qualify, they are taken in AMFI rank order.
+- Each new position must also pass the margin rule below at entry, or it is skipped (counted).
+
+**Lot size:**
+- The F&O bhavcopy's lot field where present (new format).
+- Before that, NSE's minimum contract value rule: lot = ⌈₹5,00,000 / F at E⌉, rounded up to a multiple of 25.
+- The data check compares the proxy with the real field where both exist and reports the error.
+
+**Exits, all mechanical (a model never decides an exit):**
+1. **Stop:** a spread is closed at the close of any session from E+1 to X where its buy-back cost reaches the credit plus **3 × the credit** (a loss of 3 × credit). We have no intraday option history, so a gap is filled at that close.
+2. **Otherwise** the spread is closed at X's close: the close if traded, else settlement, else intrinsic, as in phase 1.
+
+**Costs:**
+- 2026 rates on every leg (`core/options/vrp/costs.py`), STT on sold premium.
+- The phase 1 haircut max(h_otm × price, ₹0.025) per leg per side, with h_otm = 0.0373. The wings pay the same haircut.
+
+## Margin and collateral (the user's design, 2026-11-30)
+
+**Margin proxy per position:**
+- (the wider spread's width × lot), plus 2% of F × lot as exposure margin.
+- Before the run, checked against the broker's margin calculator on 5 live condors. If the proxy is more than 20% below the broker's figure, it is scaled up by the worst ratio, and that scale is committed before the run.
+
+**Collateral, marked daily:**
+- The NIFTYBEES holding is marked with the NIFTY near-month futures close (NIFTYBEES tracks NIFTY; the store has no NIFTYBEES bars). It is valued at (1 − haircut).
+- **haircut = 10%** (the user's broker's published haircut is checked before the run and replaces 10% if different).
+
+**The rule, checked at every close:**
+- margin needed ≤ collateral after haircut + cash;
+- **and** cash ≥ 50% of margin needed (SEBI: non-cash collateral covers at most half).
+
+A day that breaks either is a **shortfall day**. In the simulation it is closed from cash that is never part of the book. It is counted, not hidden.
+
+## Verdict: phase 2 PASSES only if all hold
+
+1. **Money:** the book's monthly net return (option P&L ÷ B) is > 0 with a **deflated Sharpe ratio > 0.95**:
+   - **46 trials** on record (the Strategy Lab registry, 2026-11-30).
+   - Bailey and López de Prado's formula, using the monthly returns' skew and kurtosis.
+   - The variance of trial Sharpes is taken as 1/T (no per-trial Sharpes on record).
+   - The code is new: deterministic and unit-tested before the run.
+2. **Both halves:** mean monthly net return > 0 for cycles expiring before 2023-01-01, and from 2023-01-01.
+3. **Wider spreads:** still > 0 with h_otm doubled and the floor at ₹0.05 (as phase 1 check 3).
+4. **Drawdown:** the option book's maximum peak-to-trough drawdown is **≤ 25% of B**.
+5. **No margin shortfall** on any day, at the frozen size:
+   - over the whole history (2019-02 to 2026-11);
+   - and on a stress overlay with the haircut doubled (20%) and the margin proxy × 1.5 on these days: 2020-02-20 to 2020-04-30, 2022-05-01 to 2022-07-15, and 2024-06-03 to 2024-06-07.
+
+A failed check is reported as failed and not re-tuned in this round: no other wing, stop, size, cap or filter is tried.
+
+## Reported, not scored
+
+- **Wings 8 strikes out** (the club's Strategy 4), the same book otherwise.
+- **The dual RSI(14) regime filter** (weekly RSI over 3 years and daily over 2 years, both in 40-60), against the book without it. It is reported only: price-direction filters went 0 for 8 here. It cannot be adopted from this run.
+- Puts-only and calls-only books (phase 1 found the information on the put side and the net on the call side).
+- Positions by year; stops hit; the worst 10 cycles; months with a shortfall under stress; leakage from the results rule.
+- **The combined account:** the option book plus the NIFTYBEES holding's own return, against NIFTYBEES alone.
+
+## Before the run
+
+1. Code `scripts/measure_e4_book.py`, with unit tests on synthetic rows:
+   - wing choice and the walk-out limit;
+   - spread pricing and the stop;
+   - the ex-ante results rule;
+   - the lot proxy;
+   - the margin and collateral checks;
+   - the DSR.
+2. Margin proxy and haircut calibration (above), committed.
+3. **Data check**, counts only: positions per cycle, sides skipped by reason, wings walked out, ex-ante skips against phase 1's actual exclusions, and the lot proxy error.
+4. **Worked cases**, shown to the user: 5 cycles, legs, wings, margin and the stop path. No book P&L.
+5. The full measurement runs once. Results go to `docs/E4_PHASE2_RESULTS_2026-11-30.md`, committed before they are reported.
+
+Trading stays paused until the user lifts it, whatever the result.
