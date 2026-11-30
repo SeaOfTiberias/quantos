@@ -182,6 +182,50 @@ def verdict(trades: list[Trade], pairs: list[tuple[Trade, Trade]], spread_half: 
                 checks=checks, alive=all(checks.values()))
 
 
+def _row(xs: list) -> str:
+    return f"{len(xs)} | {statistics.mean(xs):+.1f}" if xs else "0 | -"
+
+
+def report(trades: list, pairs: list, h: float) -> list:
+    """The pre-registration's 'reported, not scored' tables. Never part of the verdict."""
+    net = lambda t, hh=h: t.gross_bps - cost_bps(t, hh)
+    out = ["## Reported, not scored", "", "| Year | Events | Gross bps | Net bps | Net at 2h bps |", "|---|---|---|---|---|"]
+    by = defaultdict(list)
+    for t in trades:
+        by[t.p.year].append(t)
+    for y, ts in sorted(by.items()):
+        out.append(f"| {y} | {len(ts)} | {statistics.mean(t.gross_bps for t in ts):+.1f} | "
+                   f"{statistics.mean(net(t) for t in ts):+.1f} | {statistics.mean(net(t, 2 * h) for t in ts):+.1f} |")
+    allg = statistics.mean(t.gross_bps for t in trades)
+    out += ["", f"All: gross {allg:+.1f} bps, net {statistics.mean(net(t) for t in trades):+.1f}, "
+            f"net at 2h {statistics.mean(net(t, 2 * h) for t in trades):+.1f}; mean cost {statistics.mean(cost_bps(t, h) for t in trades):.1f} bps.",
+            f"As % of premium: gross {statistics.mean((t.s_p - t.s_r) / t.s_p * 100 for t in trades):+.2f}%, "
+            f"net {statistics.mean(net(t) * t.spot / 1e4 / t.s_p * 100 for t in trades):+.2f}%.", "",
+            "| Days P to expiry | Events | Net bps |", "|---|---|---|"]
+    for lab, lo, hi in (("<= 10", 0, 10), ("11-20", 11, 20), ("> 20", 21, 10 ** 6)):
+        out.append(f"| {lab} | " + _row([net(t) for t in trades if lo <= (t.expiry - t.p).days <= hi]) + " |")
+    out += ["", "| Broadcast | Events | Net bps |", "|---|---|---|"]
+    aft = lambda t: t.broadcast and t.broadcast[11:16] >= "15:30"
+    out.append("| after hours | " + _row([net(t) for t in trades if aft(t)]) + " |")
+    out.append("| before or during hours | " + _row([net(t) for t in trades if not aft(t)]) + " |")
+    ss = defaultdict(list)
+    for t in trades:
+        ss[t.symbol].append(net(t))
+    ranked = sorted(((statistics.mean(v), len(v), k) for k, v in ss.items() if len(v) >= 8), reverse=True)
+    out += ["", "Top 10 stocks (>= 8 events), net bps: " + ", ".join(f"{k} {m:+.0f} ({n})" for m, n, k in ranked[:10]),
+            "Bottom 10: " + ", ".join(f"{k} {m:+.0f} ({n})" for m, n, k in ranked[-10:])]
+    ratio = sorted(t.realized_move / t.implied_move for t in trades if t.implied_move > 0)
+    q = statistics.quantiles(ratio, n=4)
+    out += ["", f"Realized / implied move (quartiles): {q[0]:.2f}, {q[1]:.2f}, {q[2]:.2f}; share > 1: {sum(r > 1 for r in ratio) / len(ratio):.1%}"]
+    worst = sorted(trades, key=net)[:10]
+    out += ["", "10 worst events (net bps): " + ", ".join(f"{t.symbol} {t.p} {net(t):+.0f}" for t in worst)]
+    if pairs:
+        cn = [net(c) for _, c in pairs]
+        out += ["", f"Control (ordinary-day straddle, same stock, 10 sessions earlier): {len(cn)} pairs, net mean {statistics.mean(cn):+.1f} bps, "
+                f"gross {statistics.mean(c.gross_bps for _, c in pairs):+.1f}; event gross in those pairs {statistics.mean(a.gross_bps for a, _ in pairs):+.1f}."]
+    return out
+
+
 def main(argv=None) -> int:
     from core.reference.calendar import trading_days
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -233,7 +277,8 @@ def main(argv=None) -> int:
     if SPREAD_HALF is None:
         raise SystemExit("SPREAD_HALF not set: run the pre-registered spread calibration first")
     v = verdict(trades, pairs, SPREAD_HALF)
-    sys.stdout.buffer.write(("\n".join(out) + "\n" + repr(v)).encode("utf-8"))
+    out += ["", repr(v), ""] + report(trades, pairs, SPREAD_HALF)
+    sys.stdout.buffer.write("\n".join(out).encode("utf-8"))
     return 0
 
 

@@ -1,0 +1,26 @@
+58581 results events 2019-02-11..2026-10-31; 1875 session files needed
+## Data check
+
+Events 58581 (with P/R sessions). Outcome per event:
+
+- not in F&O: 53333
+- ok: 5137
+- straddle not traded at R: 61
+- no traded ATM straddle at P: 42
+- no file: 8
+
+Controls for usable events:
+
+- ok: 4912
+- straddle not traded at R: 109
+- no traded ATM straddle at P: 47
+- no file: 46
+- not in F&O: 17
+- no clean control session: 4
+- no future at R: 2
+
+Usable events by year: 2019 477, 2020 477, 2021 562, 2022 659, 2023 683, 2024 674, 2025 849, 2026 756
+Distinct stocks: 320; paired with a control: 4912.
+Days from P to option expiry (quartiles): 11, 18, 25
+
+{'n': 5137, 'mean': 0.3470867692058162, 't': 0.10886104054092327, 'months': 69, 'h1': 0.3671248602081298, 'h2': 0.3323727759816325, 'ev': 14.144388760595447, 'cl': 6.637608495699214, 'pt': 2.803279259452888, 'npairs': 4912, 'checks': {'1 net mean > 0, monthly-cluster t >= 2.0': False, '2 net mean > 0 in both halves': True, '3 event gross beats its control, paired t >= 2.0': True}, 'alive': False}
