@@ -44,3 +44,20 @@ Arm 1b also goes into Claude's paper calls only as a scored candidate, not as a 
 | 5. Survivorship | reported (the share of trades on stocks that later left the store or the top 500, and their mean) |
 
 **The falsification passes** if checks 1, 2 and 3 hold.
+
+## Falsification results (2026-11-30, run once; output `research/base_entry/base_entry_falsify_2026-11-30.txt`; H4 reproduced exactly)
+
+| Check | Result | Holds |
+|---|---|---|
+| 1. Bootstrap | net R +0.218, 95% [+0.056, +0.395] over 101 months; excess +0.289, 95% [+0.149, +0.441] | yes |
+| 2. Leave one year out | stays > 0 every time; lowest +0.115 (t 1.31) without 2023, +0.171 (t 1.89) without 2021 | yes |
+| 3. Late-entry placebo | the same setups entered 10 sessions later: +0.192 R (t 1.94), against +0.219 on time | **no**: not less than half |
+| 4. 2024 onwards | 897 trades, −0.173 R (t −1.26); control −0.306 | reported: **negative** |
+| 5. Survivorship | 2.6% of trades on stocks whose bars end early; 14.4% on stocks later outside the top 500 (+0.152 vs +0.225) | reported |
+
+**The falsification FAILS (check 3).** Entering 10 sessions late earns almost the same, so the day the confluence turns on is not what earns the money. What H4 measured is the stretch after a stock sits in a shallow base in an uptrend, a trend/momentum effect, whatever the entry day.
+
+That effect has also lost money since 2024 (check 4). Under the criteria fixed beforehand:
+- Arm 1b gets **no phase 2 and no paper or live use** in this round.
+- It is not re-tuned.
+- The base-entry test closes with no surviving rule.
