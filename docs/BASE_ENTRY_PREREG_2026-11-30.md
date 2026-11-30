@@ -137,6 +137,20 @@ Three claims, so the bar is **t ≥ 2.4** (one-sided 2.5% / 3, Bonferroni). t is
 
 A claim that fails is reported as failed and not re-tuned. No other window, band, depth, volume multiple, stop or exit is tried in this round.
 
+## Amendment 1 (2026-11-30, while coding, before any data check or P&L)
+
+Two definitions, found while coding, where the signed text would not do what it says:
+
+1. **The base high.**
+   - "The most recent confirmed swing high" resets the base on every lower high inside it. A tightening base (VCP) makes exactly those lower highs, so Arm 1 could almost never trigger.
+   - **Fixed:** the base high is the **highest** confirmed 5/5 swing high in the last 252 sessions with no close above it since.
+   - A base below an older, unbroken peak therefore measures its depth from that peak. It usually fails the 22% rule, so it is not a Stage-2 base at the highs.
+2. **"After a higher low" (Arm 2).**
+   - The map's CHoCH up reports the protected low but does not require it to be higher than the bottom.
+   - **Fixed:** the protected low must be above the lowest low from t−60 up to that bar. A V-bottom, whose protected low is the bottom itself, does not qualify.
+
+Neither changes a threshold. Both are in the code (`scripts/measure_base_entry.py`) and its tests.
+
 ## Reported, not scored
 
 - Trades per year and per arm; win rate; mean win and loss in R; median holding.
