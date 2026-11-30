@@ -92,3 +92,20 @@ Score each position with `core.market_map.playbook.simulate(setup, daily, as_of=
 | SBILIFE | short | cancelled C1: W turned up at the 11-20 close | 0 |
 
 **Book: 1 fill in 8, −1R (IREDA, one futures lot, about ₹22.6k on paper).** The main book (the longs) never filled: NIFTY rose, and the limits sat 5-11% below. DABUR's read was right and the plan still made nothing. This is lesson 1 again (resting limits fill only against the index's move) and lesson 4 (deep order-block entries miss V-turns). No verdict from 8 positions.
+
+### Hindsight what-if (2026-11-30, user's question; not evidence)
+
+Same stops, targets and exit rules, entry at the 2026-11-13 open instead of the limit. Open positions marked at the 2026-11-27 close.
+
+| Stock | Side | Open | R:R at open | Result |
+|---|---|---|---|---|
+| NTPC | long | 321.00 | 0.53 | −0.04R (open) |
+| DABUR | long | 382.70 | 0.41 | +0.41R (target) |
+| JIOFIN | long | 229.28 | 0.21 | −0.24R (open) |
+| DELHIVERY | long | 440.00 | 0.74 | +0.24R (open) |
+| SIEMENS | short | 3654.90 | 1.44 | +0.18R (open) |
+| IREDA | short | 118.80 | 1.88 | −1.00R (stop) |
+| HAVELLS | short | 1173.00 | 1.26 | +0.22R (open) |
+| SBILIFE | short | 1820.00 | 2.09 | −0.06R (E1, W turned up) |
+
+**Total −0.29R** (longs +0.37R, shorts −0.66R). Entering at the price with the plan's stop leaves the longs at R:R 0.2-0.7, because the stop is still under the sweep low 6-12% away. So "enter near the price" only works with a nearer stop, which is a new rule (lesson 4's 50%-of-shift-leg entry is one form). It is tested on the full setup history under a pre-registration, not chosen from these 8.
