@@ -4,6 +4,8 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
+import statistics
+
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -184,3 +186,29 @@ def test_excess_uses_same_bucket_other_stocks():
 
 def test_double_spread_check_doubles_the_floor():
     assert m.leg_cost(2.0, 0.0, 0.0, floor=0.05) - m.leg_cost(2.0, 0.0, 0.0) == pytest.approx(0.05)
+
+
+# ---- falsification checks (results doc 13e812d)
+
+def test_swing_lane_lag_and_window():
+    b = _bars()
+    e = b[-1][0]
+    lo, hi = m.swing_lane(b, e, lag=5)
+    w = b[:-5][-20:]
+    assert (lo, hi) == (min(r[2] for r in w), max(r[1] for r in w))
+    lo10, hi10 = m.swing_lane(b, e, n=10)
+    assert (lo10, hi10) == (min(r[2] for r in b[-10:]), max(r[1] for r in b[-10:]))
+    assert m.swing_lane(b, e, n=31) == (None, None) and m.swing_lane(b, e, lag=11) == (None, None)   # 30 bars only
+
+def test_boot_ci_brackets_the_mean_and_is_seeded():
+    xs = [float(i % 7 - 2) for i in range(90)]
+    lo, hi = m.boot_ci(xs, n=2000)
+    assert lo < statistics.mean(xs) < hi and m.boot_ci(xs, n=2000) == (lo, hi)
+
+
+def test_split_sides():
+    mk = lambda r: m.Leg("A", 1, r, 900, 1000, 0.05, 0.3, 0.1, 2.0, px=0.0, px_how="close")
+    c = m.Cycle(date(2024, 3, 28), D, X)
+    c.arms["L-swing"] = [mk("PE"), mk("CE"), mk("PE")]
+    m.split_sides([c], "L-swing")
+    assert len(c.arms["L-swing PE"]) == 2 and len(c.arms["L-swing CE"]) == 1

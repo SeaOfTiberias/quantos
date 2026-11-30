@@ -32,6 +32,18 @@
 4. A placebo lane: the same rule with the 20-session window lagged by 20 sessions (stale levels). Expected excess about zero; if it is as large, the swing level is not what carries the effect.
 5. Neighbouring windows (10 and 30 sessions), reported only, never chosen from.
 
+**What counts as holding** (fixed 2026-11-30 before the checks run; `--falsify` mode, which reads only X, as the verdict does):
+
+| Check | Holds if |
+|---|---|
+| 1. Bootstrap | the 95% interval of the cycle excess is above 0 |
+| 2. Leave one year out | the excess stays > 0 with every single year removed |
+| 3. Puts and calls | reported only; if one side carries the whole excess, the rule is described as that side's rule |
+| 4. Lagged placebo | the placebo's excess has t < 2.0 **and** is less than half of L-swing's |
+| 5. Neighbours | reported only; if both the 10- and 30-session windows show excess ≤ 0, the result is called fragile |
+
+**The falsification passes** if checks 1, 2 and 4 hold. If it fails, L-swing gets no phase 2 in this round.
+
 ## Reported, not scored (baseline)
 
 | Year | Cycles | Gross bps | Net bps | Put net bps/leg | Call net bps/leg |

@@ -1,6 +1,6 @@
 # Base entry and turnaround: pre-registration (DRAFT, 2026-11-30)
 
-**Status: DRAFT, awaiting the user's sign-off.** No code, no data check, no P&L yet. Research only: trading is paused (2026-11-02); Claude's paper calls (2026-11-30) are separate and unaffected. Rules from the user (2026-11-30), with the gaps closed below and every closure marked **[closed]** so it can be checked against the user's wording.
+**Status: SIGNED OFF by the user 2026-11-30 (evening, "go ahead"), with every [closed] item as written.** No code, no data check, no P&L yet. Research only: trading is paused (2026-11-02); Claude's paper calls (2026-11-30) are separate and unaffected. Rules from the user (2026-11-30), with the gaps closed below and every closure marked **[closed]** so it can be checked against the user's wording.
 
 ## Question
 

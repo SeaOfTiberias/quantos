@@ -301,11 +301,12 @@ T_LANE = 2.5                                     # Bonferroni over four lanes
 MAP_CACHE = Path("data_cache/e4_map_levels.json")
 
 
-def swing_lane(bars, e: date) -> tuple:
-    """(lowest low, highest high) of the last SWING_N sessions up to and including e.
-    bars: (date, high, low, close) tuples, ascending, any price units."""
-    b = [r for r in bars if r[0] <= e][-SWING_N:]
-    if len(b) < SWING_N:
+def swing_lane(bars, e: date, n: int = SWING_N, lag: int = 0) -> tuple:
+    """(lowest low, highest high) of the last n sessions up to and including e (lag > 0: ending
+    `lag` sessions before e, the falsification placebo). bars: (date, high, low, close), ascending."""
+    b = [r for r in bars if r[0] <= e]
+    b = (b[:-lag] if lag else b)[-n:]
+    if len(b) < n:
         return None, None
     return min(r[2] for r in b), max(r[1] for r in b)
 
@@ -390,8 +391,9 @@ class Lanes:
     """Lane levels per stock at E, in E's actual price units (L1 store bars are adjusted; scaled back by
     raw close / adjusted close at E). Map levels are cached in MAP_CACHE (a map read takes ~2 s)."""
 
-    def __init__(self):
+    def __init__(self, extra: bool = False):
         import json
+        self.extra = extra
         from core.market_map.l1_store import Store
         self.store = Store(Path("data_cache/l1_store"))
         self.have = set(self.store.symbols())
@@ -423,6 +425,9 @@ class Lanes:
         w = None if a is None else a * k * math.sqrt(n_sessions)
         out = {"L-swing": sc(swing_lane(bars, e)), "L-pivot": sc(pivot_lane(bars, e)),
                "L-atr": (None, None) if w is None else (f - w, f + w)}
+        if self.extra:
+            out.update({"F-swing-lag20": sc(swing_lane(bars, e, lag=20)), "F-swing10": sc(swing_lane(bars, e, n=10)),
+                        "F-swing30": sc(swing_lane(bars, e, n=30))})
         key = f"{ssym}|{e}"
         if key not in self.maps:
             from datetime import timedelta
@@ -435,7 +440,7 @@ class Lanes:
         return out, "ok"
 
 
-def build(full: bool) -> tuple[list[Cycle], Counter]:
+def build(full: bool, extra: bool = False) -> tuple[list[Cycle], Counter]:
     from core.fno import results_events as rev
     from core.reference.calendar import trading_days
     sessions = [d for d in trading_days(date(2019, 1, 1), LAST_DAY)
@@ -446,7 +451,8 @@ def build(full: bool) -> tuple[list[Cycle], Counter]:
         ev[e.symbol].append(e.broadcast)
     glob_counts = Counter()
     cycles = []
-    lanes = Lanes()
+    lanes = Lanes(extra)
+    arms_run = LANES + (FALSIFY_ARMS if extra else ())
     for exp in monthly_expiries(sessions):
         if exp >= LAST_DAY:
             continue
@@ -494,7 +500,7 @@ def build(full: bool) -> tuple[list[Cycle], Counter]:
             lv, why = lanes.levels(sym, e, f, n_sess)
             if why != "ok":
                 cy.counts[f"lane: stock {why}"] += 1
-            for arm in LANES:
+            for arm in arms_run:
                 s_r = lv.get(arm, (None, None))
                 for right, level in (("PE", s_r[0]), ("CE", s_r[1])):
                     p, reason = pick_lane(by_sym[sym], f, t, right, level)
@@ -707,13 +713,66 @@ def lane_report(cycles: list, h: float) -> list:
     return out
 
 
+# ---------------------------------------------------------------- falsification (results doc 13e812d)
+
+FALSIFY_ARMS = ("F-swing-lag20", "F-swing10", "F-swing30")
+BOOT_N, BOOT_SEED = 10_000, 20261130
+
+
+def split_sides(cycles: list, arm: str) -> None:
+    """Adds arm+' PE' and arm+' CE' views (same legs, one side) to every cycle."""
+    for c in cycles:
+        for side in ("PE", "CE"):
+            c.arms[f"{arm} {side}"] = [lg for lg in c.arms[arm] if lg.right == side]
+            c.arms_excluded[f"{arm} {side}"] = [lg for lg in c.arms_excluded[arm] if lg.right == side]
+
+
+def boot_ci(xs: list, n: int = BOOT_N, seed: int = BOOT_SEED) -> tuple:
+    """Percentile 95% interval of the mean, resampling whole cycles with replacement."""
+    import random
+    rng = random.Random(seed)
+    ms = sorted(statistics.mean(rng.choices(xs, k=len(xs))) for _ in range(n))
+    return ms[int(0.025 * n)], ms[int(0.975 * n) - 1]
+
+
+def falsify_report(cycles: list, h: float) -> list:
+    arm = "L-swing"
+    split_sides(cycles, arm)
+    ex = [(c.expiry, statistics.mean(e)) for c in cycles if (e := excess(c.arms[arm], c.arms["panel"], h))]
+    nets = [(c.expiry, c.net_bps(h)) for c in arm_cycles(cycles, arm) if c.legs]
+    lo_x, hi_x = boot_ci([v for _, v in ex])
+    lo_n, hi_n = boot_ci([v for _, v in nets])
+    main_v = lane_verdict(cycles, arm, h)
+    out = ["## Falsification checks (L-swing)", "",
+           f"1. Cycle bootstrap ({BOOT_N:,} resamples, seed {BOOT_SEED}): excess {main_v['excess']:+.1f} bps, 95% [{lo_x:+.1f}, {hi_x:+.1f}]; "
+           f"net {main_v['alive'].get('mean', float('nan')):+.1f} bps, 95% [{lo_n:+.1f}, {hi_n:+.1f}].", "",
+           "2. Leave one year out:", "", "| Year left out | Excess bps | t | Net bps | t |", "|---|---|---|---|---|"]
+    for y in sorted({c.expiry.year for c in cycles}):
+        xs = [v for d, v in ex if d.year != y]
+        ns = [v for d, v in nets if d.year != y]
+        out.append(f"| {y} | {statistics.mean(xs):+.1f} | {tstat(xs):.2f} | {statistics.mean(ns):+.1f} | {tstat(ns):.2f} |")
+    out += ["", "3-5. Sides, placebo and neighbours:", "",
+            "| Arm | Legs | Excess bps | t | Excess H1 | Excess H2 | Net bps | t |", "|---|---|---|---|---|---|---|---|"]
+    for a in (arm, f"{arm} PE", f"{arm} CE") + FALSIFY_ARMS:
+        v = lane_verdict(cycles, a, h)
+        al = v["alive"]
+        out.append(f"| {a} | {v['legs']} | {v['excess']:+.1f} | {v['t_excess']:.2f} | {v['h1']:+.1f} | {v['h2']:+.1f} | "
+                   f"{al.get('mean', float('nan')):+.1f} | {al.get('t', float('nan')):.2f} |")
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--worked", action="store_true")
+    ap.add_argument("--falsify", action="store_true", help="L-swing falsification checks (results doc 13e812d)")
     a = ap.parse_args(argv)
     if not (a.check or a.worked) and H_OTM is None:
         raise SystemExit("H_OTM not set: commit the pre-registered spread calibration first")
+    if a.falsify:
+        cycles, gc = build(full=False, extra=True)
+        sys.stdout.buffer.write(("\n".join(falsify_report(cycles, H_OTM)) + "\n").encode("utf-8"))
+        return 0
     cycles, gc = build(full=not (a.check or a.worked))
     out = check_report(cycles, gc)
     if a.worked:
