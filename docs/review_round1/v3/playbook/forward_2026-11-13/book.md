@@ -75,3 +75,20 @@ Applying lessons 1–3 to the book:
 ## Scoring this book later
 
 Score each position with `core.market_map.playbook.simulate(setup, daily, as_of=date(2026, 11, 13))` on the stock's daily bars, using the `book` entries in `book.json`. The P1 shorts need the strong opposing zones and states from the read for E2/E1. Report filled or unfilled, the C-code if cancelled, and R. No P&L verdict from 8 positions: this is a walk-forward record, as with `walk.md`.
+
+## Score (2026-11-30, scored late: due 2026-11-27)
+
+`playbook.simulate(as_of=2026-11-13)` on the VM's L1 daily bars through 2026-11-27, the book's own entries, opposing strong zones from the 2026-11-13 read. Ten sessions (C4) run out on 2026-11-27, so "no fill" is final.
+
+| Stock | Side | Outcome | R |
+|---|---|---|---|
+| NTPC | long | no fill (low 313.50 vs buy 302.80) | 0 |
+| DABUR | long | cancelled C3: target 395.45 traded 11-20 before a fill (high 433.60) | 0, missed |
+| JIOFIN | long | no fill (low 219.32 vs 211.50) | 0 |
+| DELHIVERY | long | dropped by amendment 1; would not have filled (low 431.00 vs 389.95) | 0 |
+| SIEMENS | short | no fill (high 3752.90 vs sell 3804) | 0 |
+| IREDA | short | filled 124.45 and stopped 129.45 on the same bar (11-19; daily bars, worst case assumed) | **−1.0** |
+| HAVELLS | short | no fill (high 1221.30 vs 1254.30) | 0 |
+| SBILIFE | short | cancelled C1: W turned up at the 11-20 close | 0 |
+
+**Book: 1 fill in 8, −1R (IREDA, one futures lot, about ₹22.6k on paper).** The main book (the longs) never filled: NIFTY rose, and the limits sat 5-11% below. DABUR's read was right and the plan still made nothing. This is lesson 1 again (resting limits fill only against the index's move) and lesson 4 (deep order-block entries miss V-turns). No verdict from 8 positions.
