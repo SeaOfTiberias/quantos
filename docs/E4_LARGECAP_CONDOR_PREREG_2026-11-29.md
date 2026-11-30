@@ -146,6 +146,26 @@ As with the delta arm, nothing is re-tuned afterwards: no other look-back, pivot
 3. Pure renames are priced under the new symbol at X (ZOMATO → ETERNAL, 2025-04). Demergers and mergers are not; their legs drop and are counted.
 4. Strike ties are compared on |delta| rounded to 1e-9, so floating-point noise doesn't decide a tie.
 
+### Lane arms (amendment 1), counts only, 2026-11-30
+
+Each lane gives 4,700 put sides and 4,700 call sides. The table shows what happened to them; "scored" is legs sold after the results exclusion.
+
+| Arm | Put: sold | Put: outside the band | Put: no strike beyond the level | Put: no level / wrong side | Call: sold | Call: outside the band | Call: no strike beyond | Call: no level / wrong side | Scored |
+|---|---|---|---|---|---|---|---|---|---|
+| L-swing | 1,269 | 3,208 | 98 | 104 / 21 | 795 | 3,653 | 38 | 104 / 110 | 1,680 |
+| L-pivot | 819 | 3,041 | 705 | 104 / 31 | 1,286 | 2,889 | 341 | 104 / 80 | 1,636 |
+| L-map | 167 | 1,555 | 2,536 | 442 / 0 | 215 | 857 | 971 | 2,657 / 0 | **281** |
+| L-atr | 2,731 | 1,616 | 249 | 104 / 0 | 2,920 | 1,512 | 164 | 104 / 0 | 4,475 |
+
+- "No level" includes 104 stock-cycles where the lane could not be computed: 54 where the stock is not in the L1 store, and 50 with no L1 bar at E.
+- The map read failed for 171 of its 4,596 stock-dates ("no higher-timeframe zones", too little history).
+- **Control panel:** 23,588 strikes.
+
+**What this means before any P&L:**
+- **L-swing and L-pivot** lanes are usually too close to the price. Their first strike outside the lane is more than 0.15 delta about two times in three, so the "both must hold" rule skips it.
+- **L-map** is the opposite. The map's support zone is usually far below any traded strike, and above the price there is usually no zone at all (the stock is near its highs). So L-map sells only **281 legs, about 3 per cycle**. Its excess test has little power, and a "no information" result for L-map will be weak evidence either way. That is stated here, before the run, so the run can't be blamed for it afterwards.
+- **L-atr** sells the most (4,475 legs).
+
 ## Worked cases (2026-11-30, gross before costs)
 
 `--worked`: 5 stock-cycles taken at even steps through all scored stock-cycles. They show the mechanics; being evenly spaced picks, they are typical small wins, not the tail that decides the verdict.
