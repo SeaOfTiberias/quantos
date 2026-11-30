@@ -80,6 +80,42 @@ Otherwise it is **DEAD**. It is reported as failed and not re-tuned: no other de
 4. **Worked cases:** 5 stock-cycles (dates, F, strikes, IVs, deltas, entry and exit prices, gross), shown to the user.
 5. The user signs off. Then the full measurement runs once (`scripts/measure_largecap_condor.py`), and the results go to `docs/E4_LARGECAP_CONDOR_RESULTS_2026-11-29.md`, committed before they are reported.
 
+## Data check (2026-11-30, counts only, no P&L)
+
+`python scripts/measure_largecap_condor.py --check`; unit tests `tests/unit/test_measure_largecap_condor.py` (13).
+
+- **Cycles:** 94 monthly expiries, 2019-02-28 to 2026-11-23. Entry was 21 calendar days before expiry in every cycle, and every cycle had 50 universe stocks.
+- **Stock-cycles:** 4,700, of which 907 are excluded for results (reported separately).
+- **Legs scored:** 7,391 (3,702 puts, 3,689 calls). Sides skipped because no traded strike was in the 0.07-0.15 band: 117 puts, 117 calls. Legs per cycle: 38 at the least, 78 typically, 100 at most.
+- **|delta| sold (quartiles):** 0.093 / 0.099 / 0.106. **Strike distance from F (quartiles):** puts 7.2% / 8.6% / 10.6%, calls 7.9% / 9.7% / 12.4%.
+- **Exit prices at X** (scored and excluded legs together): close 8,556, settlement 194, intrinsic 412. Most of the intrinsic fallbacks are contracts that didn't trade at X and show a settlement price of 0, and nearly all of them come out at ₹0. The haircut floor (₹0.025, half a tick) is the only cost charged on those buy-backs. That is slightly kinder than paying the ₹0.05 tick, and the 2 × h check does not cover it, because the floor is not multiplied.
+- **Dropped legs (no future at X):** 4. HDFC, 2023-07, merged into HDFC Bank before X. TATAMOTORS, 2025-10, demerged, so its contracts were adjusted.
+
+**Clarifications made while coding, before any P&L:**
+1. A stock contract is identified by its expiry **month**. NSE moved the June 2023 expiry from the 29th to the 28th (a holiday shift) after the month's first files were printed. The cycle's expiry date is the one printed in the last file before it.
+2. "The 50 highest-ranked stocks … counting only stocks with a stock future" means walking down the AMFI ranks until 50 stocks with a future of that expiry at E are found, the same as the calibration sample. AMFI symbols are matched to bhavcopy symbols through an alias list (ZOMATO/ETERNAL, MCDOWELL-N/UNITDSPR, LTI/LTIM, and others in the script).
+3. Pure renames are priced under the new symbol at X (ZOMATO → ETERNAL, 2025-04). Demergers and mergers are not; their legs drop and are counted.
+4. Strike ties are compared on |delta| rounded to 1e-9, so floating-point noise doesn't decide a tie.
+
+## Worked cases (2026-11-30, gross before costs)
+
+`--worked`: 5 stock-cycles taken at even steps through all scored stock-cycles. They show the mechanics; being evenly spaced picks, they are typical small wins, not the tail that decides the verdict.
+
+| Stock | Expiry | E | X | F at E | Side | Strike | Premium E | IV | \|delta\| | Price X (how) | F at X | Gross ₹/share | Gross bps of F |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ASIANPAINT | 2019-02-28 | 2019-02-11 | 2019-02-27 | 1445.05 | PE | 1360 | 4.80 | 24.8% | 0.123 | 1.05 (close) | 1404.95 | +3.75 | +26.0 |
+| ASIANPAINT | 2019-02-28 | 2019-02-11 | 2019-02-27 | 1445.05 | CE | 1540 | 3.25 | 22.5% | 0.100 | 0.10 (close) | 1404.95 | +3.15 | +21.8 |
+| HINDUNILVR | 2020-09-24 | 2020-09-03 | 2020-09-23 | 2151.60 | PE | 1960 | 6.00 | 29.1% | 0.085 | 0.45 (close) | 2054.45 | +5.55 | +25.8 |
+| HINDUNILVR | 2020-09-24 | 2020-09-03 | 2020-09-23 | 2151.60 | CE | 2360 | 6.70 | 29.0% | 0.098 | 0.15 (close) | 2054.45 | +6.55 | +30.4 |
+| DABUR | 2022-04-28 | 2022-04-07 | 2022-04-27 | 551.95 | PE | 500 | 1.95 | 32.3% | 0.094 | 0.20 (close) | 559.75 | +1.75 | +31.7 |
+| DABUR | 2022-04-28 | 2022-04-07 | 2022-04-27 | 551.95 | CE | 600 | 1.95 | 27.9% | 0.112 | 0.10 (close) | 559.75 | +1.85 | +33.5 |
+| SBILIFE | 2023-10-26 | 2023-10-05 | 2023-10-25 | 1278.00 | PE | 1200 | 3.95 | 22.4% | 0.115 | 0.10 (close) | 1314.80 | +3.85 | +30.1 |
+| SBILIFE | 2023-10-26 | 2023-10-05 | 2023-10-25 | 1278.00 | CE | 1380 | 3.05 | 23.6% | 0.092 | 0.15 (close) | 1314.80 | +2.90 | +22.7 |
+| ULTRACEMCO | 2025-04-24 | 2025-04-03 | 2025-04-23 | 11627.55 | PE | 10800 | 36.15 | 25.2% | 0.105 | 1.20 (close) | 11922.00 | +34.95 | +30.1 |
+| ULTRACEMCO | 2025-04-24 | 2025-04-03 | 2025-04-23 | 11627.55 | CE | 12500 | 33.15 | 23.7% | 0.107 | 3.85 (close) | 11922.00 | +29.30 | +25.2 |
+
+Hand check (ASIANPAINT put): T = 17/365, Black-76 at 24.8% IV gives |delta| 0.123 for 1360 against F 1445.05, which is inside the band (reproduced by hand; the code picked it as the traded strike nearest 0.10). A typical win is ~25-35 bps of F per side, so costs and the occasional ~5-10% move against a leg decide the result.
+
 ## If alive: phase 2 (outline only; its own pre-registration)
 
 The spec's structure with its call leg corrected, judged as a **portfolio**, not trade by trade:
