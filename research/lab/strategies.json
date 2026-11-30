@@ -63,22 +63,26 @@
    "name": "E1 Results-day straddle",
    "family": "Desk edges (premia and flows)",
    "tested": "2026-11-27",
-   "status": "PENDING",
+   "status": "FAIL",
    "rationale": "Retail buys stock options into results. If that demand overprices the straddle, selling the ATM straddle at the last close before the broadcast and buying it back at the next close earns money, more than the same trade on an ordinary day.",
    "test": "5,136 results events, 320 stocks, 2019-02 to 2026-10. ALIVE only if net mean > 0 (monthly-cluster t >= 2), > 0 in both halves, and it beats a same-stock control 10 sessions earlier (paired t >= 2). 2026 costs plus a live-calibrated spread haircut.",
-   "result": "Not yet run. Spread calibration on 2026-11-30, then one run.",
-   "why": "Pending.",
+   "result": "DEAD (2026-11-30): net +0.35 bps/event, monthly-cluster t 0.11 over 5,137 events; halves +0.37/+0.33; event gross +14.1 vs control +6.6 bps (paired t 2.80). Net at 2 x h -9.6.",
+   "why": "A results-day premium exists (about twice the ordinary overnight decay), but costs (12.0 bps) take the 12.3 bps gross. Tails up to -3,358 bps.",
    "metrics": {
-    "Events": "5,136",
-    "Stocks": "320",
-    "Paired controls": "4,904"
+    "Events": "5,137",
+    "Net bps": "+0.35",
+    "t": "0.11",
+    "Event vs control gross": "+14.1 / +6.6"
    },
    "docs": [
-    "docs/E1_RESULTS_VOL_PREREG_2026-11-27.md"
+    "docs/E1_RESULTS_VOL_PREREG_2026-11-27.md",
+    "docs/E1_RESULTS_VOL_RESULTS_2026-11-27.md"
    ],
    "trades": null,
    "verification": {
-    "status": "not_attempted"
+    "status": "saved_at_run",
+    "date": "2026-11-30",
+    "detail": "Single pre-registered run, repeated once for the reported tables with an identical verdict."
    }
   },
   {
