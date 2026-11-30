@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 START, END = date(2018, 2, 1), date(2026, 10, 31)
 HALF_SPLIT = date(2022, 7, 1)
 TOP_N = 500
-T_PASS = 2.4                     # Bonferroni over three claims
+T_PASS = 2.5                     # Bonferroni over four claims (amendment 2: Arm 1b)
 MIN_MONTH = 3                    # trades per month for a monthly mean
 MIN_CONFLUENCE = 100             # H2 testable only with at least this many confluence trades
 SEED = 20261130
@@ -214,6 +214,29 @@ def arm1_funnel(b: Bars, t: int) -> tuple[str, Optional[dict]]:
         return "5c closed above the base", None
     stop = b.l[t - TIGHT_N:t + 1].min() - STOP_ATR * b.atr[t]
     return "setup", dict(t=t, base_i=int(p), H=float(H), L=float(L), stop=float(stop), confluence=confluence(b, t))
+
+
+def arm1b_setup(b: Bars, t: int) -> tuple[str, Optional[dict]]:
+    """Amendment 2: trend + base (no tightening or dry-up), close inside the base, and the user's
+    confluence turning true on t (true at t, not at t-1). Stop as Arm 1."""
+    if not trend_ok(b, t):
+        return "1 trend", None
+    p = base_high(b, t)
+    if p is None:
+        return "2a no base high", None
+    if t - p < BASE_MIN:
+        return "2b base < 20 sessions", None
+    H, L = b.h[p], b.l[p:t].min()
+    if not H > L or (H - L) / H > MAX_DEPTH:
+        return "2c depth > 22%", None
+    if b.c[t] > H:
+        return "3 closed above the base", None
+    if t < TIGHT_N + 1 or not confluence(b, t):
+        return "4 no confluence", None
+    if confluence(b, t - 1):
+        return "5 confluence already on", None
+    stop = b.l[t - TIGHT_N:t + 1].min() - STOP_ATR * b.atr[t]
+    return "setup", dict(t=t, base_i=int(p), H=float(H), L=float(L), stop=float(stop), confluence=True)
 
 
 def confluence(b: Bars, t: int) -> bool:
@@ -426,6 +449,7 @@ def scan(symbols: list, get, member, cost_model, want_trades: bool) -> dict:
     rng = random.Random(SEED)
     funnel1, funnel2 = Counter(), Counter()
     arm1, arm2, c1, c3 = [], [], {}, {}
+    funnel1b, arm1b, c1b = Counter(), [], {}
     skipped = Counter()
     for n_sym, sym in enumerate(symbols):
         b = get(sym)
@@ -433,8 +457,8 @@ def scan(symbols: list, get, member, cost_model, want_trades: bool) -> dict:
             continue
         win = idx_window(b)
         ch = choch_up(b)
-        held1 = held2 = -1
-        trig1, mine1, mine2 = [], [], []
+        held1 = held2 = held1b = -1
+        trig1, mine1, mine2, trig1b, mine1b = [], [], [], [], []
         for t in win:
             if not member(sym, b.d[t]):
                 continue
@@ -451,6 +475,19 @@ def scan(symbols: list, get, member, cost_model, want_trades: bool) -> dict:
                         arm1.append(tr)
                         mine1.append((tr, s))
                         held1 = tr.exit_i if want_trades else t
+            w1b, s1b = arm1b_setup(b, t)
+            funnel1b[w1b] += 1
+            if s1b:
+                trig1b.append(t)
+                if t > held1b:
+                    tr = walk(b, t, s1b["stop"], "arm1b", cost_model)
+                    if tr is None:
+                        skipped["arm1b open at or below the stop / no next bar"] += 1
+                    else:
+                        tr.confluence = True
+                        arm1b.append(tr)
+                        mine1b.append((tr, s1b))
+                        held1b = tr.exit_i
             w2, s2 = arm2_setup(b, t, ch)
             funnel2[w2] += 1
             if s2 and t > held2:
@@ -475,6 +512,16 @@ def scan(symbols: list, get, member, cost_model, want_trades: bool) -> dict:
                 ct = walk(b, u, b.o[u + 1] * (1 - frac), "c1", cost_model)
                 if ct:
                     c1[id(tr)] = ct
+        spans_b = [(tr.t + 1, tr.exit_i) for tr, _ in mine1b]
+        for tr, s in mine1b:
+            pool = [u for u in range(tr.t - CTRL_WINDOW, tr.t + CTRL_WINDOW + 1)
+                    if u in win and u + 1 < len(b.c) and member(sym, b.d[u]) and trend_ok(b, u)
+                    and all(abs(u - x) > CTRL_CLEAR for x in trig1b) and not any(a <= u <= z for a, z in spans_b)]
+            if pool:
+                u = rng.choice(pool)
+                ct = walk(b, u, b.o[u + 1] * (1 - tr.risk / tr.entry), "c1b", cost_model)
+                if ct:
+                    c1b[id(tr)] = ct
         # C3: same stock, within 60 sessions of the drawdown bar, C > SMA50, no CHoCH up within 10
         for tr, s in mine2:
             d = s["dd_i"]
@@ -489,33 +536,36 @@ def scan(symbols: list, get, member, cost_model, want_trades: bool) -> dict:
                     c3[id(tr)] = ct
         if n_sym % 200 == 0:
             print(f"  {n_sym}/{len(symbols)} {sym}: arm1 {len(arm1)} arm2 {len(arm2)}", file=sys.stderr, flush=True)
-    return dict(funnel1=funnel1, funnel2=funnel2, arm1=arm1, arm2=arm2, c1=c1, c3=c3, skipped=skipped)
+    return dict(funnel1=funnel1, funnel2=funnel2, arm1=arm1, arm2=arm2, c1=c1, c3=c3, skipped=skipped,
+                funnel1b=funnel1b, arm1b=arm1b, c1b=c1b)
 
 
 def check_report(r: dict) -> list:
     out = ["## Data check (counts only, no P&L)", "", "Arm 1 funnel (universe bars in the window, first rule that fails):", ""]
     out += [f"- {k}: {v}" for k, v in sorted(r["funnel1"].items())]
+    out += ["", "Arm 1b (universe bars, first rule that fails):", ""] + [f"- {k}: {v}" for k, v in sorted(r["funnel1b"].items())]
     out += ["", "Arm 2 (universe bars, first rule that fails):", ""] + [f"- {k}: {v}" for k, v in sorted(r["funnel2"].items())]
-    for arm in ("arm1", "arm2"):
+    for arm in ("arm1", "arm1b", "arm2"):
         yrs = Counter(tr.entry_date.year for tr in r[arm])
         out += ["", f"{arm}: {len(r[arm])} trades; by year " + ", ".join(f"{y} {n}" for y, n in sorted(yrs.items()))]
     conf = sum(tr.confluence for tr in r["arm1"])
     out += [f"Arm 1 with confluence: {conf} ({'testable' if conf >= MIN_CONFLUENCE else 'H2 UNTESTABLE'}, needs {MIN_CONFLUENCE})",
-            f"Controls matched: C1 {len(r['c1'])}, C3 {len(r['c3'])}"] + [f"- skipped: {k}: {v}" for k, v in r["skipped"].items()]
+            f"Controls matched: C1 {len(r['c1'])}, C1b {len(r['c1b'])}, C3 {len(r['c3'])}"] + [f"- skipped: {k}: {v}" for k, v in r["skipped"].items()]
     return out
 
 
 def full_report(r: dict) -> list:
     v1, v3, v2 = claim(r["arm1"], r["c1"]), claim(r["arm2"], r["c3"]), h2_claim(r["arm1"])
-    out = ["## Verdict", "", repr(dict(H1=v1)), repr(dict(H2=v2)), repr(dict(H3=v3)), "",
+    v4 = claim(r["arm1b"], r["c1b"])
+    out = ["## Verdict", "", repr(dict(H1=v1)), repr(dict(H2=v2)), repr(dict(H3=v3)), repr(dict(H4=v4)), "",
            "| Claim | n | Mean net R | t (monthly) | H1 | H2 | Excess | t | Holds |", "|---|---|---|---|---|---|---|---|---|"]
-    for name, v in (("H1 Arm 1 base", v1), ("H3 Arm 2 turnaround", v3)):
+    for name, v in (("H1 Arm 1 base", v1), ("H3 Arm 2 turnaround", v3), ("H4 Arm 1b base + confluence trigger", v4)):
         out.append(f"| {name} | {v['n']} | {v['mean']:+.3f} | {v['t']:.2f} | {v['h1']:+.3f} | {v['h2']:+.3f} | "
                    f"{v['excess']:+.3f} ({v['n_ctl']}) | {v['t_excess']:.2f} | {'yes' if v['holds'] else 'no'} |")
     out.append(f"| H2 confluence adds | {v2['n_yes']} vs {v2['n_no']} | diff {v2['diff']:+.3f} | {v2['t']:.2f} | "
                f"{v2['h1']:+.3f} | {v2['h2']:+.3f} | - | - | {v2['verdict']} |")
     out += ["", "## Reported, not scored", ""]
-    for arm in ("arm1", "arm2"):
+    for arm in ("arm1", "arm1b", "arm2"):
         ts = r[arm]
         if not ts:
             continue
@@ -524,7 +574,7 @@ def full_report(r: dict) -> list:
         yrs = defaultdict(list)
         for t in ts:
             yrs[t.entry_date.year].append(t.net_r)
-        ctl = r["c1"] if arm == "arm1" else r["c3"]
+        ctl = {"arm1": r["c1"], "arm1b": r["c1b"], "arm2": r["c3"]}[arm]
         cy = defaultdict(list)
         for t in ts:
             if id(t) in ctl:
@@ -558,6 +608,8 @@ def worked(get) -> list:
                     p = base_high(b, t) if trend_ok(b, t) else None
                     if p is not None:
                         extra = f" (base high {b.h[p]:.2f} on {b.d[p]})"
+                w1b, s1b = arm1b_setup(b, t)
+                extra += f" | Arm 1b: {w1b}" + (f" stop {s1b['stop']:.2f}" if s1b else "")
                 out.append(f"- {d} C {b.c[t]:.2f} RSI {b.rsi[t]:.1f}/{b.rsi_ma[t]:.1f} CCI {b.cci[t]:.0f}/{b.cci_ma[t]:.0f}: {why}{extra}")
     for sym in ("DEEPAKNTR", "AURIONPRO", "TEJASNET", "EPACK"):
         out += ["", f"### {sym} (Arm 2 setups 2018-02 .. 2026-10)", ""]

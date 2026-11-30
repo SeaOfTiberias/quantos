@@ -117,7 +117,7 @@ This is the trailing exit discussed on 2026-11-30, fixed before any result:
 
 ## Verdict
 
-Three claims, so the bar is **t ≥ 2.4** (one-sided 2.5% / 3, Bonferroni). t is computed on **calendar-month means of entry** (trades in the same month share the market). A month needs ≥ 3 trades.
+Three claims, so the bar is **t ≥ 2.4** (one-sided 2.5% / 3, Bonferroni); **2.5 after amendment 2** (four claims). t is computed on **calendar-month means of entry** (trades in the same month share the market). A month needs ≥ 3 trades.
 
 **H1 holds** only if all hold:
 1. Arm 1 mean net R > 0, with t ≥ 2.4.
@@ -150,6 +150,32 @@ Two definitions, found while coding, where the signed text would not do what it 
    - **Fixed:** the protected low must be above the lowest low from t−60 up to that bar. A V-bottom, whose protected low is the bottom itself, does not qualify.
 
 Neither changes a threshold. Both are in the code (`scripts/measure_base_entry.py`) and its tests.
+
+## Amendment 2 (2026-11-30, the user's choice, before any data check or P&L): Arm 1b and H4
+
+**Why.** The worked case showed that Arm 1, as signed, never triggers on LAURUSLABS from January to May 2026, the case that inspired it:
+- The base had no quiet 10-day contraction.
+- The price climbed from ₹945 to ₹1,135 in early April on rising volume, so the "tight" and "dry-up" rules both failed.
+- RSI and CCI did turn up inside the base, as the user marked.
+
+Arm 1 is kept exactly as signed. Asked how to handle this, the user chose to **add an arm** rather than loosen Arm 1.
+
+**Arm 1b**, on signal bar t:
+- Arm 1's trend rule (1), and its base rule (2) with amendment 1.
+- C(t) ≤ H: the close is still inside the base.
+- The confluence layer's four conditions hold at t **and did not all hold at t−1**, so the trigger is the bar the confluence turns on.
+- No tightening, dry-up or trigger-volume rules.
+- Stop, exits, one position per stock: as Arm 1.
+- Control C1b: as C1, using Arm 1b's own triggers.
+
+**H4 (Arm 1b) holds** only if all hold:
+1. Mean net R > 0, with t ≥ 2.5.
+2. Mean net R > 0 in both halves.
+3. Excess over C1b > 0, with t ≥ 2.5.
+
+**The bar for every claim rises from 2.4 to 2.5** (Bonferroni over four claims).
+
+**Worked case, before the data check:** LAURUSLABS Arm 1b fires on 2026-03-25 (close ₹1,023.50; RSI 52.7 over its MA 50.0; CCI 9 over −25). Entry is the next open; the stop is ₹932.50. The next setup, on 2026-04-02, is ignored while the first trade is held.
 
 ## Reported, not scored
 

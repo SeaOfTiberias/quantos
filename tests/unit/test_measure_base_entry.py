@@ -156,3 +156,16 @@ def test_claim_monthly_t_and_excess():
             ctl[id(tr)] = m.Trade("A", "c1", i, d, 100, 95, net_r=0.0 + 0.05 * (i % 2))
     v = m.claim(trs, ctl)
     assert v["months"] == 60 and v["holds"] and v["excess"] > 0
+
+
+def test_arm1b_fires_only_when_the_confluence_turns_on(monkeypatch):
+    b = _arm1_series()
+    t = len(b.c) - 1
+    state = {t: True, t - 1: False}
+    monkeypatch.setattr(m, "confluence", lambda bb, i: state.get(i, False))
+    why, s = m.arm1b_setup(b, t)
+    assert why == "setup" and s["stop"] == pytest.approx(b.l[t - 10:t + 1].min() - 0.1 * b.atr[t])
+    state[t - 1] = True
+    assert m.arm1b_setup(b, t)[0] == "5 confluence already on"
+    b.c[t] = 125.0
+    assert m.arm1b_setup(b, t)[0] in ("3 closed above the base", "2a no base high")
