@@ -971,6 +971,51 @@
     "date": "2026-11-27",
     "detail": "Reproduced byte for byte at f8f6498. A spot-check then found the TradingView row-pairing bug; corrected figures above, verdict unchanged. 6 random trades match NSE prices (adjusted)."
    }
+  },
+  {
+   "family": "Option premium (desk E4)",
+   "tested": "2026-11-30",
+   "docs": [
+    "docs/E4_LARGECAP_CONDOR_PREREG_2026-11-29.md",
+    "docs/E4_LARGECAP_CONDOR_RESULTS_2026-11-29.md"
+   ],
+   "pnl_unit": "bps",
+   "id": "e4_delta_strangle",
+   "name": "E4 large-cap 10-delta strangle",
+   "status": "FAIL",
+   "rationale": "Passive Income Club idea (user): far out-of-the-money options on the largest stocks are overpriced; sell ~10-delta put and call ~21 days out.",
+   "test": "Cycle-mean net bps, 94 monthly cycles 2019-2026, AMFI top 50, results months excluded: t >= 2, both halves, 2 x h_otm, without best year.",
+   "result": "Net -1.9 bps/cycle, t -0.10; fails all 4. March 2020 -1,499 bps; 2025-26 negative.",
+   "why": "10-delta options were priced about right (6.5% finished in the money vs 0.100 delta sold); costs and crash cycles take the rest.",
+   "metrics": {
+    "Cycles": "94",
+    "Legs": "7391",
+    "Net bps/cycle": "-1.9",
+    "t": "-0.10"
+   }
+  },
+  {
+   "family": "Option premium (desk E4)",
+   "tested": "2026-11-30",
+   "docs": [
+    "docs/E4_LARGECAP_CONDOR_PREREG_2026-11-29.md",
+    "docs/E4_LARGECAP_CONDOR_RESULTS_2026-11-29.md"
+   ],
+   "pnl_unit": "bps",
+   "id": "e4_lswing_strangle",
+   "name": "E4 strangle outside the 20-session range (L-swing)",
+   "status": "ALIVE (falsification pending)",
+   "rationale": "The club's actual rule (user): sell just outside the support/resistance lane; lane drawn as the 20-session low/high, strike also in 0.07-0.15 |delta|.",
+   "test": "Same 4 checks plus lane test: excess over same-cycle delta-matched strikes on other stocks, t >= 2.5 (Bonferroni over 4 lanes) and > 0 in both halves.",
+   "result": "Net +17.4 bps/cycle, t 3.39; halves +19.0/+15.8; 2 x h +14.6; without best year +13.6. Excess +8.9 bps, t 2.57, halves +2.0/+15.9 (narrow). Pivot, map and ATR lanes fail.",
+   "why": "Probably skips puts after sharp falls (price at its 20-day low puts the first strike above 0.15 delta). Not verified; falsification checks before phase 2.",
+   "metrics": {
+    "Cycles": "93",
+    "Legs": "1680",
+    "Net bps/cycle": "+17.4",
+    "t": "3.39",
+    "Excess t": "2.57"
+   }
   }
  ]
 }
