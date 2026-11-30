@@ -1,0 +1,35 @@
+# E4 phase 2 data check (counts only, no P&L)
+
+cycles 93 (2019-02-28 .. 2026-10-27); global {'cycle dropped: no L1 bars at E (2026-11-23)': 1}
+positions per cycle: mean 7.0, min 0, max 10; cycles with none 4
+
+  condors: 28
+  positions: 654
+  side CE: lane: not in the L1 store: 18
+  side CE: level on the wrong side of F: 62
+  side CE: no traded strike beyond the level: 25
+  side CE: no traded wing: 52
+  side CE: outside the delta band: 1964
+  side PE: lane: not in the L1 store: 18
+  side PE: level on the wrong side of F: 8
+  side PE: no net credit: 2
+  side PE: no traded strike beyond the level: 52
+  side PE: no traded wing: 95
+  side PE: outside the delta band: 1723
+  single vertical CE: 236
+  single vertical PE: 390
+  stock: book full: 276
+  stock: margin at entry: 3
+  stock: results skip (SEBI window (no prior-year event)): 247
+  stock: results skip (predicted): 1886
+  stock: sector cap: 31
+  wing walked out: 232
+
+ex-ante results rule vs actual broadcasts (stock-cycles in the universe):
+  skipped & event 820; skipped, no event 1313; traded but event (leakage) 97; traded, no event 2420
+  rule outcome: {'SEBI window (no prior-year event)': 247, 'clear': 2418, 'clear (no prior-year event)': 99, 'predicted': 1886}
+lot proxy vs bhavcopy lot, before 2024-11-20 (Rs 5L minimum contract value): 550 stock-cycles, mean error -30.8%, median -32.0%, min -73.3%, max +16.7%
+lot proxy vs bhavcopy lot, from 2024-11-20 (Rs 15L): 1150 stock-cycles, mean error -15.1%, median -16.7%, min -57.0%, max +166.7%
+stocks qualifying per cycle (before book, sector and margin caps): median 9, mean 10.4, 90th pct 23
+
+entry margin: mean Rs 359,681, max Rs 722,304 (cash limit at start Rs 800,000)

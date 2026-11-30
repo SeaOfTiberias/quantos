@@ -50,7 +50,7 @@ WING_N, WING_MAX = 5, 8
 WINGS_REPORTED = (4, 6, 8)
 STOP_X = 3.0                     # close when the loss reaches 3 x credit
 MAX_POS, MAX_SECTOR = 10, 3
-LOT_MCV = 500_000.0              # NSE minimum contract value used for the lot proxy
+LOT_MCV = 735_000.0              # amendment 3: Rs 5L / 0.68, the median real lot ratio in the 2024-07..11 overlap (proxy was 32% short)
 SKIP_PAD = 10                    # days either side for the predicted results date
 N_TRIALS = 50                    # 46 on record + 4 wing books
 DSR_PASS = 0.95
@@ -75,7 +75,7 @@ def wing_strike(listed: list[float], traded: set, short_k: float, right: str,
 
 
 def lot_proxy(f: float) -> int:
-    """Before the bhavcopy carried lot sizes: ceil(Rs 5L / F) rounded up to a multiple of 25."""
+    """Before the bhavcopy carried lot sizes: ceil(LOT_MCV / F) rounded up to a multiple of 25."""
     return int(math.ceil(LOT_MCV / f / 25.0) * 25)
 
 
@@ -167,6 +167,12 @@ def spread_cost(prem_s: float, px_s: float, prem_w: float, px_w: float, h: float
     return p1.leg_cost(prem_s, px_s, h, floor) + p1.leg_cost(px_w, prem_w, h, floor)
 
 
+def spread_mark(ps: float, pw: float, width: float) -> float:
+    """Buy-back of a vertical per share: short minus wing, clamped to [0, width] (settlement prices on
+    untraded days can put the wing above the short)."""
+    return min(max(ps - pw, 0.0), width)
+
+
 def in_stress(d: date) -> bool:
     return any(a <= d <= b for a, b in STRESS_DAYS)
 
@@ -225,6 +231,19 @@ def load_sectors() -> dict:
                 if s and s not in out:
                     out[s] = (r.get("Industry") or "").strip() or p.stem
     return out
+
+
+# Amendment 3: stocks missing from today's NSE sector lists (merged, renamed or not in a sector index),
+# with their NSE industry, so the 3-per-sector cap applies to them.
+SECTOR_FIX = {"HDFC": "Financial Services", "LICI": "Financial Services", "ICICIPRULI": "Financial Services",
+              "BANDHANBNK": "Financial Services", "IRFC": "Financial Services", "HDFCAMC": "Financial Services",
+              "HAL": "Capital Goods", "LTIM": "Information Technology", "LTI": "Information Technology",
+              "DMART": "Consumer Services", "BERGEPAINT": "Consumer Durables", "INFRATEL": "Telecommunication",
+              "HYUNDAI": "Automobile and Auto Components"}
+
+
+def sector_fixed(c) -> str:
+    return SECTOR_FIX.get(c.symbol, c.sector) if c.sector.startswith("own:") else c.sector
 
 
 def sector_of(sym: str, sectors: dict) -> str:
@@ -391,6 +410,7 @@ class Spread:
     exit_day: Optional[date] = None
     reason: str = ""
     path: list = field(default_factory=list)          # (day, buy-back per share)
+    bb: float = 0.0                                    # last buy-back, clamped to [0, width]
 
     @property
     def credit(self) -> float:
@@ -401,7 +421,7 @@ class Spread:
         return abs(self.short_k - self.wing_k)
 
     def net(self, h: float, floor: float) -> float:
-        return ((self.credit - (self.px_s - self.px_w)) - spread_cost(self.prem_s, self.px_s, self.prem_w, self.px_w, h, floor)) * self.lot
+        return ((self.credit - self.bb) - spread_cost(self.prem_s, self.px_s, self.prem_w, self.px_w, h, floor)) * self.lot
 
 
 @dataclass
@@ -436,6 +456,7 @@ def run_book(cycles: list[CycleData], wing_n: int = WING_N, rights=("PE", "CE"),
             if rsi_only and not c.rsi_ok:
                 bc.counts["stock: RSI filter"] += 1
                 continue
+            lot = c.lot_real or lot_proxy(c.f)
             spreads = []
             for right in rights:
                 s = c.sides.get(right)
@@ -448,7 +469,7 @@ def run_book(cycles: list[CycleData], wing_n: int = WING_N, rights=("PE", "CE"),
                     continue
                 if pos > wing_n:
                     bc.counts["wing walked out"] += 1
-                sp = Spread(c.symbol, right, s.short_k, wk, pos, s.prem_s, s.prem[wk], c.lot)
+                sp = Spread(c.symbol, right, s.short_k, wk, pos, s.prem_s, s.prem[wk], lot)
                 if sp.credit <= 0:
                     bc.counts[f"side {right}: no net credit"] += 1
                     continue
@@ -458,15 +479,15 @@ def run_book(cycles: list[CycleData], wing_n: int = WING_N, rights=("PE", "CE"),
             if len(bc.positions) >= MAX_POS:
                 bc.counts["stock: book full"] += 1
                 continue
-            if per_sector[c.sector] >= MAX_SECTOR:
+            if per_sector[sector_fixed(c)] >= MAX_SECTOR:
                 bc.counts["stock: sector cap"] += 1
                 continue
-            m = margin_proxy([sp.width for sp in spreads], c.lot, c.f, scale)
+            m = margin_proxy([sp.width for sp in spreads], lot, c.f, scale)
             if not margin_ok(margin_used + m, coll, HAIRCUT, CASH0 + realized):
                 bc.counts["stock: margin at entry"] += 1
                 continue
             margin_used += m
-            per_sector[c.sector] += 1
+            per_sector[sector_fixed(c)] += 1
             bc.positions.append((c, spreads))
             bc.counts["positions"] += 1
             bc.counts[f"single vertical {spreads[0].right}" if len(spreads) == 1 else "condors"] += 1
@@ -486,7 +507,7 @@ def run_book(cycles: list[CycleData], wing_n: int = WING_N, rights=("PE", "CE"),
                     if ps is None or pw is None:
                         continue                       # no future that day (rename gap): carry the last mark
                     sp.px_s, sp.px_w = ps, pw
-                    bb = ps - pw
+                    bb = sp.bb = spread_mark(ps, pw, sp.width)
                     sp.path.append((d, bb))
                     if bb - sp.credit >= STOP_X * sp.credit:
                         sp.open, sp.exit_day, sp.reason = False, d, "stop"
@@ -498,7 +519,7 @@ def run_book(cycles: list[CycleData], wing_n: int = WING_N, rights=("PE", "CE"),
                         continue
                     widths.append(sp.width)
                     mtm += (sp.credit - bb) * sp.lot
-                m = margin_proxy(widths, c.lot, f, scale)
+                m = margin_proxy(widths, spreads[0].lot, f, scale)
                 margin += m
                 margin_st += m * (STRESS_MARGIN if in_stress(d) else 1.0)
             nf = cy.nifty.get(d) or nf_e
@@ -594,8 +615,8 @@ def worked(cycles: list[CycleData]) -> list[str]:
     for bc in [picks[i] for i in idx]:
         out.append(f"## {bc.expiry}: E {bc.e}, X {bc.x}, {len(bc.positions)} positions, entry margin Rs {bc.margin_peak:,.0f}")
         for c, sps in bc.positions[:4]:
-            m = margin_proxy([sp.width for sp in sps], c.lot, c.f)
-            out.append(f"- {c.symbol} (rank {c.rank}, {c.sector}) F {c.f:g}, lot {c.lot}"
+            m = margin_proxy([sp.width for sp in sps], sps[0].lot, c.f)
+            out.append(f"- {c.symbol} (rank {c.rank}, {sector_fixed(c)}) F {c.f:g}, lot {sps[0].lot}"
                        f"{'' if c.lot_real else ' (proxy)'}, margin Rs {m:,.0f}")
             for sp in sps:
                 path = ", ".join(f"{d:%m-%d} {v:.2f}" for d, v in sp.path[::3])

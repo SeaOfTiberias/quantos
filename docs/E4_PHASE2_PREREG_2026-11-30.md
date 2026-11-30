@@ -136,3 +136,9 @@ The data check (`research/e4/e4_book_check_2026-12-01.txt`, counts only) on ₹5
 - Every other rule is unchanged. The verdict checks are relative to B (monthly return on B, drawdown ≤ 25% of B).
 - **Data window:** a cycle whose E is after the local L1 store's last bar (2026-10-23) has no L-swing levels. It is dropped and reported (the 2026-11 cycle), not counted as a zero month.
 - Reporting fixes: the lot proxy error is split at 2024-11-20 (SEBI's ₹15L contract value); "book full" is now counted only for stocks that otherwise qualify.
+
+## Amendment 3 (2026-12-01, from the second data check and the worked cases, before any P&L)
+
+- **Lot proxy:** against the real lot field where both exist under the ₹5L contract-value regime (550 stock-cycles, 2024-07 to 2024-11), ⌈₹5L / F⌉ was 32% short (median). That would understate every rupee figure from 2019 to mid-2024 by about a third. The proxy becomes ⌈₹7.35L / F⌉ (₹5L / 0.68) to a multiple of 25. Real lots are used wherever the field exists, as before.
+- **Spread marks are clamped to [0, width].** On untraded days the settlement price can put the wing above the short (the worked cases showed −5.45 on HDFC 2022-12). A vertical's buy-back can't be negative or exceed its width.
+- **Sectors:** 13 stocks missing from today's NSE sector lists (HDFC, LICI, ICICIPRULI, BANDHANBNK, IRFC, HDFCAMC, HAL, LTIM/LTI, DMART, BERGEPAINT, INFRATEL, HYUNDAI) get their NSE industry, so the 3-per-sector cap covers them; before, each was its own sector.

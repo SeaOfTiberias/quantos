@@ -35,9 +35,15 @@ def test_wing_not_enough_listed_strikes():
 
 
 def test_lot_proxy_rounds_up_to_25():
-    assert m.lot_proxy(1000.0) == 500
-    assert m.lot_proxy(1393.0) == 375                  # 358.9 -> 375
-    assert m.lot_proxy(311.0) % 25 == 0 and m.lot_proxy(311.0) * 311.0 >= 500_000
+    assert m.lot_proxy(1000.0) == 750                  # 735 -> 750
+    assert m.lot_proxy(1393.0) == 550                  # 527.6 -> 550
+    assert m.lot_proxy(311.0) % 25 == 0 and m.lot_proxy(311.0) * 311.0 >= m.LOT_MCV
+
+
+def test_spread_mark_is_clamped_to_zero_and_width():
+    assert m.spread_mark(10.0, 4.0, 50.0) == 6.0
+    assert m.spread_mark(1.0, 3.0, 50.0) == 0.0         # stale wing settle above the short
+    assert m.spread_mark(80.0, 5.0, 50.0) == 50.0
 
 
 def test_margin_proxy_sums_both_sides_plus_exposure():
@@ -114,10 +120,10 @@ def test_deflated_sharpe_shape():
 def test_spread_net_and_stop_level():
     sp = m.Spread("X", "PE", 1000.0, 950.0, 5, prem_s=10.0, prem_w=4.0, lot=100)
     assert sp.credit == pytest.approx(6.0) and sp.width == 50.0
-    sp.px_s, sp.px_w = 30.0, 6.0                       # buy-back 24 = credit + 3 x credit -> the stop level
+    sp.px_s, sp.px_w, sp.bb = 30.0, 6.0, 24.0          # buy-back 24 = credit + 3 x credit -> the stop level
     gross = (6.0 - 24.0) * 100
     assert sp.net(0.0, 0.0) < gross and sp.net(0.0, 0.0) > gross - 100   # costs are small
-    assert (sp.px_s - sp.px_w) - sp.credit >= m.STOP_X * sp.credit
+    assert sp.bb - sp.credit >= m.STOP_X * sp.credit
 
 
 def _cycle(px_path_s, px_path_w, actual=False):
@@ -177,7 +183,7 @@ def test_book_margin_at_entry_blocks_when_cash_short():
 
 def test_stress_window_flags_shortfall_when_the_normal_rule_holds():
     cy = _cycle([8.0, 5.0, 2.0], [3.0, 2.0, 0.5])
-    cy.cands[0].lot = 8_000                            # margin 400,000 + 176,000 = 576,000: cash 400k >= half
+    cy.cands[0].lot = cy.cands[0].lot_real = 8_000                            # margin 400,000 + 176,000 = 576,000: cash 400k >= half
     old = m.STRESS_DAYS
     m.STRESS_DAYS = ((date(2024, 1, 2), date(2024, 1, 3)),)
     try:

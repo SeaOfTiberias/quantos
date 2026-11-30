@@ -1,0 +1,49 @@
+# E4 phase 2 worked cases (legs, wings, margin, stop path; no book P&L)
+
+## 2019-03-28: E 2019-03-07, X 2019-03-27, 6 positions, entry margin Rs 565,949
+- SBIN (rank 8, Financial Services) F 283.15, lot 2600 (proxy), margin Rs 79,724
+  - PE: sell 255 @ 0.7, buy 230 @ 0.1 (wing #5); credit 0.60, stop at buy-back 2.40; exit 2019-03-27 (expiry-eve); path 03-08 0.40, 03-13 0.15, 03-18 0.30, 03-22 0.15, 03-27 0.00
+- COALINDIA (rank 14, Oil Gas & Consumable Fuels) F 228.75, lot 3225 (proxy), margin Rs 111,504
+  - CE: sell 250 @ 1.05, buy 280 @ 0.25 (wing #6); credit 0.80, stop at buy-back 3.20; exit 2019-03-27 (expiry-eve); path 03-08 0.80, 03-13 0.95, 03-18 1.15, 03-22 0.30, 03-27 0.00
+- AXISBANK (rank 15, Financial Services) F 735.8, lot 1000 (proxy), margin Rs 114,716
+  - PE: sell 680 @ 4.25, buy 580 @ 0.5 (wing #5); credit 3.75, stop at buy-back 15.00; exit 2019-03-27 (expiry-eve); path 03-08 3.40, 03-13 2.50, 03-18 1.15, 03-22 0.35, 03-27 0.20
+- WIPRO (rank 19, Information Technology) F 269.65, lot 2750 (proxy), margin Rs 49,206
+  - CE: sell 292.5 @ 1.5, buy 305 @ 1.2 (wing #5); credit 0.30, stop at buy-back 1.20; exit 2019-03-27 (expiry-eve); path 03-08 0.25, 03-13 0.40, 03-18 0.35, 03-22 0.20, 03-27 0.05
+
+## 2021-02-25: E 2021-02-04, X 2021-02-24, 3 positions, entry margin Rs 381,884
+- DRREDDY (rank 41, Healthcare) F 4676.15, lot 175 (proxy), margin Rs 68,867
+  - CE: sell 5500 @ 28, buy 5800 @ 5.2 (wing #6); credit 22.80, stop at buy-back 91.20; exit 2021-02-24 (expiry-eve); path 02-05 29.60, 02-10 9.70, 02-15 3.15, 02-18 5.65, 02-23 0.40
+- BANDHANBNK (rank 54, Financial Services) F 345.3, lot 2150 (proxy), margin Rs 272,848
+  - PE: sell 290 @ 3.45, buy 240 @ 0.9 (wing #5); credit 2.55, stop at buy-back 10.20; exit 2021-02-24 (expiry-eve); path 02-05 5.00, 02-10 3.20, 02-15 1.35, 02-18 0.35, 02-23 0.20
+  - CE: sell 430 @ 3, buy 500 @ 0.6 (wing #7); credit 2.40, stop at buy-back 9.60; exit 2021-02-24 (expiry-eve); path 02-05 1.55, 02-10 0.90, 02-15 0.45, 02-18 0.25, 02-23 0.15
+- HDFCAMC (rank 55, Financial Services) F 3033.85, lot 250 (proxy), margin Rs 40,169
+  - CE: sell 3400 @ 16, buy 3500 @ 8 (wing #5); credit 8.00, stop at buy-back 32.00; exit 2021-02-24 (expiry-eve); path 02-05 0.00, 02-10 5.10, 02-15 0.00, 02-18 1.95, 02-23 0.00
+
+## 2022-12-29: E 2022-12-08, X 2022-12-28, 10 positions, entry margin Rs 582,064
+- RELIANCE (rank 1, Oil Gas & Consumable Fuels) F 2670.7, lot 300 (proxy), margin Rs 46,024
+  - PE: sell 2500 @ 6.5, buy 2400 @ 2.8 (wing #5); credit 3.70, stop at buy-back 14.80; exit 2022-12-23 (stop); path 12-09 6.65, 12-14 5.05, 12-19 3.85, 12-22 4.70
+- HDFCBANK (rank 3, Financial Services) F 1629, lot 475 (proxy), margin Rs 62,976
+  - PE: sell 1520 @ 2.6, buy 1420 @ 0.85 (wing #5); credit 1.75, stop at buy-back 7.00; exit 2022-12-28 (expiry-eve); path 12-09 1.35, 12-14 0.40, 12-19 0.35, 12-22 0.90, 12-27 0.25
+- ICICIBANK (rank 6, Financial Services) F 937.4, lot 800 (proxy), margin Rs 54,998
+  - PE: sell 890 @ 3.15, buy 840 @ 0.5 (wing #5); credit 2.65, stop at buy-back 10.60; exit 2022-12-23 (stop); path 12-09 2.65, 12-14 3.65, 12-19 3.60, 12-22 7.60
+- HDFC (rank 9, Financial Services) F 2686.85, lot 275 (proxy), margin Rs 42,278
+  - PE: sell 2520 @ 3.8, buy 2420 @ 0.35 (wing #5); credit 3.45, stop at buy-back 13.80; exit 2022-12-28 (expiry-eve); path 12-09 0.00, 12-14 0.00, 12-19 0.20, 12-22 0.35, 12-27 0.40
+
+## 2024-11-28: E 2024-11-07, X 2024-11-27, 10 positions, entry margin Rs 518,126
+- RELIANCE (rank 1, Oil Gas & Consumable Fuels) F 1313.05, lot 500, margin Rs 38,130
+  - CE: sell 1390 @ 4.6, buy 1440 @ 1.85 (wing #5); credit 2.75, stop at buy-back 11.00; exit 2024-11-27 (expiry-eve); path 11-08 1.35, 11-13 0.35, 11-19 0.10, 11-25 0.20
+- TCS (rank 2, Information Technology) F 4160.75, lot 175, margin Rs 58,313
+  - PE: sell 3900 @ 10.7, buy 3650 @ 2.65 (wing #5); credit 8.05, stop at buy-back 32.20; exit 2024-11-27 (expiry-eve); path 11-08 6.15, 11-13 3.30, 11-19 11.15, 11-25 0.80
+- HDFCBANK (rank 3, Financial Services) F 1752.9, lot 550, margin Rs 46,782
+  - PE: sell 1640 @ 4.65, buy 1590 @ 2.25 (wing #5); credit 2.40, stop at buy-back 9.60; exit 2024-11-27 (expiry-eve); path 11-08 1.75, 11-13 7.20, 11-19 1.40, 11-25 0.25
+- ICICIBANK (rank 4, Financial Services) F 1285.6, lot 700, margin Rs 52,998
+  - PE: sell 1210 @ 4.95, buy 1160 @ 1.8 (wing #5); credit 3.15, stop at buy-back 12.60; exit 2024-11-27 (expiry-eve); path 11-08 5.05, 11-13 4.45, 11-19 4.25, 11-25 0.25
+
+## 2026-10-27: E 2026-10-06, X 2026-10-26, 3 positions, entry margin Rs 165,069
+- ONGC (rank 24, Oil Gas & Consumable Fuels) F 224.44, lot 2250, margin Rs 43,850
+  - CE: sell 245 @ 0.52, buy 260 @ 0.19 (wing #6); credit 0.33, stop at buy-back 1.32; exit 2026-10-26 (expiry-eve); path 10-07 0.27, 10-12 0.08, 10-15 0.07, 10-21 0.04, 10-26 0.01
+- HAL (rank 29, Capital Goods) F 4838.1, lot 150, margin Rs 52,014
+  - PE: sell 4500 @ 20.7, buy 4250 @ 7.7 (wing #5); credit 13.00, stop at buy-back 52.00; exit 2026-10-26 (expiry-eve); path 10-07 20.90, 10-12 14.85, 10-15 2.60, 10-21 1.25, 10-26 0.25
+- DIVISLAB (rank 50, Healthcare) F 9602.5, lot 100, margin Rs 69,205
+  - PE: sell 8900 @ 37.7, buy 8400 @ 8.15 (wing #5); credit 29.55, stop at buy-back 118.20; exit 2026-10-26 (expiry-eve); path 10-07 26.00, 10-12 32.10, 10-15 81.95, 10-21 38.70, 10-26 13.05
+
