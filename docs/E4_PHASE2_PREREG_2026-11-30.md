@@ -1,6 +1,6 @@
-# E4 phase 2: the L-swing condor book on pledged-collateral margin (pre-registration DRAFT, 2026-11-30)
+# E4 phase 2: the L-swing condor book on pledged-collateral margin (pre-registration, 2026-11-30)
 
-**Status: DRAFT, awaiting the user's sign-off.** No code, no data check, no P&L. Research only: trading is paused (2026-11-02), and nothing live changes whatever the result.
+**Status: signed off 2026-11-30** (the user set the haircut at 6% and left the wing distance to Claude; the ₹5L 60/40 book and the 25% drawdown bound stand as drafted). No code run yet, no data check, no P&L. Research only: trading is paused (2026-11-02), and nothing live changes whatever the result.
 
 **Builds on:**
 - phase 1, `docs/E4_LARGECAP_CONDOR_PREREG_2026-11-29.md`;
@@ -69,7 +69,7 @@ Phase 2 uses an **ex-ante** rule built only from data known at E:
 
 **Collateral, marked daily:**
 - The NIFTYBEES holding is marked with the NIFTY near-month futures close (NIFTYBEES tracks NIFTY; the store has no NIFTYBEES bars). It is valued at (1 − haircut).
-- **haircut = 10%** (the user's broker's published haircut is checked before the run and replaces 10% if different).
+- **haircut = 6%**: the user's broker (ICICI Direct, Shares as Margin) takes NIFTYBEES at a 6% haircut (user, 2026-11-30).
 
 **The rule, checked at every close:**
 - margin needed ≤ collateral after haircut + cash;
@@ -80,7 +80,7 @@ A day that breaks either is a **shortfall day**. In the simulation it is closed 
 ## Verdict: phase 2 PASSES only if all hold
 
 1. **Money:** the book's monthly net return (option P&L ÷ B) is > 0 with a **deflated Sharpe ratio > 0.95**:
-   - **46 trials** on record (the Strategy Lab registry, 2026-11-30).
+   - **50 trials**: 46 on record (the Strategy Lab registry, 2026-11-30) plus the four wing distances computed in this run (4, 5, 6 and 8 strikes), counted even though only 5 is scored.
    - Bailey and López de Prado's formula, using the monthly returns' skew and kurtosis.
    - The variance of trial Sharpes is taken as 1/T (no per-trial Sharpes on record).
    - The code is new: deterministic and unit-tested before the run.
@@ -89,13 +89,13 @@ A day that breaks either is a **shortfall day**. In the simulation it is closed 
 4. **Drawdown:** the option book's maximum peak-to-trough drawdown is **≤ 25% of B**.
 5. **No margin shortfall** on any day, at the frozen size:
    - over the whole history (2019-02 to 2026-11);
-   - and on a stress overlay with the haircut doubled (20%) and the margin proxy × 1.5 on these days: 2020-02-20 to 2020-04-30, 2022-05-01 to 2022-07-15, and 2024-06-03 to 2024-06-07.
+   - and on a stress overlay with the haircut doubled (12%) and the margin proxy × 1.5 on these days: 2020-02-20 to 2020-04-30, 2022-05-01 to 2022-07-15, and 2024-06-03 to 2024-06-07.
 
 A failed check is reported as failed and not re-tuned in this round: no other wing, stop, size, cap or filter is tried.
 
 ## Reported, not scored
 
-- **Wings 8 strikes out** (the club's Strategy 4), the same book otherwise.
+- **Wings 4, 6 and 8 strikes out** (8 = the club's Strategy 4), the same book otherwise. These are **neighbours, never chosen from**: picking the best of several wing distances on the same history would fit the noise. If 5 passes but 4 and 6 both fail check 1, the result is called fragile.
 - **The dual RSI(14) regime filter** (weekly RSI over 3 years and daily over 2 years, both in 40-60), against the book without it. It is reported only: price-direction filters went 0 for 8 here. It cannot be adopted from this run.
 - Puts-only and calls-only books (phase 1 found the information on the put side and the net on the call side).
 - Positions by year; stops hit; the worst 10 cycles; months with a shortfall under stress; leakage from the results rule.
