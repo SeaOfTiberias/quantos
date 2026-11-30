@@ -180,3 +180,7 @@ def test_excess_uses_same_bucket_other_stocks():
              mk("D", 5.0, 0.0, 0.135)]            # other bucket: ignored
     want = lane[0].net_bps(0.0) - (panel[1].net_bps(0.0) + panel[2].net_bps(0.0)) / 2
     assert m.excess(lane, panel, 0.0) == pytest.approx([want])
+
+
+def test_double_spread_check_doubles_the_floor():
+    assert m.leg_cost(2.0, 0.0, 0.0, floor=0.05) - m.leg_cost(2.0, 0.0, 0.0) == pytest.approx(0.05)

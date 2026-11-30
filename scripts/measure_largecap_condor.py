@@ -123,14 +123,14 @@ def exit_price(row, f_close: float, strike: float, right: str) -> tuple[float, s
     return (max(f_close - strike, 0.0) if right == "CE" else max(strike - f_close, 0.0)), "intrinsic"
 
 
-def leg_cost(prem: float, px: float, h: float) -> float:
+def leg_cost(prem: float, px: float, h: float, floor: float = MIN_HAIRCUT) -> float:
     """Round trip per share at 2026 rates: sell to open (STT on premium), buy back (no STT, stamp duty),
     plus the spread haircut max(h * price, MIN_HAIRCUT) on each side."""
     from core.options.vrp.costs import entry_leg_cost
     sell = entry_leg_cost(prem, COST_DATE).total
     b = entry_leg_cost(px, COST_DATE)
     buy = b.total - b.stt + STAMP_BUY * px
-    return sell + buy + max(h * prem, MIN_HAIRCUT) + max(h * px, MIN_HAIRCUT)
+    return sell + buy + max(h * prem, floor) + max(h * px, floor)
 
 
 def amfi_list_for(d: date) -> str:
@@ -271,8 +271,8 @@ class Leg:
     def gross(self) -> float:                      # per share
         return self.prem - self.px
 
-    def net_bps(self, h: float) -> float:
-        return (self.gross() - leg_cost(self.prem, self.px, h)) / self.f_e * 1e4
+    def net_bps(self, h: float, floor: float = MIN_HAIRCUT) -> float:
+        return (self.gross() - leg_cost(self.prem, self.px, h, floor)) / self.f_e * 1e4
 
 
 @dataclass
@@ -286,10 +286,10 @@ class Cycle:
     arms: dict = field(default_factory=lambda: defaultdict(list))       # lane arm / "panel" -> scored legs
     arms_excluded: dict = field(default_factory=lambda: defaultdict(list))
 
-    def net_bps(self, h: float, legs: Optional[list] = None) -> Optional[float]:
+    def net_bps(self, h: float, legs: Optional[list] = None, floor: float = MIN_HAIRCUT) -> Optional[float]:
         by = defaultdict(float)
         for lg in (self.legs if legs is None else legs):
-            by[lg.symbol] += lg.net_bps(h)
+            by[lg.symbol] += lg.net_bps(h, floor)
         return statistics.mean(by.values()) if by else None
 
 
@@ -588,7 +588,7 @@ def worked(cycles: list[Cycle]) -> list[str]:
 
 def verdict(cycles: list[Cycle], h: float) -> dict:
     cyc = [(c.expiry, c.net_bps(h)) for c in cycles if c.legs]
-    cyc2 = [c.net_bps(2 * h) for c in cycles if c.legs]
+    cyc2 = [c.net_bps(2 * h, floor=2 * MIN_HAIRCUT) for c in cycles if c.legs]     # sign-off 2026-11-30: floor doubled too
     xs = [v for _, v in cyc]
     by_year = defaultdict(list)
     for d, v in cyc:

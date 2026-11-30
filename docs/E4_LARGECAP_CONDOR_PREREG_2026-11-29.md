@@ -1,6 +1,6 @@
 # Desk edge E4, phase 1: are far out-of-the-money options on India's largest stocks overpriced? (pre-registration, 2026-11-29)
 
-**Status: DRAFT, awaiting the user's sign-off.** No P&L has been computed. Research only: trading is paused (2026-11-02), and nothing live changes. Plan: `docs/QUANT_DESK_PLAN_2026-11-27.md` §4 E4.
+**Status: SIGNED OFF by the user 2026-11-30 (~09:00 IST), with amendment 1 and the double-floor rule below.** No P&L has been computed. The full run waits only for h_otm (calibration 2026-11-30, committed first). Research only: trading is paused (2026-11-02), and nothing live changes. Plan: `docs/QUANT_DESK_PLAN_2026-11-27.md` §4 E4.
 
 ## Where this comes from
 
@@ -57,7 +57,7 @@ Phase 1 is **ALIVE** only if all four hold:
 
 1. **Net mean cycle P&L > 0** over all cycles, with a t-statistic ≥ **2.0** on cycle means (one value per cycle, ~90 cycles).
 2. **Net mean > 0 in both halves:** cycles expiring before 2023-01-01, and from 2023-01-01.
-3. **Survives wider spreads:** the net mean cycle P&L is still > 0 at **2 × h_otm**.
+3. **Survives wider spreads:** the net mean cycle P&L is still > 0 at **2 × h_otm**. At sign-off (2026-11-30) the ₹0.025 haircut floor is doubled to ₹0.05 in this check too, so buy-backs priced at ₹0 are also stressed.
 4. **Not carried by calm years:** the net mean over all cycles stays > 0 **after removing the single best calendar year** of cycles.
 
 Otherwise it is **DEAD**. It is reported as failed and not re-tuned: no other delta, entry day, exit day, universe size, event rule, cost, haircut or window is tried afterwards. If dead, E4 closes, and the spec's condors are not built or paper-traded on this evidence.
