@@ -80,6 +80,55 @@ Otherwise it is **DEAD**. It is reported as failed and not re-tuned: no other de
 4. **Worked cases:** 5 stock-cycles (dates, F, strikes, IVs, deltas, entry and exit prices, gross), shown to the user.
 5. The user signs off. Then the full measurement runs once (`scripts/measure_largecap_condor.py`), and the results go to `docs/E4_LARGECAP_CONDOR_RESULTS_2026-11-29.md`, committed before they are reported.
 
+## Amendment 1 (2026-11-30, before any P&L): the club's support/resistance strike rule
+
+The user corrected the strike rule on 2026-11-30: the club sells **just outside a support/resistance lane**, and the spec's 0.07-0.15 delta band also applies ("both must hold"). The club material doesn't fix how the lane is drawn, so the user asked for **every variant to be tested**. The delta arm above stays as the baseline: it says whether far out-of-the-money premium pays at all. The four lane arms below say whether placing the strike by the lane adds anything to that.
+
+### The four lanes (all as of E's close, from data before E's close only)
+
+Daily bars come from the L1 store (`data_cache/l1_store`, adjusted for corporate actions), scaled back to E's actual price units by the ratio raw close / adjusted close at E. Support is S and resistance is R.
+
+| Arm | S (support) | R (resistance) |
+|---|---|---|
+| **L-swing** (recent swing range) | lowest low of the last 20 sessions, E included | highest high of the same 20 sessions |
+| **L-pivot** (monthly pivots) | classic S2 from the previous calendar month's high H, low L and close C: P = (H+L+C)/3, S2 = P − (H − L) | R2 = P + (H − L) |
+| **L-map** (chart-drawn zones) | the low of the L1 map's support zone below price (`map_read(as_of = the day after E)`, the `below` zone; definitions v3, UNTESTED) | the high of the map's `above` zone |
+| **L-atr** (volatility band) | F − ATR(14) × √n | F + ATR(14) × √n |
+
+ATR(14) is the 14-session average true range on the daily bars. n is the number of sessions from E to expiry, counting expiry and not E.
+
+### Strike rule for each lane arm
+
+- **Put:** the highest strike **below S** that traded at E (volume > 0).
+- **Call:** the lowest strike **above R** that traded at E.
+- **The delta band still applies.** The strike is sold only if its Black-76 |delta| (as defined above) is between 0.07 and 0.15. Otherwise that side is **skipped**, and the skip is counted. The arm never walks to another strike.
+- A side is also skipped if its lane level doesn't exist (no map zone on that side), or if S ≥ F or R ≤ F.
+- Everything else is as in the delta arm: entry, exit, exit-price fallbacks, the results exclusion, costs and the haircut.
+
+### Does the lane carry information? (the lane test)
+
+A lane strike can win just because it is far away. To separate the lane from the distance, each lane leg is compared with **strikes at the same delta, in the same cycle, on other stocks**:
+
+- **Control panel:** in every stock-cycle and side, every traded out-of-the-money strike with |delta| in [0.07, 0.15], with its net P&L by the same rules.
+- **Excess** of a lane leg = its net P&L (bps of F) minus the mean net P&L of the control-panel strikes in the **same cycle, same side, same |delta| bucket** (0.01 wide: 0.07-0.08, …, 0.14-0.15), on stocks other than the leg's own. A leg with no such control is dropped from the excess, and counted.
+- **Cycle excess** = the mean excess over that cycle's legs in the arm.
+
+A lane arm **carries information** only if both hold:
+
+1. Mean cycle excess > 0, with t ≥ **2.5** on cycle means. Four lanes are tested, so the bar is raised from 2.0 (Bonferroni, one-sided 2.5% / 4).
+2. Mean cycle excess > 0 in both halves (split 2023-01-01).
+
+Each lane arm is **also** scored on the same four ALIVE checks as the delta arm (net cycle P&L t ≥ 2.0, both halves, 2 × h_otm, without the best year), and reported. A lane arm worth carrying into phase 2 must both carry information and be ALIVE. A lane arm that is ALIVE but carries no information means the premium pays and the lane is decoration. Phase 2 would then use the delta rule.
+
+As with the delta arm, nothing is re-tuned afterwards: no other look-back, pivot level, map zone, ATR multiple, delta band or strike walk.
+
+### Reported, not scored (each lane arm)
+
+- Legs sold and sides skipped, split by reason: outside the band, no level, level on the wrong side of F.
+- The mean |delta| sold.
+- The share of legs finishing in the money vs that of their delta-matched controls.
+- Net P&L by year.
+
 ## Data check (2026-11-30, counts only, no P&L)
 
 `python scripts/measure_largecap_condor.py --check`; unit tests `tests/unit/test_measure_largecap_condor.py` (13).

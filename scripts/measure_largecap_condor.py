@@ -266,6 +266,7 @@ class Leg:
     f_x: float = 0.0
     f_exp: Optional[float] = None
     max_buyback: float = 0.0
+    arm: str = "delta"
 
     def gross(self) -> float:                      # per share
         return self.prem - self.px
@@ -282,12 +283,156 @@ class Cycle:
     legs: list = field(default_factory=list)          # scored
     excluded: list = field(default_factory=list)      # results stock-cycles (reported only)
     counts: Counter = field(default_factory=Counter)
+    arms: dict = field(default_factory=lambda: defaultdict(list))       # lane arm / "panel" -> scored legs
+    arms_excluded: dict = field(default_factory=lambda: defaultdict(list))
 
     def net_bps(self, h: float, legs: Optional[list] = None) -> Optional[float]:
         by = defaultdict(float)
         for lg in (self.legs if legs is None else legs):
             by[lg.symbol] += lg.net_bps(h)
         return statistics.mean(by.values()) if by else None
+
+
+# ---------------------------------------------------------------- amendment 1: support/resistance lanes
+
+LANES = ("L-swing", "L-pivot", "L-map", "L-atr")
+SWING_N, ATR_N = 20, 14
+T_LANE = 2.5                                     # Bonferroni over four lanes
+MAP_CACHE = Path("data_cache/e4_map_levels.json")
+
+
+def swing_lane(bars, e: date) -> tuple:
+    """(lowest low, highest high) of the last SWING_N sessions up to and including e.
+    bars: (date, high, low, close) tuples, ascending, any price units."""
+    b = [r for r in bars if r[0] <= e][-SWING_N:]
+    if len(b) < SWING_N:
+        return None, None
+    return min(r[2] for r in b), max(r[1] for r in b)
+
+
+def pivot_lane(bars, e: date) -> tuple:
+    """Classic monthly S2/R2 from the previous calendar month's high, low and close."""
+    y, mo = (e.year, e.month - 1) if e.month > 1 else (e.year - 1, 12)
+    b = [r for r in bars if (r[0].year, r[0].month) == (y, mo)]
+    if not b:
+        return None, None
+    hi, lo, c = max(r[1] for r in b), min(r[2] for r in b), b[-1][3]
+    p = (hi + lo + c) / 3
+    return p - (hi - lo), p + (hi - lo)
+
+
+def atr(bars, e: date, n: int = ATR_N) -> Optional[float]:
+    b = [r for r in bars if r[0] <= e][-(n + 1):]
+    if len(b) < n + 1:
+        return None
+    tr = [max(b[i][1], b[i - 1][3]) - min(b[i][2], b[i - 1][3]) for i in range(1, len(b))]
+    return sum(tr) / n
+
+
+def pick_lane(opts: list, f: float, t: float, right: str, level: Optional[float]) -> tuple:
+    """Put: highest traded strike below S; call: lowest traded strike above R; sold only if its |delta|
+    is in [DELTA_LO, DELTA_HI] (no walking to another strike). Returns ((row, iv, delta) or None, reason)."""
+    if level is None:
+        return None, "no level"
+    if (right == "PE" and level >= f) or (right == "CE" and level <= f):
+        return None, "level on the wrong side of F"
+    side = [r for r in opts if r.opt == right and r.volume > 0 and r.close > 0
+            and (r.strike < level if right == "PE" else r.strike > level)]
+    if not side:
+        return None, "no traded strike beyond the level"
+    r = max(side, key=lambda o: o.strike) if right == "PE" else min(side, key=lambda o: o.strike)
+    iv = b76_iv(r.close, f, r.strike, t, right)
+    if iv is None:
+        return None, "no IV"
+    d = abs(b76_delta(f, r.strike, t, iv, right))
+    if not DELTA_LO <= d <= DELTA_HI:
+        return None, "outside the delta band"
+    return (r, iv, d), "sold"
+
+
+def band_panel(opts: list, f: float, t: float, right: str) -> list:
+    """Every traded out-of-the-money strike with |delta| in the band: [(row, iv, delta)]."""
+    out = []
+    for r in opts:
+        if r.opt != right or r.volume <= 0 or r.close <= 0:
+            continue
+        if (right == "PE" and r.strike >= f) or (right == "CE" and r.strike <= f):
+            continue
+        iv = b76_iv(r.close, f, r.strike, t, right)
+        if iv is None:
+            continue
+        d = abs(b76_delta(f, r.strike, t, iv, right))
+        if DELTA_LO <= d <= DELTA_HI:
+            out.append((r, iv, d))
+    return out
+
+
+def bucket(d: float) -> int:
+    """0.01-wide |delta| bucket: 0 = [0.07, 0.08), ..., 7 = [0.14, 0.15]."""
+    return max(0, min(int((d - DELTA_LO) * 100 + 1e-9), int(round((DELTA_HI - DELTA_LO) * 100)) - 1))
+
+
+def excess(legs: list, panel: list, h: float) -> list:
+    """Per lane leg: its net bps minus the mean net bps of panel strikes in the same side and delta
+    bucket on OTHER stocks (same cycle). Legs with no control are left out."""
+    pool = defaultdict(list)
+    for p in panel:
+        pool[(p.right, bucket(p.delta))].append(p)
+    out = []
+    for lg in legs:
+        ctl = [p.net_bps(h) for p in pool[(lg.right, bucket(lg.delta))] if p.symbol != lg.symbol]
+        if ctl:
+            out.append(lg.net_bps(h) - statistics.mean(ctl))
+    return out
+
+
+class Lanes:
+    """Lane levels per stock at E, in E's actual price units (L1 store bars are adjusted; scaled back by
+    raw close / adjusted close at E). Map levels are cached in MAP_CACHE (a map read takes ~2 s)."""
+
+    def __init__(self):
+        import json
+        from core.market_map.l1_store import Store
+        self.store = Store(Path("data_cache/l1_store"))
+        self.have = set(self.store.symbols())
+        self.bars = {}
+        self.maps = json.loads(MAP_CACHE.read_text()) if MAP_CACHE.exists() else {}
+
+    def save(self):
+        import json
+        MAP_CACHE.write_text(json.dumps(self.maps))
+
+    def _bars(self, sym):
+        if sym not in self.bars:
+            df, _ = self.store.adjusted(sym)
+            dates = [date.fromisoformat(str(d)[:10]) for d in df["date"]]
+            self.bars[sym] = (list(zip(dates, df["h"].astype(float), df["l"].astype(float), df["c"].astype(float))),
+                              dict(zip(dates, (df["raw_c"] / df["c"]).astype(float))))
+        return self.bars[sym]
+
+    def levels(self, sym: str, e: date, f: float, n_sessions: int) -> tuple:
+        ssym = next((n for n in sorted(names(sym)) if n in self.have), None)
+        if ssym is None:
+            return {}, "not in the L1 store"
+        bars, scale = self._bars(ssym)
+        k = scale.get(e)
+        if not k:
+            return {}, "no L1 bar at E"
+        sc = lambda lv: tuple(None if v is None else v * k for v in lv)
+        a = atr(bars, e)
+        w = None if a is None else a * k * math.sqrt(n_sessions)
+        out = {"L-swing": sc(swing_lane(bars, e)), "L-pivot": sc(pivot_lane(bars, e)),
+               "L-atr": (None, None) if w is None else (f - w, f + w)}
+        key = f"{ssym}|{e}"
+        if key not in self.maps:
+            from datetime import timedelta
+            from core.market_map.read import map_read
+            rd = map_read(ssym, as_of=e + timedelta(days=1), l1_store=self.store)
+            b, ab = rd.get("below"), rd.get("above")
+            self.maps[key] = [b["low"] if b else None, ab["high"] if ab else None, rd.get("error")]
+        lo, hi, _ = self.maps[key]
+        out["L-map"] = sc((lo, hi))
+        return out, "ok"
 
 
 def build(full: bool) -> tuple[list[Cycle], Counter]:
@@ -301,6 +446,7 @@ def build(full: bool) -> tuple[list[Cycle], Counter]:
         ev[e.symbol].append(e.broadcast)
     glob_counts = Counter()
     cycles = []
+    lanes = Lanes()
     for exp in monthly_expiries(sessions):
         if exp >= LAST_DAY:
             continue
@@ -339,6 +485,24 @@ def build(full: bool) -> tuple[list[Cycle], Counter]:
                     continue
                 row, iv, d = p
                 picked.append(Leg(sym, rank, right, row.strike, f, t, iv, d, row.close))
+        n_sess = sum(1 for s in sessions if e < s <= exp)
+        for rank, sym in uni:
+            f = futs_e[sym].close
+            for right in ("PE", "CE"):
+                for row, iv, d in band_panel(by_sym[sym], f, t, right):
+                    picked.append(Leg(sym, rank, right, row.strike, f, t, iv, d, row.close, arm="panel"))
+            lv, why = lanes.levels(sym, e, f, n_sess)
+            if why != "ok":
+                cy.counts[f"lane: stock {why}"] += 1
+            for arm in LANES:
+                s_r = lv.get(arm, (None, None))
+                for right, level in (("PE", s_r[0]), ("CE", s_r[1])):
+                    p, reason = pick_lane(by_sym[sym], f, t, right, level)
+                    cy.counts[f"{arm} {right}: {reason}"] += 1
+                    if p:
+                        row, iv, d = p
+                        picked.append(Leg(sym, rank, right, row.strike, f, t, iv, d, row.close, arm=arm))
+        lanes.save()
         # exit day, plus every session in between when the full run needs the 4x-credit touch
         days = [s for s in sessions if e < s <= x] if full else [x]
         want = {(lg.symbol, lg.right, lg.strike) for lg in picked}
@@ -360,7 +524,11 @@ def build(full: bool) -> tuple[list[Cycle], Counter]:
                 fe = {r.symbol: r.close for r in dx[0] if same_month(r.expiry, exp)}
                 for lg in picked:
                     lg.f_exp = next((fe[n] for n in exit_names(lg.symbol) if n in fe), None)
-        for lg in picked:
+        for lg in [lg for lg in picked if lg.arm != "delta"]:
+            if lg.px_how:
+                evd = has_event([b for n in names(lg.symbol) for b in ev.get(n, [])], e, x)
+                (cy.arms_excluded if evd else cy.arms)[lg.arm].append(lg)
+        for lg in [lg for lg in picked if lg.arm == "delta"]:
             if not lg.px_how:
                 cy.counts["leg: no future at X (dropped)"] += 1
                 print(f"  dropped {lg.symbol} {lg.right} {lg.strike:g} ({exp}): no future at X", file=sys.stderr)
@@ -390,6 +558,9 @@ def check_report(cycles: list[Cycle], glob_counts: Counter) -> list[str]:
            f"Legs scored: {len(legs)} (puts {sum(lg.right == 'PE' for lg in legs)}, calls {sum(lg.right == 'CE' for lg in legs)}).",
            f"Cycles with < 50 universe stocks: {sum(c.counts['universe stocks'] < UNIVERSE_N for c in cycles)}.", ""]
     out += [f"- {k}: {v}" for k, v in sorted(tot.items()) if k not in ("universe stocks", "stocks excluded for results")]
+    out += ["", "Lane arms, legs scored (results stock-cycles excluded): "
+            + ", ".join(f"{a} {sum(len(c.arms[a]) for c in cycles)}" for a in LANES)
+            + f"; control panel {sum(len(c.arms['panel']) for c in cycles)} strikes."]
     if legs:
         q = lambda xs: ", ".join(f"{v:.3f}" for v in statistics.quantiles(xs, n=4))
         out += ["", f"|delta| sold (quartiles): {q([lg.delta for lg in legs])}",
@@ -479,6 +650,63 @@ def _by_stock(c: Cycle, fn) -> dict:
     return by
 
 
+def arm_cycles(cycles: list, arm: str) -> list:
+    """Cycles re-seen through one lane arm: a shallow Cycle whose scored legs are that arm's."""
+    return [Cycle(c.expiry, c.e, c.x, legs=list(c.arms[arm]), excluded=list(c.arms_excluded[arm])) for c in cycles]
+
+
+def lane_verdict(cycles: list, arm: str, h: float) -> dict:
+    """Amendment 1: does the lane carry information (excess over same-cycle delta-matched strikes on
+    other stocks), and is the arm itself ALIVE on the four checks."""
+    cx = []
+    for c in cycles:
+        ex = excess(c.arms[arm], c.arms["panel"], h)
+        if ex:
+            cx.append((c.expiry, statistics.mean(ex)))
+    xs = [v for _, v in cx]
+    h1 = [v for d, v in cx if d < HALF_SPLIT]
+    h2 = [v for d, v in cx if d >= HALF_SPLIT]
+    info = {"a excess > 0, t >= 2.5": bool(xs) and statistics.mean(xs) > 0 and tstat(xs) >= T_LANE,
+            "b excess > 0 in both halves": bool(h1 and h2) and statistics.mean(h1) > 0 and statistics.mean(h2) > 0}
+    ac = [c for c in arm_cycles(cycles, arm) if c.legs]
+    v = verdict(ac, h) if len(ac) >= 3 else {"alive": False, "checks": {}, "n": len(ac)}
+    return dict(arm=arm, cycles=len(xs), excess=statistics.mean(xs) if xs else float("nan"),
+                t_excess=tstat(xs), h1=statistics.mean(h1) if h1 else float("nan"),
+                h2=statistics.mean(h2) if h2 else float("nan"), info_checks=info, carries_info=all(info.values()),
+                legs=sum(len(c.arms[arm]) for c in cycles),
+                mean_delta=statistics.mean([lg.delta for c in cycles for lg in c.arms[arm]] or [float("nan")]),
+                alive=v)
+
+
+def lane_report(cycles: list, h: float) -> list:
+    out = ["## Amendment 1: lane arms", "",
+           "| Arm | Legs | Mean abs delta | Cycles | Excess bps | t | Excess H1 | Excess H2 | Carries info | Net mean | t | ALIVE |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for arm in LANES:
+        v = lane_verdict(cycles, arm, h)
+        a = v["alive"]
+        out.append(f"| {arm} | {v['legs']} | {v['mean_delta']:.3f} | {v['cycles']} | {v['excess']:+.1f} | {v['t_excess']:.2f} | "
+                   f"{v['h1']:+.1f} | {v['h2']:+.1f} | {'yes' if v['carries_info'] else 'no'} | "
+                   f"{a.get('mean', float('nan')):+.1f} | {a.get('t', float('nan')):.2f} | {'yes' if a.get('alive') else 'no'} |")
+    out.append("")
+    for arm in LANES:
+        legs = [lg for c in cycles for lg in c.arms[arm] if lg.f_exp is not None]
+        ctl = [p for c in cycles for p in c.arms["panel"] if p.f_exp is not None]
+        itm = lambda L: sum((x.f_exp > x.strike) if x.right == "CE" else (x.f_exp < x.strike) for x in L) / max(len(L), 1)
+        by_b = defaultdict(list)
+        for p in ctl:
+            by_b[(p.right, bucket(p.delta))].append(p)
+        matched = [itm(by_b[(lg.right, bucket(lg.delta))]) for lg in legs if by_b[(lg.right, bucket(lg.delta))]]
+        yrs = defaultdict(list)
+        for c in arm_cycles(cycles, arm):
+            if c.legs:
+                yrs[c.expiry.year].append(c.net_bps(h))
+        out.append(f"{arm}: finished in the money {itm(legs):.1%} vs delta-matched controls "
+                   f"{(statistics.mean(matched) if matched else float('nan')):.1%}; net by year: "
+                   + ", ".join(f"{y} {statistics.mean(v):+.0f}" for y, v in sorted(yrs.items())))
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
@@ -491,7 +719,8 @@ def main(argv=None) -> int:
     if a.worked:
         out += [""] + worked(cycles)
     if not (a.check or a.worked):
-        out += ["", repr(verdict(cycles, H_OTM)), ""] + report(cycles, H_OTM)
+        out += ["", repr(verdict(cycles, H_OTM)), ""] + report(cycles, H_OTM) + [""] + lane_report(cycles, H_OTM)
+        out += [""] + [repr(lane_verdict(cycles, arm, H_OTM)) for arm in LANES]
     sys.stdout.buffer.write(("\n".join(out) + "\n").encode("utf-8"))
     return 0
 

@@ -120,3 +120,63 @@ def test_exit_names_renames_but_not_demergers():
     assert m.exit_names("ZOMATO") == ["ZOMATO", "ETERNAL"]
     assert m.exit_names("TATAMOTORS") == ["TATAMOTORS"]
     assert m.same_month(date(2023, 6, 29), date(2023, 6, 28)) and not m.same_month(date(2023, 6, 29), date(2023, 7, 27))
+
+
+# ---- amendment 1: lanes
+
+def _bars(n=30, start=date(2024, 1, 1)):
+    from datetime import timedelta
+    out = []
+    for i in range(n):
+        d = start + timedelta(days=i)
+        out.append((d, 100 + i % 5 + 1, 100 - i % 3 - 1, 100.0))
+    return out
+
+
+def test_swing_lane_last_20_sessions_inclusive():
+    b = _bars()
+    e = b[-1][0]
+    lo, hi = m.swing_lane(b, e)
+    last = b[-20:]
+    assert lo == min(r[2] for r in last) and hi == max(r[1] for r in last)
+    assert m.swing_lane(b[:10], b[9][0]) == (None, None)
+
+
+def test_pivot_lane_previous_month():
+    jan = [(date(2024, 1, d), 110.0, 90.0, 100.0) for d in (2, 3, 31)]
+    feb = [(date(2024, 2, 1), 200.0, 50.0, 60.0)]
+    s2, r2 = m.pivot_lane(jan + feb, date(2024, 2, 7))
+    p = (110 + 90 + 100) / 3
+    assert (s2, r2) == pytest.approx((p - 20, p + 20))
+
+
+def test_atr_true_range_includes_gaps():
+    b = [(date(2024, 1, i + 1), 101.0, 99.0, 100.0) for i in range(14)] + [(date(2024, 1, 15), 111.0, 109.0, 110.0)]
+    # 13 TRs of 2 and one gap TR of 111 - 100 = 11
+    assert m.atr(b, date(2024, 1, 15)) == pytest.approx((13 * 2 + 11) / 14)
+
+
+def test_pick_lane_first_strike_beyond_level_no_walk():
+    f, t, vol = 1000.0, 21 / 365, 0.30
+    opts = [row(k, "PE", round(m.b76_price(f, k, t, vol, "PE"), 2)) for k in (860, 880, 900, 920, 940)]
+    (r, iv, d), why = m.pick_lane(opts, f, t, "PE", 925)
+    assert r.strike == 920 and why == "sold"
+    # a level so close that the first strike beyond it is above 0.15 delta: skipped, never walked
+    p, why = m.pick_lane(opts, f, t, "PE", 945)
+    assert p is None and why == "outside the delta band"
+    assert m.pick_lane(opts, f, t, "PE", 1005)[1] == "level on the wrong side of F"
+    assert m.pick_lane(opts, f, t, "PE", None)[1] == "no level"
+
+
+def test_bucket_edges():
+    assert m.bucket(0.07) == 0 and m.bucket(0.0799) == 0 and m.bucket(0.08) == 1 and m.bucket(0.15) == 7
+
+
+def test_excess_uses_same_bucket_other_stocks():
+    mk = lambda sym, prem, px, d: m.Leg(sym, 1, "PE", 900, 1000, 0.05, 0.3, d, prem, px=px, px_how="close")
+    lane = [mk("A", 3.0, 0.0, 0.105)]
+    panel = [mk("A", 9.0, 0.0, 0.105),            # own stock: ignored
+             mk("B", 2.0, 0.0, 0.101), mk("C", 2.0, 1.0, 0.109),
+             mk("D", 5.0, 0.0, 0.135)]            # other bucket: ignored
+    want = lane[0].net_bps(0.0) - (panel[1].net_bps(0.0) + panel[2].net_bps(0.0)) / 2
+    assert m.excess(lane, panel, 0.0) == pytest.approx([want])
