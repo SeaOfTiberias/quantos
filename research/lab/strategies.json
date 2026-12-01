@@ -2,6 +2,33 @@
   "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
   "strategies": [
     {
+      "family": "Intraday index direction",
+      "tested": "2026-12-01",
+      "docs": [
+        "docs/INTRADAY_LEVEL_PLAN_PREREG_2026-12-01.md",
+        "docs/INTRADAY_LEVEL_PLAN_RESULTS_2026-12-01.md"
+      ],
+      "trades": null,
+      "pnl_unit": "R",
+      "verification": {
+        "status": "saved_at_run",
+        "date": "2026-12-01",
+        "detail": "Single pre-registered run (amendment 1); output research/intraday/intraday_full_run_2026-12-01.txt."
+      },
+      "id": "intraday_level_plan",
+      "name": "Intraday with-trend level plan, NIFTY/BANKNIFTY (09:45, 15-min reclaim)",
+      "status": "FAIL",
+      "rationale": "User: a daily index plan after the first 30 minutes; buy dips into pivot/PDH-PDL/CPR clusters with the map's daily trend.",
+      "test": "5-min bars 2019-26, 0.06% option-equivalent cost; t >= 2.5, each index, halves, 2x costs, 200-seed level placebo.",
+      "result": "249 trades, -0.179 R (t -1.29); NIFTY -0.258, BANKNIFTY -0.100; placebo median -0.168.",
+      "why": "Levels no better than randomly shifted ones; gross ~0, costs and stops make it negative.",
+      "metrics": {
+        "Trades": "249",
+        "Net R": "-0.179",
+        "t": "-1.29"
+      }
+    },
+    {
       "family": "Quant desk (premia/flow)",
       "tested": "2026-12-01",
       "docs": [

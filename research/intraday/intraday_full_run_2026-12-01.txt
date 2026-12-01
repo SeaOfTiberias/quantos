@@ -1,0 +1,35 @@
+# Intraday level plan: full run
+
+trades 249 (NIFTY 124, BANKNIFTY 125); mean net R -0.179 (t -1.29 on 47 months); NIFTY -0.258, BANKNIFTY -0.100; halves -0.052 / -0.274; at 2x costs -0.374
+placebo (200 seeds, levels x U(1-0.005, 1+0.005)): median -0.168, 95th pct -0.059
+
+- 1 mean net R > 0, t >= 2.5 (monthly, pooled): FAILS
+- 2 NIFTY > 0 and BANKNIFTY > 0: FAILS
+- 3 both halves > 0: FAILS
+- 4 > 0 at 2x costs: FAILS
+- 5 above the level placebo's 95th percentile: FAILS
+
+**VERDICT: FAIL**
+
+| Index | Year | Trades | Net R | Win rate | Mean win | Mean loss | Gross R |
+|---|---|---|---|---|---|---|---|
+| NIFTY | 2019 | 15 | -0.186 | 27% | +1.95 | -0.96 | +0.019 |
+| NIFTY | 2020 | 12 | +0.106 | 50% | +1.42 | -1.21 | +0.291 |
+| NIFTY | 2021 | 20 | -0.516 | 25% | +1.10 | -1.05 | -0.324 |
+| NIFTY | 2022 | 9 | +0.283 | 44% | +1.84 | -0.97 | +0.476 |
+| NIFTY | 2023 | 13 | -0.285 | 38% | +1.01 | -1.09 | -0.025 |
+| NIFTY | 2024 | 16 | -0.067 | 38% | +1.29 | -0.88 | +0.147 |
+| NIFTY | 2025 | 26 | -0.615 | 23% | +0.47 | -0.94 | -0.355 |
+| NIFTY | 2026 | 13 | -0.154 | 46% | +0.93 | -1.09 | +0.081 |
+| BANKNIFTY | 2019 | 17 | -0.150 | 35% | +1.06 | -0.81 | -0.002 |
+| BANKNIFTY | 2020 | 5 | +0.092 | 40% | +1.58 | -0.90 | +0.220 |
+| BANKNIFTY | 2021 | 17 | +0.612 | 71% | +1.31 | -1.05 | +0.733 |
+| BANKNIFTY | 2022 | 12 | -0.384 | 33% | +1.11 | -1.13 | -0.221 |
+| BANKNIFTY | 2023 | 13 | +0.205 | 46% | +1.39 | -0.81 | +0.398 |
+| BANKNIFTY | 2024 | 27 | -0.479 | 26% | +0.86 | -0.95 | -0.307 |
+| BANKNIFTY | 2025 | 20 | -0.075 | 45% | +0.97 | -0.93 | +0.133 |
+| BANKNIFTY | 2026 | 14 | -0.314 | 43% | +0.72 | -1.09 | -0.127 |
+
+Exits: stop 108, 15:15 105, target 36
+Sessions: no trade: no trigger 2207, no trade: no with-trend cluster 1357, trade 249, no trade: first 30 minutes moved more than 1 ATR 57, no trade: no ATR 28, no trade: opening range incomplete 2
+Mean minutes in trade: 150
