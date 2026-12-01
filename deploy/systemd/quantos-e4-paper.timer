@@ -1,0 +1,11 @@
+[Unit]
+Description=E4 naked paper book every weekday at 20:30 IST, after the L1 refresh
+
+[Timer]
+# The VM runs in Etc/UTC. 15:00 UTC = 20:30 IST: after NSE publishes the F&O bhavcopy (~18:00-19:00 IST)
+# and after the L1 refresh (14:00 UTC = 19:30 IST), which entry needs for the 20-session range.
+OnCalendar=Mon..Fri *-*-* 15:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

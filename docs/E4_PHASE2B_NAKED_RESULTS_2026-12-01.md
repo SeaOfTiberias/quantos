@@ -97,3 +97,17 @@ The puts-only book was ruined by one BANDHANBNK put in March 2020 (−₹3.68L).
 - a cash-wiping loss in < 1% of shuffles.
 
 Otherwise the paper track runs, but the backtest is described as resting on stock order.
+
+### Slot-order check: result (2026-12-01, run once; `research/e4/e4_naked_shuffle_2026-12-01.txt`, script `research/e4/e4_naked_shuffle.py`)
+
+| Book | Total ₹ p5 / p50 / p95 | Max DD > 25% | Cash-wiping loss (< −40% of B) | Any normal-day shortfall | Max DD median / p95 |
+|---|---|---|---|---|---|
+| ₹10L | −5,64,905 / +6,42,215 / +10,92,017 | 82.0% | **23.2%** | 100% | 38.1% / 66.5% |
+| ₹20L | −5,44,245 / +6,93,597 / +10,84,977 | 50.0% | **1.8%** | 68.4% | 25.0% / 43.9% |
+
+**NOT order-robust** (₹20L: 5th percentile < 0, drawdown > 25% in 50%, wipe-out in 1.8%; all three criteria fail).
+- The corrected backtest's t 7.16 rests on the AMFI-rank order keeping the 10 slots away from the few legs that blow up (BANDHANBNK and PIDILITIND puts in March 2020 among them).
+- Rank order isn't pure luck: it prefers the largest companies, and shuffling admits more rank 30–50 names. This check can't separate the two.
+- The median ordering still makes about ₹6.4–6.9L, but a book that is wiped out in about 1 in 4 orderings at ₹10L isn't one to put money into on this evidence.
+
+The paper track runs as scored (rank order, ₹10L), with the return on ₹20L also shown. It is evidence-gathering only.

@@ -1,0 +1,2 @@
+B Rs 10L: total p5 -564,905 p50 642,215 p95 1,092,017; DD>25% 82.0%; wipe (cum < -40% B) 23.2%; any normal shortfall 100.0%; max DD median 38.1%, p95 66.5%
+B Rs 20L: total p5 -544,245 p50 693,597 p95 1,084,977; DD>25% 50.0%; wipe (cum < -40% B) 1.8%; any normal shortfall 68.4%; max DD median 25.0%, p95 43.9%

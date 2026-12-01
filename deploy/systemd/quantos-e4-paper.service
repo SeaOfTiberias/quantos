@@ -1,0 +1,18 @@
+# E4 naked L-swing book, forward PAPER tracking (docs/E4_PHASE2B_NAKED_RESULTS_2026-12-01.md; user 2026-12-01).
+# Fetches the day's F&O bhavcopy, enters on the first session <= 21 days before the monthly expiry,
+# marks open legs, exits at the close of the session before expiry. Writes ~/.quantos/e4_paper/.
+# Records only: no order, no broker call, no model. Enable once:
+#   sudo systemctl enable --now quantos-e4-paper.timer
+
+[Unit]
+Description=QuantOS E4 naked L-swing paper book (records only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/e4_paper.py run
+Environment=HOME=/home/ubuntu
+TimeoutStartSec=20min
