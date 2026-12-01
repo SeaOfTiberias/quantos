@@ -1,0 +1,10 @@
+[Unit]
+Description=Intraday level plan at 09:46 IST on weekdays
+
+[Timer]
+# The VM runs in Etc/UTC. 04:16 UTC = 09:46 IST, after the 09:40-09:45 bar completes.
+OnCalendar=Mon..Fri *-*-* 04:16:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

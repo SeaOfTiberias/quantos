@@ -1,0 +1,10 @@
+[Unit]
+Description=Intraday plan monitor every 5 minutes, 09:50-15:25 IST weekdays
+
+[Timer]
+# The VM runs in Etc/UTC. 04:20-09:55 UTC = 09:50-15:25 IST; the script ignores runs outside 09:45-15:25 IST.
+OnCalendar=Mon..Fri *-*-* 04..09:00/5:30
+Persistent=false
+
+[Install]
+WantedBy=timers.target

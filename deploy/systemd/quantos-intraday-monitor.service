@@ -1,0 +1,15 @@
+# Paper monitor for the intraday level plan: every 5 minutes 09:50-15:25 IST it re-runs the rule on the
+# day's completed 5-minute bars and Telegrams triggers, entries and exits. Records only, no orders.
+[Unit]
+Description=QuantOS intraday level plan monitor (paper)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/intraday_plan.py monitor
+Environment=HOME=/home/ubuntu
+EnvironmentFile=/home/ubuntu/quantos/.env.cloud-api
+TimeoutStartSec=4min

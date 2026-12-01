@@ -1,0 +1,17 @@
+# Daily intraday level plan for NIFTY/BANKNIFTY at 09:46 IST, PAPER (docs/INTRADAY_LEVEL_PLAN_PREREG_2026-12-01.md;
+# user 2026-12-01). UNTESTED rule until the backtest reports. Telegram + ~/.quantos/intraday_plan/. No orders.
+#   sudo systemctl enable --now quantos-intraday-plan.timer quantos-intraday-monitor.timer
+[Unit]
+Description=QuantOS intraday level plan (09:46 IST, paper)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecCondition=/bin/sh -c '[ "$(TZ=Asia/Kolkata date +%%u)" -le 5 ]'
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/intraday_plan.py plan
+Environment=HOME=/home/ubuntu
+EnvironmentFile=/home/ubuntu/quantos/.env.cloud-api
+TimeoutStartSec=5min

@@ -1,11 +1,11 @@
-# Intraday level plan, with-trend only, NIFTY and BANKNIFTY: pre-registration (DRAFT, 2026-12-01)
+# Intraday level plan, with-trend only, NIFTY and BANKNIFTY: pre-registration (signed off 2026-12-01)
 
 **Asked by the user 2026-12-01:** a plan for NIFTY and BANKNIFTY every day, deployed after the first 30 minutes. The user's choices:
 - daily plans go out on paper from now, alongside this test;
 - **with-trend setups only**;
 - the instrument is the ATM monthly option (Claude's recommendation, on 2026 costs).
 
-**Status:** DRAFT, awaiting the user's sign-off. Nothing is scored before it.
+**Status:** SIGNED OFF by the user 2026-12-01 ("go"). Data counts and worked days next, then one run.
 
 **On record:** intraday direction rules are 4-for-4 dead in this repo (ORB candidates 18 / 18b-entry, the trend-day filter (21), the 10:10 breakout (15)). Pivot-based lanes failed in E4, and the CCI + monthly CPR rule failed. This rule must beat those odds and a level placebo.
 
