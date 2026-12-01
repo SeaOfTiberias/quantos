@@ -108,7 +108,7 @@ The v3 map is for **placing risk**: strikes, stops, hedge levels. It is not a so
 |---|---|---|---|---|
 | E3 | Overnight vs intraday, phase 1 | **DEAD 2026-11-27** (net −7.1 / −6.3 bps a night at 2026 costs); closed | 0169450 | see `E3_OVERNIGHT_RESULTS_2026-11-27.md` |
 | E1 | Results-day vol, phase 1 | next | — | — |
-| E2 | Implied-correlation premium, phase 1 | after E1 | — | — |
+| E2 | Implied-correlation premium, phase 1 | **DEAD 2026-12-01** (P −0.003, t −0.24; cost screen net −₹2,951/cycle); closed | E2_DISPERSION_PREREG_2026-12-01.md | see `E2_DISPERSION_RESULTS_2026-12-01.md` |
 | E4 | Large-cap far-OTM premium (condor), phase 1 | **draft prereg 2026-11-29**, awaiting sign-off; spreads sampled 11-30 with E1 | E4_LARGECAP_CONDOR_PREREG_2026-11-29.md | — |
 | — | Widen the bhavcopy reader | index futures done (`core/fno/bhavcopy_futures.py`, ae333f8); stock options needed for E1/E2 | — | — |
 

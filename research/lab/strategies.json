@@ -2,6 +2,33 @@
   "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
   "strategies": [
     {
+      "family": "Quant desk (premia/flow)",
+      "tested": "2026-12-01",
+      "docs": [
+        "docs/E2_DISPERSION_PREREG_2026-12-01.md",
+        "docs/E2_DISPERSION_RESULTS_2026-12-01.md"
+      ],
+      "trades": null,
+      "pnl_unit": "pct",
+      "verification": {
+        "status": "saved_at_run",
+        "date": "2026-12-01",
+        "detail": "Single pre-registered run; output research/e2/e2_full_run_2026-12-01.txt."
+      },
+      "id": "e2_dispersion",
+      "name": "Implied-correlation premium, NIFTY vs top-20 (E2 phase 1)",
+      "status": "FAIL",
+      "rationale": "Index options crowded by hedgers/retail should be rich vs constituents (dispersion).",
+      "test": "94 monthly cycles 2019-26; ATM B76 IVs; rho_imp - rho_real; alive iff mean > 0 t >= 2, both halves, without best year.",
+      "result": "P -0.003 (t -0.24); halves -0.029/+0.022; cost screen net -Rs 2,951/cycle (t -2.17), gross negative.",
+      "why": "No premium on average: small gains in calm months, big losses when correlation spikes; stock options were the richer side.",
+      "metrics": {
+        "Cycles": "94",
+        "P": "-0.003",
+        "t": "-0.24"
+      }
+    },
+    {
       "family": "E4 large-cap option selling",
       "tested": "2026-12-01",
       "docs": [

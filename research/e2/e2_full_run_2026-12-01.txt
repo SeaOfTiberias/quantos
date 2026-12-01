@@ -1,0 +1,120 @@
+# E2 phase 1 full run: implied-correlation premium, NIFTY monthly
+
+cycles measured 94 of 94; mean P = rho_imp - rho_real -0.003 (t -0.24); halves -0.029 / +0.022; without 2024 -0.010
+
+- mean P > 0, t >= 2.0: FAILS
+- > 0 in both halves: FAILS
+- > 0 without the best year (2024): FAILS
+
+**PHASE 1: DEAD**
+
+| Year | Cycles | rho_imp | rho_real | P | avg pairwise | NIFTY IV | NIFTY RV | idx var prem | stock var prem | gross Rs | cost Rs | net Rs |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2019 | 11 | 0.275 | 0.272 | +0.002 | 0.253 | 15.1% | 13.2% | +2.0 | +6.4 | 1,244 | 1,434 | -191 |
+| 2020 | 12 | 0.278 | 0.337 | -0.059 | 0.326 | 22.3% | 23.2% | -25.7 | -10.5 | -12,275 | 2,157 | -14,431 |
+| 2021 | 12 | 0.269 | 0.298 | -0.029 | 0.258 | 16.1% | 12.7% | +5.5 | +18.3 | 554 | 1,358 | -804 |
+| 2022 | 12 | 0.386 | 0.411 | -0.025 | 0.408 | 17.4% | 15.6% | +2.6 | +8.5 | -4,260 | 1,473 | -5,733 |
+| 2023 | 12 | 0.202 | 0.189 | +0.014 | 0.209 | 10.6% | 8.4% | +2.4 | +13.9 | -286 | 1,022 | -1,308 |
+| 2024 | 12 | 0.311 | 0.264 | +0.047 | 0.273 | 13.1% | 10.4% | +3.3 | +6.6 | 1,892 | 1,195 | 697 |
+| 2025 | 12 | 0.316 | 0.301 | +0.015 | 0.277 | 12.3% | 10.9% | +0.8 | +2.7 | -2,644 | 1,111 | -3,755 |
+| 2026 | 11 | 0.345 | 0.333 | +0.012 | 0.357 | 14.5% | 14.3% | +0.3 | -2.0 | 4,063 | 1,449 | 2,614 |
+
+Variance premia in bps of total variance (implied minus realised, E -> X).
+Cost screen (Rs 10L short NIFTY straddle vs vega-matched long stock straddles, E -> X, no hedge): gross mean Rs -1,552/cycle (t -1.17); costs Rs 1,399; net Rs -2,951 (t -2.17); gross/cost -1.11x
+
+Cycles (P, flagged when realised avg pairwise > 0.6):
+
+- 2019-02: n 20, rho_imp 0.279, rho_real 0.150, P +0.129, net Rs 2,123
+- 2019-03: n 20, rho_imp 0.236, rho_real 0.221, P +0.015, net Rs -9,056
+- 2019-04: n 20, rho_imp 0.175, rho_real 0.231, P -0.056, net Rs 6,573
+- 2019-05: n 20, rho_imp 0.642, rho_real 0.564, P +0.079, net Rs 635
+- 2019-06: n 20, rho_imp 0.320, rho_real 0.345, P -0.026, net Rs 6,934
+- 2019-07: n 20, rho_imp 0.240, rho_real 0.278, P -0.038, net Rs -17,184
+- 2019-08: n 20, rho_imp 0.281, rho_real 0.274, P +0.007, net Rs 8,455
+- 2019-09: n 19, rho_imp 0.298, rho_real 0.556, P -0.257, net Rs -4,733; dropped HDFCBANK (corporate action: Face Value Split (Sub-Division)
+- 2019-10: n 20, rho_imp 0.197, rho_real 0.101, P +0.097, net Rs 1,746
+- 2019-11: n 20, rho_imp 0.174, rho_real 0.125, P +0.050, net Rs 15,673
+- 2019-12: n 20, rho_imp 0.177, rho_real 0.151, P +0.026, net Rs -13,263
+- 2020-01: n 20, rho_imp 0.152, rho_real 0.147, P +0.005, net Rs 3,552
+- 2020-02: n 20, rho_imp 0.209, rho_real 0.420, P -0.211, net Rs -21,654
+- 2020-03: n 18, rho_imp 0.440, rho_real 0.842, P -0.402, net Rs -64,782 CRASH-LIKE; dropped BAJFINANCE (futures move > 20% in a day), AXISBANK (futures move > 20% in a day)
+- 2020-04: n 18, rho_imp 0.443, rho_real 0.256, P +0.187, net Rs -13,892; dropped ASIANPAINT (no traded ATM pair), WIPRO (no traded ATM pair)
+- 2020-05: n 20, rho_imp 0.388, rho_real 0.344, P +0.044, net Rs -377
+- 2020-06: n 20, rho_imp 0.378, rho_real 0.365, P +0.013, net Rs -11,014
+- 2020-07: n 20, rho_imp 0.250, rho_real 0.166, P +0.084, net Rs -8,036
+- 2020-08: n 20, rho_imp 0.229, rho_real 0.274, P -0.044, net Rs -19,921
+- 2020-09: n 20, rho_imp 0.217, rho_real 0.219, P -0.001, net Rs 14,899
+- 2020-10: n 20, rho_imp 0.179, rho_real 0.244, P -0.065, net Rs 3,755
+- 2020-11: n 19, rho_imp 0.262, rho_real 0.215, P +0.048, net Rs -26,967; dropped NESTLEIND (no traded ATM pair)
+- 2020-12: n 20, rho_imp 0.183, rho_real 0.552, P -0.368, net Rs -28,741
+- 2021-01: n 19, rho_imp 0.197, rho_real 0.308, P -0.111, net Rs -4,317; dropped NESTLEIND (no traded ATM pair)
+- 2021-02: n 19, rho_imp 0.262, rho_real 0.290, P -0.028, net Rs 6,797; dropped NESTLEIND (no traded ATM pair)
+- 2021-03: n 19, rho_imp 0.417, rho_real 0.420, P -0.002, net Rs -13,553; dropped NESTLEIND (no traded ATM pair)
+- 2021-04: n 18, rho_imp 0.323, rho_real 0.501, P -0.177, net Rs 3,996; dropped NESTLEIND (no traded ATM pair), ULTRACEMCO (no traded ATM pair)
+- 2021-05: n 19, rho_imp 0.473, rho_real 0.496, P -0.023, net Rs -15,836; dropped NESTLEIND (no traded ATM pair)
+- 2021-06: n 19, rho_imp 0.184, rho_real 0.109, P +0.075, net Rs -323; dropped NESTLEIND (no traded ATM pair)
+- 2021-07: n 19, rho_imp 0.200, rho_real 0.209, P -0.009, net Rs 10,672; dropped NESTLEIND (no traded ATM pair)
+- 2021-08: n 19, rho_imp 0.225, rho_real 0.090, P +0.135, net Rs 15,026; dropped NESTLEIND (no traded ATM pair)
+- 2021-09: n 19, rho_imp 0.174, rho_real 0.194, P -0.020, net Rs -10,935; dropped NESTLEIND (no traded ATM pair)
+- 2021-10: n 19, rho_imp 0.142, rho_real 0.057, P +0.085, net Rs 2,525; dropped NESTLEIND (no traded ATM pair)
+- 2021-11: n 19, rho_imp 0.246, rho_real 0.393, P -0.147, net Rs -16,234; dropped NESTLEIND (no traded ATM pair)
+- 2021-12: n 19, rho_imp 0.383, rho_real 0.511, P -0.128, net Rs 12,532; dropped NESTLEIND (no traded ATM pair)
+- 2022-01: n 19, rho_imp 0.297, rho_real 0.410, P -0.113, net Rs -7,967; dropped NESTLEIND (no traded ATM pair)
+- 2022-02: n 20, rho_imp 0.424, rho_real 0.707, P -0.282, net Rs -12,801 CRASH-LIKE
+- 2022-03: n 20, rho_imp 0.635, rho_real 0.509, P +0.126, net Rs -7,909
+- 2022-04: n 20, rho_imp 0.291, rho_real 0.370, P -0.078, net Rs -777
+- 2022-05: n 20, rho_imp 0.434, rho_real 0.513, P -0.078, net Rs -64
+- 2022-06: n 20, rho_imp 0.409, rho_real 0.505, P -0.096, net Rs -9,688
+- 2022-07: n 20, rho_imp 0.383, rho_real 0.208, P +0.175, net Rs -7,065
+- 2022-08: n 20, rho_imp 0.387, rho_real 0.317, P +0.070, net Rs 2,577
+- 2022-09: n 19, rho_imp 0.367, rho_real 0.433, P -0.066, net Rs -14,107; dropped BAJAJFINSV (corporate action: Face Value Split (Sub-Division)
+- 2022-10: n 20, rho_imp 0.343, rho_real 0.252, P +0.091, net Rs -5,072
+- 2022-11: n 20, rho_imp 0.410, rho_real 0.257, P +0.153, net Rs 3,785
+- 2022-12: n 20, rho_imp 0.250, rho_real 0.453, P -0.203, net Rs -9,709
+- 2023-01: n 20, rho_imp 0.334, rho_real 0.175, P +0.159, net Rs 26,559
+- 2023-02: n 20, rho_imp 0.118, rho_real 0.181, P -0.062, net Rs -13,468
+- 2023-03: n 20, rho_imp 0.181, rho_real 0.275, P -0.094, net Rs -9,252
+- 2023-04: n 20, rho_imp 0.168, rho_real 0.048, P +0.120, net Rs -127
+- 2023-05: n 20, rho_imp 0.212, rho_real 0.098, P +0.113, net Rs 17,764
+- 2023-06: n 20, rho_imp 0.194, rho_real 0.181, P +0.013, net Rs 18
+- 2023-07: n 19, rho_imp 0.154, rho_real -0.035, P +0.189, net Rs -6,463; dropped HDFC (futures path 5 of 15 closes)
+- 2023-08: n 20, rho_imp 0.188, rho_real 0.085, P +0.103, net Rs -4,931
+- 2023-09: n 20, rho_imp 0.206, rho_real 0.233, P -0.027, net Rs 7,110
+- 2023-10: n 20, rho_imp 0.177, rho_real 0.392, P -0.215, net Rs -7,793
+- 2023-11: n 20, rho_imp 0.292, rho_real 0.292, P +0.000, net Rs -12,179
+- 2023-12: n 20, rho_imp 0.203, rho_real 0.341, P -0.137, net Rs -12,930
+- 2024-01: n 20, rho_imp 0.204, rho_real 0.334, P -0.130, net Rs 19,991
+- 2024-02: n 20, rho_imp 0.334, rho_real 0.213, P +0.121, net Rs -4,494
+- 2024-03: n 20, rho_imp 0.256, rho_real 0.235, P +0.020, net Rs 501
+- 2024-04: n 20, rho_imp 0.176, rho_real 0.236, P -0.060, net Rs 25
+- 2024-05: n 20, rho_imp 0.337, rho_real 0.251, P +0.086, net Rs -9,136
+- 2024-06: n 20, rho_imp 0.378, rho_real 0.246, P +0.132, net Rs -15,839
+- 2024-07: n 20, rho_imp 0.201, rho_real 0.030, P +0.171, net Rs 25,300
+- 2024-08: n 20, rho_imp 0.441, rho_real 0.382, P +0.059, net Rs -10,448
+- 2024-09: n 20, rho_imp 0.351, rho_real 0.294, P +0.058, net Rs 1,088
+- 2024-10: n 19, rho_imp 0.247, rho_real 0.138, P +0.109, net Rs -3,673; dropped RELIANCE (corporate action: Bonus 1:1)
+- 2024-11: n 19, rho_imp 0.386, rho_real 0.414, P -0.028, net Rs 8,013; dropped ADANIENT (futures move > 20% in a day)
+- 2024-12: n 20, rho_imp 0.417, rho_real 0.392, P +0.025, net Rs -2,965
+- 2025-01: n 20, rho_imp 0.324, rho_real 0.178, P +0.146, net Rs -7,966
+- 2025-02: n 20, rho_imp 0.328, rho_real 0.162, P +0.166, net Rs -4,645
+- 2025-03: n 20, rho_imp 0.321, rho_real 0.302, P +0.020, net Rs -12,103
+- 2025-04: n 20, rho_imp 0.339, rho_real 0.615, P -0.276, net Rs -18,077
+- 2025-05: n 20, rho_imp 0.462, rho_real 0.642, P -0.180, net Rs -4,034
+- 2025-06: n 19, rho_imp 0.484, rho_real 0.470, P +0.014, net Rs -5,515; dropped BAJFINANCE (corporate action: Bonus 4:1)
+- 2025-07: n 19, rho_imp 0.243, rho_real 0.153, P +0.091, net Rs 5,745; dropped LT (no traded ATM pair)
+- 2025-08: n 18, rho_imp 0.260, rho_real 0.285, P -0.025, net Rs 7,020; dropped HDFCBANK (corporate action: Bonus 1:1), BAJFINANCE (no traded ATM pair)
+- 2025-09: n 20, rho_imp 0.265, rho_real 0.230, P +0.036, net Rs 6,899
+- 2025-10: n 20, rho_imp 0.132, rho_real 0.200, P -0.068, net Rs -13,816
+- 2025-11: n 20, rho_imp 0.306, rho_real 0.118, P +0.188, net Rs 839
+- 2025-12: n 20, rho_imp 0.327, rho_real 0.255, P +0.072, net Rs 593
+- 2026-01: n 19, rho_imp 0.135, rho_real 0.242, P -0.107, net Rs -15,317; dropped KOTAKBANK (corporate action: Face Value Split (Sub-Division)
+- 2026-02: n 20, rho_imp 0.283, rho_real 0.155, P +0.128, net Rs 31,233
+- 2026-03: n 20, rho_imp 0.793, rho_real 0.712, P +0.081, net Rs -2,625 CRASH-LIKE
+- 2026-04: n 20, rho_imp 0.659, rho_real 0.445, P +0.214, net Rs -1,306
+- 2026-05: n 20, rho_imp 0.418, rho_real 0.283, P +0.135, net Rs 13,632
+- 2026-06: n 20, rho_imp 0.359, rho_real 0.288, P +0.071, net Rs 5,518
+- 2026-07: n 20, rho_imp 0.146, rho_real 0.273, P -0.128, net Rs -1,512
+- 2026-08: n 20, rho_imp 0.188, rho_real 0.069, P +0.119, net Rs -9,742
+- 2026-09: n 20, rho_imp 0.245, rho_real 0.296, P -0.051, net Rs -5,504
+- 2026-10: n 20, rho_imp 0.239, rho_real 0.445, P -0.205, net Rs 23,635
+- 2026-11: n 20, rho_imp 0.334, rho_real 0.455, P -0.121, net Rs -9,254
