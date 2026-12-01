@@ -263,7 +263,7 @@ def run(store: Store, start: str, root: Path = ROOT, calls_path: Path = CALLS,
         touched.add(c["key"])
         journal.append(dict(at=stamp, key=c["key"], what="plan", version=v))
         expires = next_weekday(date.fromisoformat(c["date"]), cp.EXPIRY).isoformat()
-        new_lines += cp.plan_lines(c["sym"], c["side"], c["spot"], v, expires, c.get("src", "F&O")) + [""]
+        new_lines += cp.plan_lines(c["sym"], c["side"], c["spot"], v, expires, c.get("src", "F&O"), c["date"]) + [""]
 
     # 2. walk open plans over the new bars, 3. re-plan the ones still waiting
     for key, p in state.items():
@@ -295,7 +295,7 @@ def run(store: Store, start: str, root: Path = ROOT, calls_path: Path = CALLS,
                 for e in t["events"][n0:]:
                     journal.append(dict(at=stamp, key=key, kind=t["kind"], what="event", event=e))
                     ev_lines.append(cp.event_line(p["call"]["sym"], p["call"]["side"], t["kind"], e,
-                                                  p["call"].get("src", "F&O")))
+                                                  p["call"].get("src", "F&O"), t, p["call"]["date"]))
                 if t["state"] not in cp.OPEN_STATES and not any(x["kind"] == "re-sweep" for x in p["tracks"]):
                     r = cp.re_sweep(t)                     # one more try at the same level; the loop
                     if r is not None:                      # steps it on this same bar (the stop-out bar
@@ -308,7 +308,7 @@ def run(store: Store, start: str, root: Path = ROOT, calls_path: Path = CALLS,
                     p["tracks"][i] = t = dict(t, state="cancelled", events=t["events"] + [dict(date=b["date"], what=why[t["side"]])])
                     journal.append(dict(at=stamp, key=key, kind=t["kind"], what="event", event=t["events"][-1]))
                     ev_lines.append(cp.event_line(p["call"]["sym"], p["call"]["side"], t["kind"], t["events"][-1],
-                                                  p["call"].get("src", "F&O")))
+                                                  p["call"].get("src", "F&O"), t, p["call"]["date"]))
             p["through"] = b["date"]
             touched.add(key)
         if p["through"] == last and any(t["state"] == "waiting" for t in p["tracks"]) \
@@ -535,11 +535,12 @@ def main(argv=None) -> int:
         for line in ledger_mechanical(a.root, last.isoformat(), store):
             print(line)
     msg = [f"🗺 Map plans for the F&O calls and Darvas breakouts · close of {last:%a %d %b}",
-           "Wait for the level; enter on the reclaim; stop beyond the sweep; bank at the target. "
-           "Paper plans (UNTESTED rule, scored vs the calls as sent), not orders.", ""]
+           "Each call gets a plan: don't chase the close; wait for price to reach a map level, enter only after it "
+           "closes back across, stop beyond the extreme, exit at the target or after 15 sessions. "
+           "Paper plans (UNTESTED rule, scored against the calls as sent), not orders.", ""]
     msg += new_lines or ["No new calls tonight.", ""]
     if ev_lines:
-        msg += ["Tonight's events on open plans:"] + ev_lines
+        msg += ["📌 Tonight's events on open plans (what happened, and what comes next):"] + ev_lines
     text = "\n".join(msg)
     print(text)
     if not a.no_telegram and (new_lines or ev_lines):

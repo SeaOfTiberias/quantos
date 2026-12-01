@@ -59,6 +59,7 @@ the calls as sent after 4-6 weeks. Paper only; nothing here places an order.
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Optional
 
 import pandas as pd
@@ -458,32 +459,99 @@ def _p(x: Optional[float]) -> str:
     return "?" if x is None else (f"{x:,.2f}".rstrip("0").rstrip(".") if x < 1000 else f"{x:,.1f}".rstrip("0").rstrip("."))
 
 
-def plan_lines(sym: str, side: str, called_at: float, version: dict, expires: str, src: str = "F&O") -> list[str]:
-    """The lines under one call (`src`: who picked it, F&O screener or Darvas)."""
+def _pct(a: Optional[float], b: Optional[float]) -> str:
+    return "" if a is None or not b else f"{(a / b - 1) * 100:+.1f}%"
+
+
+def _day(d: str) -> str:
+    try:
+        return datetime.strptime(str(d)[:10], "%Y-%m-%d").strftime("%d %b")
+    except ValueError:
+        return str(d)
+
+
+def plan_lines(sym: str, side: str, called_at: float, version: dict, expires: str, src: str = "F&O",
+               called_on: Optional[str] = None) -> list[str]:
+    """The lines under one call (`src`: who picked it, F&O screener or Darvas). Verbose since 2026-12-01:
+    every number a reader needs to act on the plan, in words."""
     tag = "" if src == "F&O" else f" [{src}]"
+    who = "the F&O screener" if src == "F&O" else f"the {src} scan"
     if version.get("error"):
-        return [f"🗺 {sym} {side}{tag}: no map read ({version['error']})"]
-    across = "above" if side == "CE" else "below"
-    beyond = "under" if side == "CE" else "over"
-    lines = [f"🗺 {sym} {side}{tag} (called {_p(called_at)}): don't chase the close."]
+        return [f"🗺 {sym} {side}{tag}: no map read ({version['error']}), so no plan"]
+    bull = side == "CE"
+    word = "CALL (bullish)" if bull else "PUT (bearish)"
+    on = f" on {_day(called_on)}" if called_on else ""
+    lines = [f"🗺 {sym} {side}{tag} · {word} · picked by {who} · closed {_p(called_at)}{on}"]
     sw, bo = version.get("sweep"), version.get("breakout")
+    atr = version.get("atr")
     if sw:
-        t = sw.get("target") or {}
-        lines.append(f"   sweep: {_p(sw['level'])} ({', '.join(sw['kinds'][:3])}; {sw['atr_away']} ATR) -> enter after "
-                     f"a daily close back {across} it, stop {beyond} the sweep extreme"
-                     + (f"; target {_p(t.get('level'))} ({t.get('kind')})" if t else "; no target within reach"))
+        L, t = sw["level"], sw.get("target") or {}
+        depth = L - SWEEP_DEPTH_ATR * atr if (atr and bull) else (L + SWEEP_DEPTH_ATR * atr if atr else None)
+        lines += [f"   Don't buy at tonight's close. Wait for a {'dip into support' if bull else 'rally into resistance'}:",
+                  f"   • Level: {_p(L)} ({_pct(L, called_at)} from the close, {sw['atr_away']} ATR) · {', '.join(sw['kinds'][:3])}",
+                  f"   • Trigger: price trades {'below' if bull else 'above'} {_p(L)}"
+                  + (f" (by at least {SWEEP_DEPTH_ATR:g} ATR, to about {_p(depth)})" if depth else "")
+                  + f", then a daily close back {'above' if bull else 'below'} {_p(L)} within {RECLAIM_SESSIONS} sessions",
+                  "   • Entry: the next day's open after the trigger",
+                  f"   • Stop: just {'under the low' if bull else 'over the high'} of that {'dip' if bull else 'rally'} (set when it happens)",
+                  (f"   • Target: {_p(t.get('level'))} ({_pct(t.get('level'), L)} from the level) · {t.get('kind')}" if t
+                   else f"   • Target: no opposing level within reach, so {NO_LEVEL_TARGET_R:g}R from the entry"),
+                  f"   • No entry if: results fall inside the trade, NIFTY closes through its last daily "
+                  f"{'low' if bull else 'high'} first, or the target is under {MIN_RR:g}R away at the open",
+                  f"   • Out after {MAX_HOLD} sessions in the trade if neither stop nor target is hit"]
     if bo:
         t = bo.get("target") or {}
-        lines.append(f"   breakout: daily close {across} {_p(bo['level'])} ({', '.join(bo['kinds'][:2])})"
-                     + (f"; target {_p(t.get('level'))}" if t else ""))
+        lines.append(f"   • Breakout alternative: a daily close {'above' if bull else 'below'} {_p(bo['level'])} "
+                     f"({', '.join(bo['kinds'][:2])})" + (f", target {_p(t.get('level'))}" if t else ""))
     if not sw and not bo:
-        lines.append("   no structural level within 0.2-4 ATR: no map plan, no entry")
-    lines.append(f"   expires {expires} if nothing triggers. Paper plan, not an order.")
+        lines.append("   No map level within 0.2-4 ATR of the close, so no plan and no entry. Watch only.")
+    lines.append(f"   Expires {_day(expires)} ({EXPIRY} sessions) if nothing triggers. Paper plan, not an order.")
     return lines
 
 
-def event_line(sym: str, side: str, kind: str, e: dict, src: str = "F&O") -> str:
-    extra = ", ".join(f"{k} {_p(v) if isinstance(v, (int, float)) else v}" for k, v in e.items()
-                      if k not in ("date", "what") and v is not None)
+def event_line(sym: str, side: str, kind: str, e: dict, src: str = "F&O", track: Optional[dict] = None,
+               called_on: Optional[str] = None) -> str:
+    """One event on an open plan, in words: what happened, the prices, and what comes next."""
+    t = track or {}
+    bull = side == "CE"
     tag = "" if src == "F&O" else f" {src}"
-    return f"   {sym} {side}{tag} [{kind}] {e['date'][5:]}: {e['what']}" + (f" ({extra})" if extra else "")
+    head = f"   {sym} {side}{tag} ({'call' if bull else 'put'} plan" + (f" from {_day(called_on)}" if called_on else "")         + f", {kind}) {_day(e['date'])}: "
+    w = e["what"]
+    L = e.get("level", t.get("level"))
+    tgt = e.get("target", t.get("target"))
+    if w == "swept":
+        body = (f"{'DIPPED' if bull else 'RALLIED'} to {_p(e.get('extreme'))}, through the {_p(L)} level. "
+                f"Next: entry if it closes back {'above' if bull else 'below'} {_p(L)} within {RECLAIM_SESSIONS} sessions.")
+    elif w.startswith("trigger"):
+        how = w.split(":", 1)[1].strip() if ":" in w else w
+        body = (f"TRIGGERED ({how}). Paper entry at the next open; stop {_p(e.get('stop'))}"
+                + (f", target {_p(tgt)}" if tgt else "") + ".")
+    elif w == "entered at the open":
+        en, st = e.get("entry"), e.get("stop")
+        rr = (abs(tgt - en) / abs(en - st)) if (tgt and en and st and en != st) else None
+        body = (f"ENTERED at {_p(en)}. Stop {_p(st)} ({_pct(st, en)}), target {_p(tgt)} ({_pct(tgt, en)})"
+                + (f", reward/risk {rr:.1f}" if rr else "") + f". Out after {MAX_HOLD} sessions at the latest.")
+    elif w.startswith("exit:"):
+        why = w.split(":", 1)[1].strip()
+        label = {"stopped": "STOPPED OUT", "target": "TARGET HIT", "time": f"TIME EXIT ({MAX_HOLD} sessions)",
+                 "results": "EXIT before results"}.get(why, why.upper())
+        res = []
+        if t.get("entry"):
+            res.append(f"entry {_p(t['entry'])} → {_p(e.get('price'))} ({_pct(e.get('price'), t['entry']) if bull else _pct(t['entry'], e.get('price'))})")
+        if t.get("r") is not None:
+            res.append(f"{t['r']:+.2f}R")
+        body = f"{label} at {_p(e.get('price'))}" + (f": {', '.join(res)}" if res else "") + "."
+    elif w.startswith("target reached before any sweep"):
+        body = f"ran to the target {_p(tgt)} without {'dipping' if bull else 'rallying'} to {_p(L)} first. Plan closed, no entry (a missed move, not a loss)."
+    elif w.startswith("swept, no reclaim"):
+        body = (f"went through {_p(L)} and didn't close back {'above' if bull else 'below'} it within {RECLAIM_SESSIONS} sessions. "
+                f"The level failed: plan closed, no entry.")
+    elif w.startswith("expired"):
+        body = f"{EXPIRY} sessions passed without the setup ({w.split(':', 1)[-1].strip()}). Plan expired, no entry."
+    elif w.endswith("no entry") or w.startswith("week full"):
+        body = f"NO ENTRY: {w.replace(': no entry', '')}."
+    else:
+        extra = ", ".join(f"{k} {_p(v) if isinstance(v, (int, float)) else v}" for k, v in e.items()
+                          if k not in ("date", "what") and v is not None)
+        body = w + (f" ({extra})" if extra else "")
+    return head + body

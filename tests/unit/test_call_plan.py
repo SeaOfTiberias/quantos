@@ -123,7 +123,8 @@ def test_make_plan_and_lines():
     assert v["sweep"]["level"] == 96.0 and v["sweep"]["target"]["level"] == 104.0
     assert "breakout" not in v                                       # no breakout track since 2026-11-15
     lines = cp.plan_lines("TEST", "CE", 100.0, v, "2026-11-13")
-    assert "don't chase" in lines[0] and "sweep: 96" in lines[1] and "target 104" in lines[1]
+    assert lines[0].startswith("🗺 TEST CE · CALL (bullish)") and "Don't buy at tonight's close" in lines[1]
+    assert "Level: 96 (-4.0% from the close" in lines[2] and any(x.strip().startswith("• Target: 104") for x in lines)
     assert "Paper plan, not an order." in lines[-1]
     assert cp.make_plan({"error": "x"}, b, "CE")["error"] == "x"
 
