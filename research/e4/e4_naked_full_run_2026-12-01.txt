@@ -1,0 +1,42 @@
+# E4 phase 2b full run (naked L-swing legs, no stop)
+
+cycles 93; monthly net return on B: mean +88.7 bps (t 2.86); SR 0.298 vs SR0 0.243 (N 60); DSR 0.623; skew -4.17, kurt 27.08
+halves +158.8 / +17.0 bps; at 2 x h_otm +73.9; max drawdown Rs 220,825 (22.1%); shortfall days 8 (stress 27)
+
+- 1 money (mean > 0, DSR > 0.95): FAILS
+- 2 both halves > 0: holds
+- 3 > 0 at 2 x h_otm: holds
+- 4 max drawdown <= 25% of B: holds
+- 5 no margin shortfall (normal and stress): FAILS
+
+**VERDICT: FAIL**
+
+| Book | Mean bps/month | t | DSR | Max DD Rs | Total Rs | Legs | Stops | Shortfall (normal / stress) |
+|---|---|---|---|---|---|---|---|---|
+| naked, no stop (scored) | +88.7 | 2.86 | 0.623 | 220,825 (22.1%) | 824,783 | 730 | 0 | 8 / 27 |
+| tight stop (loss 2x credit) | +32.3 | 0.94 | 0.119 | 326,435 (32.6%) | 300,743 | 727 | 98 | 0 / 23 |
+| phase 2 stop (loss 3x credit) | +30.3 | 0.86 | 0.102 | 331,279 (33.1%) | 281,699 | 725 | 78 | 1 / 26 |
+| stock closes through strike | +38.8 | 1.17 | 0.176 | 312,752 (31.3%) | 360,667 | 729 | 71 | 5 / 28 |
+| puts only | -37.4 | -0.69 | 0.000 | 537,830 (53.8%) | -347,613 | 85 | 0 | 11 / 12 |
+| calls only | +30.7 | 1.15 | 0.189 | 322,880 (32.3%) | 285,159 | 365 | 0 | 11 / 38 |
+| B Rs 20L | +46.3 | 2.94 | 0.643 | 220,825 (11.0%) | 861,478 | 739 | 0 | 0 / 0 |
+| margin x 1.5 | +87.2 | 2.90 | 0.627 | 220,825 (22.1%) | 810,588 | 694 | 0 | 15 / 54 |
+| at 2 x h_otm | +73.9 | 2.32 | 0.498 | 235,990 (23.6%) | 687,725 | 730 | 0 | 11 / 31 |
+
+| Year | Cycles | Book Rs | Mean bps/month | Legs |
+|---|---|---|---|---|
+| 2019 | 11 | 121,274 | +110.2 | 81 |
+| 2020 | 12 | 300,942 | +250.8 | 90 |
+| 2021 | 12 | 141,100 | +117.6 | 93 |
+| 2022 | 12 | 183,239 | +152.7 | 98 |
+| 2023 | 12 | 38,933 | +32.4 | 99 |
+| 2024 | 12 | 129,422 | +107.9 | 93 |
+| 2025 | 12 | -124,871 | -104.1 | 96 |
+| 2026 | 10 | 34,744 | +34.7 | 80 |
+
+Worst 10 legs: TATAMOTORS PE 650 2025-10 Rs -201,184 (179.4x credit); POWERGRID PE 240 2023-09 Rs -118,498 (57.1x credit); PIDILITIND CE 1940 2021-05 Rs -63,952 (17.9x credit); HCLTECH PE 1580 2026-02 Rs -54,966 (29.6x credit); ICICIBANK CE 1280 2025-03 Rs -38,717 (14.1x credit); HINDUNILVR CE 2520 2021-08 Rs -38,471 (16.1x credit); KOTAKBANK CE 1540 2019-09 Rs -34,221 (13.7x credit); ULTRACEMCO PE 6400 2022-09 Rs -27,056 (5.2x credit); INDUSINDBK PE 1180 2020-02 Rs -23,932 (8.6x credit); MARUTI CE 6500 2019-09 Rs -21,874 (5.3x credit)
+Worst 10 cycles: 2025-10 Rs -195,215; 2023-09 Rs -110,375; 2021-05 Rs -44,755; 2025-03 Rs -34,798; 2019-09 Rs -33,715; 2026-02 Rs -31,764; 2021-08 Rs -25,219; 2022-09 Rs -21,022; 2026-01 Rs -13,484; 2024-12 Rs -7,310
+Leakage (results inside a traded window): 30 positions, Rs -8,627
+Stress shortfall days: 2019-09-11, 2019-09-20, 2019-09-23, 2019-09-24, 2019-10-18, 2019-10-22, 2019-10-23, 2019-10-24, 2020-02-20, 2020-02-24, 2020-02-25, 2020-03-06, 2020-03-09, 2020-03-11, 2020-03-12, 2020-03-13, 2020-04-13, 2020-04-15, 2020-04-16, 2020-04-17 ...
+
+Combined account: 60/40 alone Rs 1,652,143; with the naked book Rs 2,476,926; all in NIFTYBEES Rs 2,086,905

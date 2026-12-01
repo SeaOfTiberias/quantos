@@ -1,0 +1,24 @@
+# E4 phase 2b data check (counts and margins only, no P&L)
+
+cycles 93; sigma found for 4596 of 4596 stock-cycles
+positions per cycle: mean 7.5, min 0, max 10; cycles with none 4
+margin frac per leg: median 0.106, 90th pct 0.146, max 0.407
+entry margin: mean Rs 681,990, max Rs 1,592,395
+
+  positions: 693
+  side CE: lane: not in the L1 store: 18
+  side CE: level on the wrong side of F: 62
+  side CE: no traded strike beyond the level: 25
+  side CE: outside the delta band: 1964
+  side PE: lane: not in the L1 store: 18
+  side PE: level on the wrong side of F: 8
+  side PE: no traded strike beyond the level: 52
+  side PE: outside the delta band: 1723
+  single CE: 243
+  single PE: 413
+  stock: book full: 318
+  stock: margin at entry: 41
+  stock: results skip (SEBI window (no prior-year event)): 247
+  stock: results skip (predicted): 1886
+  stock: sector cap: 47
+  strangles: 37

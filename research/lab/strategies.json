@@ -2,6 +2,34 @@
   "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
   "strategies": [
     {
+      "family": "E4 large-cap option selling",
+      "tested": "2026-12-01",
+      "docs": [
+        "docs/E4_PHASE2B_NAKED_PREREG_2026-12-01.md",
+        "docs/E4_PHASE2B_NAKED_RESULTS_2026-12-01.md"
+      ],
+      "trades": null,
+      "pnl_unit": "pct",
+      "verification": {
+        "status": "saved_at_run",
+        "date": "2026-12-01",
+        "detail": "Single pre-registered run; output research/e4/e4_naked_full_run_2026-12-01.txt."
+      },
+      "id": "e4_lswing_naked_book",
+      "name": "L-swing naked legs book, no wing (E4 phase 2b)",
+      "status": "FAIL",
+      "rationale": "User: drop the wing (and try a tight stop). Phase 1's naked legs held to X passed; phase 2 spreads failed.",
+      "test": "Rs 10L, 60/40 pledged NIFTYBEES, margin 10.56% x F x lot (ICICI RELIANCE quote) scaled up by vol, no stop; phase 2's five checks, DSR N 60.",
+      "result": "+88.7 bps/month (t 2.86), Rs 8.25L over 7.7 yrs, DD 22%; DSR 0.623; margin shortfall 8 normal (2019-09/10) + 27 stress days. Tight stop +32 bps (t 0.94). Puts-only lost Rs 3.68L on one BANDHANBNK put (Mar 2020).",
+      "why": "Strong but fat-tailed (skew -4.2): fails the multiple-testing bar and would have hit margin calls. Two corporate-action artifacts (-Rs 3.2L) noted, not re-run.",
+      "metrics": {
+        "Legs": "730",
+        "bps/month": "+88.7",
+        "t": "2.86",
+        "DSR": "0.623"
+      }
+    },
+    {
       "family": "Base entry (user's rules)",
       "tested": "2026-12-01",
       "docs": [
