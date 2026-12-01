@@ -1,0 +1,67 @@
+## Hedge check (coverage and betas only, no P&L)
+
+- Arm 1 (VCP base) hedged: 1501 trades, hedged 1478; dropped {'no NIFTY bar on the exit day': 9, 'no NIFTY bar on the entry day': 14}; beta median 0.77, 10th-90th 0.38-1.29; beta=1 fallback 0; clipped 33; mean hedge cost 16.2 bp
+- Arm 1b (base + confluence) hedged: 2430 trades, hedged 2383; dropped {'no NIFTY bar on the entry day': 35, 'no NIFTY bar on the exit day': 12}; beta median 0.79, 10th-90th 0.41-1.29; beta=1 fallback 0; clipped 52; mean hedge cost 16.7 bp
+- Arm 2 (turnaround) hedged: 1565 trades, hedged 1540; dropped {'no NIFTY bar on the entry day': 10, 'no NIFTY bar on the exit day': 15}; beta median 1.01, 10th-90th 0.57-1.58; beta=1 fallback 0; clipped 10; mean hedge cost 21.5 bp
+
+## Verdict
+
+| Claim | Trades | Mean hedged net R | t (monthly) | Halves | 2024+ | Bootstrap 95% | Holds |
+|---|---|---|---|---|---|---|---|
+| H5 Arm 1 (VCP base) hedged | 1478 | -0.042 | -0.63 | +0.028 / -0.095 | -0.249 (520) | [-0.193, +0.104] | no |
+| H6 Arm 1b (base + confluence) hedged | 2383 | +0.023 | 0.43 | +0.056 / -0.003 | -0.177 (873) | [-0.099, +0.167] | no |
+| H7 Arm 2 (turnaround) hedged | 1540 | -0.172 | -5.12 | -0.210 / -0.116 | -0.206 (344) | [-0.402, -0.178] | no |
+
+Checks: H5: mean > 0, monthly t >= 2.5 FAIL, > 0 in both halves FAIL, > 0 from 2024 FAIL, bootstrap 95% CI > 0 FAIL; H6: mean > 0, monthly t >= 2.5 FAIL, > 0 in both halves FAIL, > 0 from 2024 FAIL, bootstrap 95% CI > 0 FAIL; H7: mean > 0, monthly t >= 2.5 FAIL, > 0 in both halves FAIL, > 0 from 2024 FAIL, bootstrap 95% CI > 0 FAIL
+
+## Reported, not scored
+
+| Arm | Unhedged net R | Hedged (beta) | Beta = 1 | Carry credited | t carry |
+|---|---|---|---|---|---|
+| Arm 1 (VCP base) hedged | +0.145 | -0.042 | -0.133 (t -1.76) | +0.024 | 0.21 |
+| Arm 1b (base + confluence) hedged | +0.216 | +0.023 | -0.055 (t -0.58) | +0.094 | 1.46 |
+| Arm 2 (turnaround) hedged | +0.082 | -0.172 | -0.226 (t -5.86) | -0.100 | -3.89 |
+
+### Arm 1 (VCP base) hedged by year
+
+| Year | Trades | Unhedged R | Hedged R | Mean beta | NIFTY move | Hedge cost bp |
+|---|---|---|---|---|---|---|
+| 2018 | 109 | -0.272 | -0.490 | 0.79 | +1.31% | 15.7 |
+| 2019 | 112 | +0.150 | +0.095 | 0.74 | +0.32% | 17.8 |
+| 2020 | 94 | +0.068 | -0.211 | 0.72 | +3.21% | 15.3 |
+| 2021 | 286 | +0.589 | +0.219 | 0.73 | +3.91% | 17.5 |
+| 2022 | 83 | -0.070 | -0.049 | 0.76 | -0.45% | 15.8 |
+| 2023 | 274 | +0.797 | +0.262 | 0.77 | +3.66% | 17.5 |
+| 2024 | 265 | -0.323 | -0.349 | 0.84 | +0.30% | 14.6 |
+| 2025 | 146 | -0.199 | -0.164 | 0.98 | -0.27% | 15.4 |
+| 2026 | 109 | -0.413 | -0.122 | 1.00 | -2.30% | 14.7 |
+
+### Arm 1b (base + confluence) hedged by year
+
+| Year | Trades | Unhedged R | Hedged R | Mean beta | NIFTY move | Hedge cost bp |
+|---|---|---|---|---|---|---|
+| 2018 | 158 | -0.054 | -0.344 | 0.79 | +1.88% | 18.6 |
+| 2019 | 177 | +0.243 | +0.081 | 0.76 | +1.08% | 18.0 |
+| 2020 | 137 | +0.403 | +0.057 | 0.74 | +4.82% | 14.9 |
+| 2021 | 469 | +0.480 | +0.191 | 0.72 | +2.59% | 16.3 |
+| 2022 | 166 | -0.142 | -0.122 | 0.82 | -0.54% | 15.3 |
+| 2023 | 403 | +0.934 | +0.425 | 0.79 | +4.02% | 18.5 |
+| 2024 | 476 | -0.139 | -0.215 | 0.88 | +0.77% | 16.4 |
+| 2025 | 188 | -0.191 | -0.295 | 0.93 | +0.39% | 15.9 |
+| 2026 | 209 | -0.248 | +0.017 | 1.00 | -2.12% | 15.4 |
+
+### Arm 2 (turnaround) hedged by year
+
+| Year | Trades | Unhedged R | Hedged R | Mean beta | NIFTY move | Hedge cost bp |
+|---|---|---|---|---|---|---|
+| 2018 | 145 | -0.595 | -0.780 | 1.27 | +1.75% | 20.3 |
+| 2019 | 222 | -0.344 | -0.470 | 1.13 | +1.35% | 19.6 |
+| 2020 | 418 | +0.768 | +0.096 | 0.83 | +12.87% | 25.2 |
+| 2021 | 55 | +0.167 | +0.049 | 0.88 | +2.33% | 22.7 |
+| 2022 | 228 | -0.264 | -0.370 | 1.04 | +0.58% | 17.7 |
+| 2023 | 128 | +0.825 | +0.509 | 1.03 | +3.43% | 21.8 |
+| 2024 | 33 | -0.338 | -0.447 | 1.16 | +1.69% | 23.8 |
+| 2025 | 187 | -0.282 | -0.306 | 1.25 | +0.38% | 21.6 |
+| 2026 | 124 | -0.183 | +0.009 | 1.23 | -2.08% | 19.8 |
+
+Arm 1b late-entry placebo hedged (10 sessions later): 2390 trades, hedged net R -0.010, t -0.41 (on time, hedged: +0.023).

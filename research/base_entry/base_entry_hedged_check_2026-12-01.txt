@@ -1,0 +1,5 @@
+## Hedge check (coverage and betas only, no P&L)
+
+- Arm 1 (VCP base) hedged: 1501 trades, hedged 1478; dropped {'no NIFTY bar on the exit day': 9, 'no NIFTY bar on the entry day': 14}; beta median 0.77, 10th-90th 0.38-1.29; beta=1 fallback 0; clipped 33; mean hedge cost 16.2 bp
+- Arm 1b (base + confluence) hedged: 2430 trades, hedged 2383; dropped {'no NIFTY bar on the entry day': 35, 'no NIFTY bar on the exit day': 12}; beta median 0.79, 10th-90th 0.41-1.29; beta=1 fallback 0; clipped 52; mean hedge cost 16.7 bp
+- Arm 2 (turnaround) hedged: 1565 trades, hedged 1540; dropped {'no NIFTY bar on the entry day': 10, 'no NIFTY bar on the exit day': 15}; beta median 1.01, 10th-90th 0.57-1.58; beta=1 fallback 0; clipped 10; mean hedge cost 21.5 bp
