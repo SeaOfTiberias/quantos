@@ -71,6 +71,38 @@ def stop_hit(kind: Optional[str], credit: float, bb: float, f: float, strike: fl
     raise ValueError(kind)
 
 
+CA_JUMP = 0.20                           # overnight futures move that, with the strike gone, marks a corporate action
+ACTIONS = Path("data_cache/l1_store/actions.json")
+
+
+def corp_action(cy, c, acts: dict) -> str:
+    """Corporate-action fix (2026-12-01, after the 2b run): a split/bonus in actions.json with its ex-date
+    in (E, X], or a futures jump > 20% overnight on a day the sold strike's mark equals intrinsic value
+    (the strike left the bhavcopy: NSE re-struck the contracts; demergers are not in actions.json).
+    Such events are announced weeks ahead, so the stock is skipped at entry. '' if none."""
+    for n in p1.names(c.symbol):
+        for a in acts.get(n, []):
+            if cy.e < date.fromisoformat(a["ex"]) <= cy.x:
+                return f"corporate action ({a['purpose'][:40]})"
+    fut = cy.fut.get(c.symbol, {})
+    ds = sorted(fut)
+    for a, b in zip(ds, ds[1:]):
+        r = fut[b] / fut[a]
+        if (1 - CA_JUMP) <= r <= 1 / (1 - CA_JUMP):
+            continue
+        for rt, s in c.sides.items():
+            p = cy.px.get((c.symbol, rt, s.short_k), {}).get(b)
+            intr = max(s.short_k - fut[b], 0.0) if rt == "PE" else max(fut[b] - s.short_k, 0.0)
+            if p is not None and abs(p - intr) < 1e-6:
+                return f"corporate action (re-struck {b}, future x{r:.2f})"
+    return ""
+
+
+def load_actions() -> dict:
+    import json
+    return json.loads(ACTIONS.read_text()) if ACTIONS.exists() else {}
+
+
 # ---------------------------------------------------------------- the book
 
 @dataclass
@@ -106,7 +138,9 @@ def sigmas(cycles: list) -> dict:
 
 
 def run_naked(cycles: list, sig: dict, stop: Optional[str] = None, rights=("PE", "CE"),
-              h: float = p1.H_OTM, floor: float = p1.MIN_HAIRCUT, b: float = eb.B, mscale: float = 1.0) -> list:
+              h: float = p1.H_OTM, floor: float = p1.MIN_HAIRCUT, b: float = eb.B, mscale: float = 1.0,
+              acts: Optional[dict] = None) -> list:
+    """acts=None: the pre-registered run (no corporate-action skip); a dict: the corrected run."""
     cash0 = b * (1 - eb.COLL_FRAC)
     nifty0 = next((c.nifty.get(c.e) for c in cycles if c.nifty.get(c.e)), None)
     realized = 0.0
@@ -122,6 +156,11 @@ def run_naked(cycles: list, sig: dict, stop: Optional[str] = None, rights=("PE",
             if c.skip:
                 bc.counts[f"stock: results skip ({c.skip_why})"] += 1
                 continue
+            if acts is not None and c.sides:
+                ca = corp_action(cy, c, acts)
+                if ca:
+                    bc.counts[f"stock: {ca}"] += 1
+                    continue
             lot = c.lot_real or lot_proxy(c.f)
             frac = margin_frac(sig.get((cy.expiry, c.symbol)), smed)
             legs = []
@@ -234,12 +273,14 @@ def check_report(cycles: list, sig: dict) -> list:
            [f"  {k}: {v}" for k, v in sorted(tot.items())]
 
 
-def full_report(cycles: list, sig: dict) -> list:
-    book = run_naked(cycles, sig)
-    book2 = run_naked(cycles, sig, h=2 * p1.H_OTM, floor=0.05)
+def full_report(cycles: list, sig: dict, acts: Optional[dict] = None) -> list:
+    from functools import partial
+    run = partial(run_naked, acts=acts)
+    book = run(cycles, sig)
+    book2 = run(cycles, sig, h=2 * p1.H_OTM, floor=0.05)
     v = verdict(book, book2)
     d = v["dsr"]
-    out = ["# E4 phase 2b full run (naked L-swing legs, no stop)", "",
+    out = ["# E4 phase 2b full run (naked L-swing legs, no stop)" + (" -- CORRECTED: corporate-action stocks skipped at entry" if acts is not None else ""), "",
            f"cycles {v['cycles']}; monthly net return on B: mean {v['mean'] * 1e4:+.1f} bps (t {v['t']:.2f}); SR {d['sr']:.3f} vs SR0 "
            f"{d['sr0']:.3f} (N {N_TRIALS}); DSR {d['dsr']:.3f}; skew {d['skew']:.2f}, kurt {d['kurt']:.2f}",
            f"halves {v['first'] * 1e4:+.1f} / {v['second'] * 1e4:+.1f} bps; at 2 x h_otm {v['mean_2h'] * 1e4:+.1f}; max drawdown Rs "
@@ -248,13 +289,13 @@ def full_report(cycles: list, sig: dict) -> list:
     out += ["", f"**VERDICT: {'PASS' if v['passed'] else 'FAIL'}**", "",
             "| Book | Mean bps/month | t | DSR | Max DD Rs | Total Rs | Legs | Stops | Shortfall (normal / stress) |",
             "|---|---|---|---|---|---|---|---|---|", _line("naked, no stop (scored)", book),
-            _line("tight stop (loss 2x credit)", run_naked(cycles, sig, stop="tight")),
-            _line("phase 2 stop (loss 3x credit)", run_naked(cycles, sig, stop="p2")),
-            _line("stock closes through strike", run_naked(cycles, sig, stop="underlying")),
-            _line("puts only", run_naked(cycles, sig, rights=("PE",))),
-            _line("calls only", run_naked(cycles, sig, rights=("CE",))),
-            _line("B Rs 20L", run_naked(cycles, sig, b=2 * eb.B), 2 * eb.B),
-            _line("margin x 1.5", run_naked(cycles, sig, mscale=1.5)),
+            _line("tight stop (loss 2x credit)", run(cycles, sig, stop="tight")),
+            _line("phase 2 stop (loss 3x credit)", run(cycles, sig, stop="p2")),
+            _line("stock closes through strike", run(cycles, sig, stop="underlying")),
+            _line("puts only", run(cycles, sig, rights=("PE",))),
+            _line("calls only", run(cycles, sig, rights=("CE",))),
+            _line("B Rs 20L", run(cycles, sig, b=2 * eb.B), 2 * eb.B),
+            _line("margin x 1.5", run(cycles, sig, mscale=1.5)),
             _line("at 2 x h_otm", book2)]
     out += ["", "| Year | Cycles | Book Rs | Mean bps/month | Legs |", "|---|---|---|---|---|"]
     by = defaultdict(list)
@@ -286,13 +327,14 @@ def full_report(cycles: list, sig: dict) -> list:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--corrected", action="store_true", help="skip corporate-action stocks at entry (fix 2026-12-01)")
     a = ap.parse_args(argv)
     import __main__
     for k in ("CycleData", "Cand", "Side"):
         setattr(__main__, k, getattr(eb, k))           # the cache was pickled from measure_e4_book run as __main__
     cycles, _ = pickle.loads(eb.CACHE.read_bytes())
     sig = sigmas(cycles)
-    out = check_report(cycles, sig) if a.check else full_report(cycles, sig)
+    out = check_report(cycles, sig) if a.check else full_report(cycles, sig, load_actions() if a.corrected else None)
     sys.stdout.buffer.write(("\n".join(out) + "\n").encode("utf-8"))
     return 0
 

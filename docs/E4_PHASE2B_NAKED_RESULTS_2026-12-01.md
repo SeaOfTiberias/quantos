@@ -56,3 +56,44 @@ After the event, NSE adjusts the strikes. The cache can't find the old strike, s
 - Per the pre-registration, a fail **closes E4 for good**: no other stop, margin, capital or fourth structure in this round.
 - This is the strongest result the desk has produced: positive in 7 of 8 years and robust to doubled spreads. It still fails, because its tail and its margin calls are what a real account would live through.
 - No capital or live decision follows. Trading stays paused.
+
+## Corporate-action fix and corrected run (2026-12-01, after the scored run; disclosed)
+
+**Fix (`corp_action` in `scripts/measure_e4_naked.py`, tests added):** a stock is skipped at entry if either of these holds:
+- a split or bonus in `data_cache/l1_store/actions.json` has its ex-date in (E, X];
+- its future moves > 20% overnight on a day the sold strike's mark equals intrinsic value (the strike left NSE's file: re-struck contracts; demergers are not in actions.json).
+
+These events are announced weeks ahead, so a live book would avoid them. It removes 3 stock-cycles: BAJAJFINSV 2022-09 (split + bonus), POWERGRID 2023-09 (bonus) and TATAMOTORS 2025-10 (demerger). The scored run above is unchanged and remains the pre-registered verdict.
+
+**Corrected run** (`research/e4/e4_naked_full_run_corrected_2026-12-01.txt`):
+
+| Book | Mean bps/month | t | DSR | Max DD | Total ₹ | Shortfall days (normal / stress) |
+|---|---|---|---|---|---|---|
+| naked, no stop | **+123.3** | **7.16** | **0.999** | 14.9% | 11,46,854 | **8 / 27** |
+| tight stop (loss 2× credit) | +70.4 | 3.32 | 0.780 | 12.1% | 6,54,398 | 0 / 23 |
+| stock closes through strike | +76.8 | 4.06 | 0.916 | 16.4% | 7,14,322 | 5 / 28 |
+| puts only | −37.4 | −0.69 | 0.000 | 53.8% | −3,47,613 | 11 / 12 |
+| calls only | +30.7 | 1.15 | 0.189 | 32.3% | 2,85,159 | 11 / 38 |
+| B ₹20L | +63.6 | 7.10 | 1.000 | 7.5% | 11,83,550 | **0 / 0** |
+| at 2 × h_otm | +109.8 | 6.31 | 0.996 | 14.9% | 10,21,398 | 11 / 31 |
+
+The corrected ₹10L book holds checks 1–4 and **still fails check 5** (margin calls in Sept–Oct 2019 and 2020). The ₹20L variant holds all five, but it was a reported variant and is not promoted to a verdict. **E4 stays closed as a research claim; the corrected book goes to forward paper tracking (user, 2026-12-01).**
+
+### Slot-order check (criteria fixed before it runs)
+
+The puts-only book was ruined by one BANDHANBNK put in March 2020 (−₹3.68L). The full book avoided it only because AMFI-rank order filled the 10 slots with other stocks first. To measure how much the result rests on that ordering:
+- run the corrected ₹10L book and the ₹20L book with the candidates shuffled within each cycle;
+- 500 seeded shuffles (seed 20261201).
+
+**Reported:**
+- the 5th, 50th and 95th percentile of total ₹;
+- the share of shuffles with max drawdown > 25% of B;
+- the share with a cash-wiping loss (cumulative P&L below −40% of B at any close);
+- the share with any normal-day shortfall.
+
+**The result is called order-robust if,** for the ₹20L book:
+- the 5th-percentile total > 0;
+- drawdown > 25% in < 5% of shuffles;
+- a cash-wiping loss in < 1% of shuffles.
+
+Otherwise the paper track runs, but the backtest is described as resting on stock order.

@@ -69,3 +69,23 @@ def test_margin_blocks_entry_and_stress_shortfall():
     cy = _cycle([3.0, 400.0, 0.5], lot=2_000)
     bc = mn.run_naked([cy], {})[0]
     assert bc.shortfall
+
+
+def test_corp_action_from_actions_file():
+    cy = _cycle([3.0, 2.0, 0.5])
+    c = cy.cands[0]
+    assert mn.corp_action(cy, c, {}) == ""
+    assert "Bonus" in mn.corp_action(cy, c, {"AAA": [{"ex": "2024-01-03", "factor": 0.5, "purpose": "Bonus 1:1"}]})
+    assert mn.corp_action(cy, c, {"AAA": [{"ex": "2024-01-01", "factor": 0.5, "purpose": "Bonus 1:1"}]}) == ""  # ex on E: priced in
+
+
+def test_corp_action_detector_restruck_strike():
+    # future 1000 -> 600 overnight and the 900 put marked at intrinsic (300): re-struck after a demerger
+    cy = _cycle([3.0, 300.0, 290.0], f_path=[1000.0, 600.0, 610.0])
+    assert "re-struck" in mn.corp_action(cy, cy.cands[0], {})
+    bc = mn.run_naked([cy], {}, acts={})[0]
+    assert not bc.positions and any("corporate action" in k for k in bc.counts)
+    assert mn.run_naked([cy], {})[0].positions          # the pre-registered run is unchanged
+    # a real crash: same jump but the option still trades above intrinsic -> not a corporate action
+    cy2 = _cycle([3.0, 320.0, 290.0], f_path=[1000.0, 600.0, 610.0])
+    assert mn.corp_action(cy2, cy2.cands[0], {}) == ""
