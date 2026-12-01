@@ -1,0 +1,40 @@
+# E4 phase 2 full run
+
+cycles 93; monthly net return on B: mean -3.2 bps (t -0.18); SR -0.019/month vs SR0 0.236 (N 50); DSR 0.006; skew -1.92, kurt 7.82
+halves +18.0 / -24.9 bps; at 2 x h_otm -24.4 bps; max drawdown Rs 198,794 (19.9% of B); shortfall days 0 (stress 27)
+
+- 1 money (mean > 0, DSR > 0.95): FAILS
+- 2 both halves > 0: FAILS
+- 3 > 0 at 2 x h_otm: FAILS
+- 4 max drawdown <= 25% of B: holds
+- 5 no margin shortfall (normal and stress): FAILS
+
+**VERDICT: FAIL**
+
+| Book | Mean bps/month | t | DSR | Max DD Rs | Total Rs | Spreads | Stops | Shortfall days (normal / stress) |
+|---|---|---|---|---|---|---|---|---|
+| wing 5 (scored) | -3.2 | -0.18 | 0.006 | 198,794 | -30,120 | 669 | 88 | 0 / 27 |
+| wing 4 | +0.6 | 0.04 | 0.013 | 198,695 | 5,564 | 703 | 92 | 0 / 23 |
+| wing 6 | -8.9 | -0.47 | 0.002 | 222,954 | -82,590 | 630 | 91 | 1 / 28 |
+| wing 8 | -18.3 | -1.09 | 0.000 | 201,308 | -170,158 | 403 | 62 | 1 / 31 |
+| puts only | -6.6 | -0.40 | 0.003 | 231,477 | -61,543 | 480 | 72 | 0 / 0 |
+| calls only | +0.9 | 0.07 | 0.015 | 130,579 | 8,696 | 334 | 37 | 2 / 36 |
+| RSI filter | -12.9 | -0.99 | 0.000 | 170,113 | -120,165 | 405 | 63 | 0 / 6 |
+| wing 5 at 2 x h_otm | -24.4 | -1.28 | 0.000 | 322,118 | -226,559 | 636 | 83 | 2 / 30 |
+
+| Year | Cycles | Book Rs | Mean bps/month | Spreads | Stops |
+|---|---|---|---|---|---|
+| 2019 | 11 | -45,176 | -41.1 | 59 | 10 |
+| 2020 | 12 | 118,339 | +98.6 | 62 | 2 |
+| 2021 | 12 | 40,270 | +33.6 | 90 | 10 |
+| 2022 | 12 | -29,011 | -24.2 | 93 | 15 |
+| 2023 | 12 | 6,394 | +5.3 | 98 | 10 |
+| 2024 | 12 | -20,129 | -16.8 | 92 | 14 |
+| 2025 | 12 | -87,183 | -72.7 | 96 | 16 |
+| 2026 | 10 | -13,623 | -13.6 | 79 | 11 |
+
+Worst 10 cycles: 2019-09 Rs -78,196; 2025-10 Rs -49,354; 2025-04 Rs -46,981; 2022-06 Rs -46,747; 2024-03 Rs -41,557; 2022-09 Rs -32,754; 2025-03 Rs -30,166; 2023-09 Rs -27,728; 2019-10 Rs -23,141; 2026-01 Rs -18,228
+Leakage (results inside a traded window): 23 positions, Rs -11,069
+Stress shortfall days: 2020-02-20, 2020-02-24, 2020-02-25, 2020-03-06, 2020-03-09, 2020-03-11, 2020-03-12, 2020-03-13, 2020-03-16, 2020-03-17, 2020-03-18, 2020-03-19, 2020-03-20, 2020-03-23, 2020-03-24, 2020-04-13, 2020-04-15, 2020-04-16, 2020-04-17, 2020-04-20 ...
+
+Combined account (2019-02-11 .. 2026-10-26): NIFTYBEES 60% + cash 40% alone Rs 1,652,143; with the option book Rs 1,622,023; all in NIFTYBEES Rs 2,086,905 (NIFTY near-month future as proxy)

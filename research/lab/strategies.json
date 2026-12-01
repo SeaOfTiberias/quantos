@@ -2,6 +2,35 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "family": "Option premium (desk E4)",
+   "tested": "2026-12-01",
+   "docs": [
+    "docs/E4_PHASE2_PREREG_2026-11-30.md",
+    "docs/E4_PHASE2_RESULTS_2026-12-01.md"
+   ],
+   "pnl_unit": "bps",
+   "id": "e4_lswing_book",
+   "name": "E4 phase 2: L-swing vertical/condor book on pledged NIFTYBEES margin",
+   "status": "FAIL",
+   "rationale": "Turn the phase 1 L-swing legs into a real book: wing 5 strikes out, 3x-credit close stop, 1 lot, <=10 stocks, <=3/sector, ex-ante results skip, Rs 10L (60% NIFTYBEES pledged at 6% haircut, 40% cash), half-cash margin rule.",
+   "test": "Monthly return on B > 0 with DSR > 0.95 (N 50); both halves > 0; > 0 at 2x h_otm; max DD <= 25% B; no margin shortfall incl. stress overlay.",
+   "result": "Mean -3.2 bps/month (t -0.18), DSR 0.006; halves +18.0/-24.9; 2x h -24.4; max DD 19.9%; 27 stress shortfall days (2020). Wings 4/6/8, puts-only, calls-only, RSI filter all flat or worse. Option book -Rs 30,120 over 2019-02..2026-10.",
+   "why": "Wing cost and 4-leg costs eat the thin per-leg edge; stops realise losses; ex-ante results rule leaks; 2023+ negative.",
+   "metrics": {
+    "Cycles": "93",
+    "Spreads": "669",
+    "Mean bps/month": "-3.2",
+    "DSR": "0.006",
+    "Max DD": "19.9%"
+   },
+   "trades": null,
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-01",
+    "detail": "Single pre-registered run; full output research/e4/e4_book_full_run_2026-12-01.txt."
+   }
+  },
+  {
    "family": "Base entry (user's rules)",
    "tested": "2026-11-30",
    "docs": [
@@ -88,15 +117,16 @@
    "tested": "2026-11-30",
    "docs": [
     "docs/E4_LARGECAP_CONDOR_PREREG_2026-11-29.md",
-    "docs/E4_LARGECAP_CONDOR_RESULTS_2026-11-29.md"
+    "docs/E4_LARGECAP_CONDOR_RESULTS_2026-11-29.md",
+    "docs/E4_PHASE2_RESULTS_2026-12-01.md"
    ],
    "pnl_unit": "bps",
    "id": "e4_lswing_strangle",
-   "name": "E4 strangle outside the 20-session range (L-swing) (ALIVE in phase 1; falsification pending)",
-   "status": "PENDING",
+   "name": "E4 strangle outside the 20-session range (L-swing) (single legs ALIVE; as a book FAIL)",
+   "status": "FAIL",
    "rationale": "The club's actual rule (user): sell just outside the support/resistance lane; lane drawn as the 20-session low/high, strike also in 0.07-0.15 |delta|.",
    "test": "Same 4 checks plus lane test: excess over same-cycle delta-matched strikes on other stocks, t >= 2.5 (Bonferroni over 4 lanes) and > 0 in both halves.",
-   "result": "Net +17.4 bps/cycle, t 3.39; halves +19.0/+15.8; 2 x h +14.6; without best year +13.6. Excess +8.9 bps, t 2.57, halves +2.0/+15.9 (narrow). Pivot, map and ATR lanes fail.",
+   "result": "Net +17.4 bps/cycle, t 3.39; halves +19.0/+15.8; 2 x h +14.6; without best year +13.6. Excess +8.9 bps, t 2.57, halves +2.0/+15.9 (narrow). Pivot, map and ATR lanes fail. Falsification passed (8f2010e). Phase 2 book (wings 5 out, 3x-credit stop, Rs 10L on pledged NIFTYBEES) FAILS: -3.2 bps/month, DSR 0.006, 2023+ negative, 27 stress shortfall days.",
    "why": "Probably skips puts after sharp falls (price at its 20-day low puts the first strike above 0.15 delta). Not verified; falsification checks before phase 2.",
    "metrics": {
     "Cycles": "93",
