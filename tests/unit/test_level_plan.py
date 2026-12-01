@@ -119,3 +119,10 @@ def test_make_plan_and_text():
     assert "No trade today" in "\n".join(ip.plan_text(p))
     p = ip.make_plan("NIFTY", d, hist, today, None)
     assert "unknown" in p["status"]
+
+
+def test_chain_expiry_pick_keeps_monthly():
+    from core.ideas.chain import pick_expiries
+    ex = [date(2026, 12, 2), date(2026, 12, 9), date(2026, 12, 16), date(2026, 12, 29), date(2027, 1, 5), date(2027, 1, 25)]
+    assert pick_expiries(ex) == [date(2026, 12, 2), date(2026, 12, 9), date(2026, 12, 29), date(2027, 1, 25)]
+    assert pick_expiries([date(2026, 12, 29), date(2027, 1, 25)]) == [date(2026, 12, 29), date(2027, 1, 25)]
