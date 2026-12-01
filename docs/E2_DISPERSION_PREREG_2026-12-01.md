@@ -1,8 +1,8 @@
-# E2 phase 1: the implied-correlation premium on NIFTY: pre-registration (DRAFT, 2026-12-01)
+# E2 phase 1: the implied-correlation premium on NIFTY: pre-registration (signed off 2026-12-01)
 
 **Desk plan:** `docs/QUANT_DESK_PLAN_2026-11-27.md`, E2.
 
-**Status:** DRAFT, awaiting the user's sign-off. Nothing runs before it. Research only; trading is paused.
+**Status:** SIGNED OFF by the user 2026-12-01 ("go on to e2"). Worked cases next, then the single full run. Research only; trading is paused.
 
 ## The idea
 
@@ -57,3 +57,18 @@ Four cycles are shown before the full run: 2019-03, 2020-03 (a crash), 2023-06 (
 ## Expectation, stated before the run
 
 The literature (US, Europe) finds a persistent positive implied-correlation premium. Phase 1 will probably be alive. The real test is the cost screen: 40-odd stock option legs at Indian retail costs (STT on sold premium, wide stock-option spreads) may eat it, as costs ate E1.
+
+## Amendment 1 (2026-12-01, before any data is read)
+
+**Corporate-action screen**, after E4's TATAMOTORS and POWERGRID artifacts. A stock is dropped from a cycle if either holds:
+- `data_cache/l1_store/actions.json` has a split or bonus with its ex-date in (E, X];
+- its near-month future moves more than ±20% between two consecutive closes in [E, X]. That catches demergers and other re-strikes not in actions.json. For a top-20 stock, a genuine one-day move that size is rare; every drop is listed by name in the output.
+
+The weights are renormalised over the stocks that remain.
+
+**Conventions:**
+- Implied total variance = σ² × (days to expiry / 365).
+- Realised total variance = the sum of squared daily log returns of the futures' closes over E → X (zero mean).
+- The correlation formulas use the same total-variance scale on each side, so the day-count convention cancels in ρ. The variance premia are reported on the total-variance scale.
+
+**Weights** use the AMFI `avg_mcap_cr` column of the list in force at E.
