@@ -104,7 +104,7 @@ def make_plan(sym: str, d: date, hist: list, today: list, trend: Optional[str]) 
     setups = []
     for b in cands[:3]:
         edge = b["hi"] if long else b["lo"]
-        stop = b["lo"] - lp.STOP_ATR * a if long else b["hi"] + lp.STOP_ATR * a
+        stop = lp.stop_for(b, edge, long, a)                       # estimate: entry near the band edge
         tg = sorted([o["lo"] for o in opp if o["lo"] > edge]) if long else sorted([o["hi"] for o in opp if o["hi"] < edge], reverse=True)
         tgt = tg[0] if tg and abs(tg[0] - edge) <= lp.TARGET_MAX_ATR * a else None
         rr = abs(tgt - edge) / abs(edge - stop) if tgt else None

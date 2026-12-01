@@ -87,3 +87,16 @@ A 5-minute paper monitor marks triggers and exits until 15:15 and logs each trad
 ## What a pass means
 
 A falsification round (criteria fixed before it runs), then the user decides on any real size. A fail is reported as failed and not re-tuned: no other cluster width, buffer, R:R, cutoff or confirmation timeframe.
+
+## Amendment 1 (2026-12-01, after the data check and worked days, before any P&L; user: "adopt both and run")
+
+Both come from the mechanics in `research/intraday/intraday_check_2026-12-01.txt` and `intraday_worked_2026-12-01.txt`; no profit or loss was computed before them.
+
+1. **References, not levels.** A timeframe's P, BC and TC are one reference ("D CPR", "W CPR", "M CPR"); every other level (PDH, PDL, R1, S1, R2, S2) is its own reference.
+   - A cluster counts only with **≥ 2 different references**.
+   - Before this, a narrow pivot range made a "cluster" by itself (76 of 314 trades).
+2. **Minimum stop distance.** Stop = the further of (band edge ∓ 0.1 ATR) and (entry ∓ 0.25 ATR).
+   - Before this, a half-point band gave a 13-point NIFTY stop against about 6.5 points of option cost.
+   - The R:R ≥ 1.5 check uses this stop.
+
+Everything else is unchanged. Then one run.

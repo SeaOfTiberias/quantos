@@ -15,6 +15,7 @@ from typing import Optional
 CLUSTER_PCT = 0.0015
 MIN_MEMBERS = 2
 STOP_ATR = 0.1
+MIN_STOP_ATR = 0.25          # amendment 1: stop at least this far from the entry
 MIN_RR = 1.5
 TARGET_MAX_ATR = 3.0
 OR_MAX_ATR = 1.0
@@ -105,8 +106,15 @@ def atr(daily: list, d: date, n: int = ATR_N) -> Optional[float]:
     return sum(tr) / n
 
 
+def reference(name: str) -> str:
+    """Amendment 1: a timeframe's P, BC and TC are one reference (its CPR); every other level is its own."""
+    tf, _, k = name.partition(" ")
+    return f"{tf} CPR" if k in ("P", "BC", "TC") else name
+
+
 def clusters(levels: list, pct: float = CLUSTER_PCT, min_members: int = MIN_MEMBERS) -> list:
-    """Single-linkage merge of levels within pct of the previous one; bands with >= min_members."""
+    """Single-linkage merge of levels within pct of the previous one; bands with >= min_members
+    different references (amendment 1)."""
     pts = sorted(levels, key=lambda x: x[1])
     groups, cur = [], []
     for name, px in pts:
@@ -116,7 +124,15 @@ def clusters(levels: list, pct: float = CLUSTER_PCT, min_members: int = MIN_MEMB
         cur.append((name, px))
     if cur:
         groups.append(cur)
-    return [dict(lo=g[0][1], hi=g[-1][1], members=[n for n, _ in g]) for g in groups if len(g) >= min_members]
+    return [dict(lo=g[0][1], hi=g[-1][1], members=[n for n, _ in g]) for g in groups
+            if len({reference(n) for n, _ in g}) >= min_members]
+
+
+def stop_for(band: dict, entry: float, long: bool, atr_d: float) -> float:
+    """The further of (band edge -/+ 0.1 ATR) and (entry -/+ 0.25 ATR) (amendment 1)."""
+    if long:
+        return min(band["lo"] - STOP_ATR * atr_d, entry - MIN_STOP_ATR * atr_d)
+    return max(band["hi"] + STOP_ATR * atr_d, entry + MIN_STOP_ATR * atr_d)
 
 
 # ---------------------------------------------------------------- one session
@@ -187,7 +203,7 @@ def session(bars: list, bands: list, trend: Optional[str], atr_d: Optional[float
                     res.skipped.append((b.ts, "after 14:00"))
                     break
                 e = nb.o
-                stop = band["lo"] - STOP_ATR * atr_d if long else band["hi"] + STOP_ATR * atr_d
+                stop = stop_for(band, e, long, atr_d)
                 if (e - stop if long else stop - e) <= 0:
                     res.skipped.append((b.ts, "opened beyond the stop"))
                     i += 1

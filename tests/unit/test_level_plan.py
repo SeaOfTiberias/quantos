@@ -126,3 +126,17 @@ def test_chain_expiry_pick_keeps_monthly():
     ex = [date(2026, 12, 2), date(2026, 12, 9), date(2026, 12, 16), date(2026, 12, 29), date(2027, 1, 5), date(2027, 1, 25)]
     assert pick_expiries(ex) == [date(2026, 12, 2), date(2026, 12, 9), date(2026, 12, 29), date(2027, 1, 25)]
     assert pick_expiries([date(2026, 12, 29), date(2027, 1, 25)]) == [date(2026, 12, 29), date(2027, 1, 25)]
+
+
+def test_amendment_cpr_is_one_reference():
+    assert lp.reference("D P") == lp.reference("D BC") == lp.reference("D TC") == "D CPR"
+    assert lp.reference("W P") == "W CPR" and lp.reference("D R1") == "D R1" and lp.reference("PDL") == "PDL"
+    assert lp.clusters([("D BC", 100.0), ("D P", 100.05), ("D TC", 100.1)]) == []          # one reference
+    assert len(lp.clusters([("D BC", 100.0), ("D P", 100.05), ("PDL", 100.1)])) == 1
+
+
+def test_amendment_min_stop_distance():
+    band = dict(lo=100.0, hi=100.5)
+    assert lp.stop_for(band, 100.6, True, 40.0) == pytest.approx(100.6 - 10.0)   # 0.25 ATR wins over 100 - 4
+    assert lp.stop_for(band, 101.0, True, 4.0) == pytest.approx(99.6)            # band edge - 0.1 ATR wins
+    assert lp.stop_for(band, 99.9, False, 40.0) == pytest.approx(109.9)

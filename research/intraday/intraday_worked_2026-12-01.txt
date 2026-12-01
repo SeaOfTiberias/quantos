@@ -1,0 +1,32 @@
+# Intraday level plan: worked days (mechanics, no averages)
+
+## NIFTY 2019-06-12
+trend (D, bars before the day): up; ATR 157.9; opening range 11913.6-11962.5; 09:45 price 11922.5
+levels: M BC 11574.8, M P 11689.6, M TC 11804.5, D S2 11859.8, W BC 11888.0, PDL 11904.3, D S1 11911.3, W P 11912.1, W TC 11936.2, D BC 11952.3, D P 11955.8, D TC 11959.3, PDH 12000.3, D R1 12007.3, D R2 12051.8
+clusters: 11888.0-11912.1 (W BC+PDL+D S1+W P); 11936.2-11959.3 (W TC+D BC+D P+D TC); 12000.3-12007.3 (PDH+D R1)
+result: no trade: no trigger
+
+## NIFTY 2022-06-16
+trend (D, bars before the day): down; ATR 235.0; opening range 15786.2-15863.2; 09:45 price 15793.4
+levels: D S2 15610.4, D S1 15646.6, PDL 15678.9, D BC 15699.0, D P 15715.2, D TC 15731.3, D R1 15751.4, PDH 15783.7, D R2 15820.0, W BC 16258.2, W P 16325.0, W TC 16391.8, M BC 16434.3, M P 16482.3, M TC 16530.2
+clusters: 15678.9-15751.4 (PDL+D BC+D P+D TC+D R1)
+result: no trade: no with-trend cluster
+
+## BANKNIFTY 2023-03-14
+trend (D, bars before the day): down; ATR 625.1; opening range 39321.4-39768.5; 09:45 price 39539.3
+levels: D S2 38688.4, D S1 39157.7, PDL 39454.6, D BC 39775.5, D P 39923.9, D TC 40072.3, D R1 40393.2, M BC 40439.6, M P 40596.3, W BC 40661.4, PDH 40690.1, M TC 40753.1, W P 40833.9, W TC 41006.4, D R2 41159.4
+clusters: 40393.2-40439.6 (D R1+M BC); 40661.4-40690.1 (W BC+PDH)
+result: no trade: no trigger
+
+## NIFTY 2025-04-08
+trend (D, bars before the day): down; ATR 339.1; opening range 22446.8-22577.5; 09:45 price 22479.3
+levels: D S2 21568.2, PDL 21743.7, D S1 21903.1, D BC 21998.8, D P 22078.5, D TC 22158.3, PDH 22254.0, D R1 22413.4, D R2 22588.9, M BC 22917.1, W BC 23011.8, M P 23109.8, W P 23111.6, W TC 23211.3, M TC 23302.5
+clusters: 23109.8-23111.6 (M P+W P)
+result: no trade: no trigger
+
+## BANKNIFTY 2026-11-26
+trend (D, bars before the day): up; ATR 1287.6; opening range 63471.3-63973.0; 09:45 price 63628.7
+levels: M BC 54739.9, M P 54792.9, M TC 54845.8, D S2 62809.1, W BC 62947.0, PDL 63247.9, D S1 63256.2, W P 63509.7, D BC 63690.9, D P 63695.0, D TC 63699.1, W TC 64072.5, PDH 64133.8, D R1 64142.1, D R2 64580.9
+clusters: 54739.9-54845.8 (M BC+M P+M TC); 63247.9-63256.2 (PDL+D S1); 63690.9-63699.1 (D BC+D P+D TC); 64072.5-64142.1 (W TC+PDH+D R1)
+result: no trade: no trigger
+
