@@ -1,0 +1,101 @@
+# E2 worked cases (no averages across cycles)
+
+## 2019-03-28 (E 2019-03-07, X 2019-03-27)
+NIFTY ATM IV 12.8%, realised 11.0%; rho_imp 0.236, rho_real 0.221, P +0.015; avg pairwise realised 0.171; n 20
+| Stock | Weight | ATM IV | Realised vol |
+|---|---|---|---|
+| TCS | 0.132 | 23.3% | 13.9% |
+| RELIANCE | 0.127 | 25.6% | 26.8% |
+| HDFCBANK | 0.096 | 16.9% | 17.0% |
+| HINDUNILVR | 0.064 | 20.7% | 12.5% |
+| ITC | 0.061 | 19.5% | 13.0% |
+| HDFC | 0.056 | 19.4% | 15.4% |
+| INFY | 0.052 | 25.1% | 16.4% |
+| SBIN | 0.044 | 25.9% | 24.3% |
+| MARUTI | 0.043 | 24.4% | 21.0% |
+| KOTAKBANK | 0.041 | 22.3% | 24.5% |
+| ICICIBANK | 0.037 | 24.6% | 21.7% |
+| ONGC | 0.036 | 28.5% | 35.3% |
+| LT | 0.032 | 23.3% | 19.3% |
+| COALINDIA | 0.029 | 25.5% | 28.9% |
+| AXISBANK | 0.027 | 26.9% | 16.1% |
+| BAJFINANCE | 0.025 | 28.5% | 24.1% |
+| IOC | 0.025 | 33.9% | 42.0% |
+| HCLTECH | 0.024 | 25.1% | 23.0% |
+| WIPRO | 0.024 | 27.9% | 24.5% |
+| BHARTIARTL | 0.024 | 35.5% | 44.5% |
+
+## 2020-03-26 (E 2020-03-05, X 2020-03-25)
+NIFTY ATM IV 22.9%, realised 95.0%; rho_imp 0.440, rho_real 0.842, P -0.402; avg pairwise realised 0.739; n 18
+| Stock | Weight | ATM IV | Realised vol |
+|---|---|---|---|
+| RELIANCE | 0.145 | 38.2% | 127.7% |
+| TCS | 0.135 | 29.1% | 78.8% |
+| HDFCBANK | 0.110 | 27.4% | 99.0% |
+| HINDUNILVR | 0.070 | 27.2% | 82.3% |
+| HDFC | 0.063 | 30.7% | 113.5% |
+| INFY | 0.054 | 27.6% | 99.0% |
+| ITC | 0.052 | 33.2% | 100.7% |
+| KOTAKBANK | 0.050 | 27.1% | 106.5% |
+| ICICIBANK | 0.049 | 35.2% | 123.4% |
+| SBIN | 0.046 | 56.4% | 119.3% |
+| MARUTI | 0.034 | 32.9% | 120.3% |
+| LT | 0.033 | 30.3% | 111.8% |
+| BHARTIARTL | 0.033 | 34.5% | 85.4% |
+| ONGC | 0.029 | 46.8% | 141.7% |
+| ASIANPAINT | 0.026 | 27.2% | 90.5% |
+| WIPRO | 0.025 | 26.7% | 78.9% |
+| HCLTECH | 0.025 | 31.8% | 79.0% |
+| IOC | 0.022 | 41.8% | 67.6% |
+Dropped: BAJFINANCE (futures move > 20% in a day), AXISBANK (futures move > 20% in a day)
+
+## 2023-06-28 (E 2023-06-07, X 2023-06-27)
+NIFTY ATM IV 9.7%, realised 6.7%; rho_imp 0.194, rho_real 0.181, P +0.013; avg pairwise realised 0.190; n 20
+| Stock | Weight | ATM IV | Realised vol |
+|---|---|---|---|
+| RELIANCE | 0.165 | 16.4% | 11.5% |
+| TCS | 0.114 | 16.5% | 11.4% |
+| HDFCBANK | 0.080 | 16.4% | 11.4% |
+| INFY | 0.061 | 17.0% | 15.5% |
+| HINDUNILVR | 0.059 | 16.6% | 13.0% |
+| ICICIBANK | 0.059 | 16.7% | 9.8% |
+| SBIN | 0.048 | 18.9% | 14.7% |
+| HDFC | 0.043 | 15.2% | 11.8% |
+| BHARTIARTL | 0.043 | 16.0% | 11.5% |
+| BAJFINANCE | 0.040 | 21.2% | 18.7% |
+| ITC | 0.039 | 17.7% | 12.1% |
+| ADANIENT | 0.037 | 69.1% | 38.4% |
+| KOTAKBANK | 0.036 | 20.1% | 17.3% |
+| ASIANPAINT | 0.030 | 18.9% | 13.6% |
+| LT | 0.026 | 17.3% | 11.1% |
+| HCLTECH | 0.026 | 19.3% | 15.9% |
+| MARUTI | 0.026 | 18.3% | 9.4% |
+| BAJAJFINSV | 0.024 | 22.3% | 16.5% |
+| AXISBANK | 0.024 | 17.5% | 11.8% |
+| SUNPHARMA | 0.022 | 15.2% | 12.7% |
+
+## 2026-10-27 (E 2026-10-06, X 2026-10-26)
+NIFTY ATM IV 12.5%, realised 16.4%; rho_imp 0.239, rho_real 0.445, P -0.205; avg pairwise realised 0.522; n 20
+| Stock | Weight | ATM IV | Realised vol |
+|---|---|---|---|
+| RELIANCE | 0.140 | 22.6% | 18.8% |
+| HDFCBANK | 0.096 | 22.7% | 22.2% |
+| BHARTIARTL | 0.083 | 15.0% | 23.1% |
+| SBIN | 0.073 | 20.6% | 17.3% |
+| ICICIBANK | 0.071 | 20.5% | 18.9% |
+| TCS | 0.070 | 33.1% | 41.4% |
+| BAJFINANCE | 0.043 | 30.3% | 28.8% |
+| LT | 0.041 | 19.4% | 20.7% |
+| INFY | 0.040 | 37.5% | 39.4% |
+| HINDUNILVR | 0.039 | 21.0% | 21.8% |
+| LICI | 0.039 | 21.5% | 21.1% |
+| MARUTI | 0.033 | 22.1% | 19.8% |
+| SUNPHARMA | 0.031 | 17.2% | 13.5% |
+| M&M | 0.030 | 23.7% | 22.0% |
+| AXISBANK | 0.030 | 24.1% | 21.9% |
+| KOTAKBANK | 0.029 | 22.2% | 18.5% |
+| ITC | 0.029 | 18.6% | 30.7% |
+| TITAN | 0.028 | 25.6% | 22.4% |
+| HCLTECH | 0.028 | 36.0% | 39.8% |
+| NTPC | 0.027 | 18.1% | 19.3% |
+
