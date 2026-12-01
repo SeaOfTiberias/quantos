@@ -1,0 +1,23 @@
+# Darvas intraday exits: data check (counts only, no P&L)
+
+Stocks scanned: 848; with any FRESH BREAKOUT in the universe 707
+Breakouts 2018-02 .. 2026-10, all widths: 7434; Bucket B: 919
+Bucket B status: ok 843, no intraday data 47, integrity drop 29
+All widths status: ok 6232, no intraday data 1014, integrity drop 186, opened at or below the stop 2
+Bucket B tradable by entry year: 2018 27, 2019 65, 2020 134, 2021 159, 2022 94, 2023 107, 2024 108, 2025 71, 2026 78
+Stocks without 5-minute data that had Bucket B breakouts: ['CAPLIPOINT', 'EQUITAS', 'GSKCONS', 'GSPL', 'HEXAWARE', 'HFCL', 'HINDPETRO', 'IDFC', 'ISEC', 'JBCHEPHARM', 'JSLHISAR', 'JUBLFOOD', 'MANYAVAR', 'METROPOLIS', 'MINDTREE', 'NCC', 'PEL', 'PGHL', 'RAJESHEXPO', 'SHRIRAMCIT', 'SPICEJET', 'STLTECH', 'SYNDIBANK', 'TATASTLBSL', 'TCNSBRANDS', 'TV18BRDCST', 'UJJIVAN', 'UNIONBANK']
+
+Arm A (Bucket B, no P&L):
+- exits: lock 425, initial stop 337, box trail 73, data end 8
+- lock armed on 478 of 843
+- held sessions: median 14, max 633
+- daily-bar fallback sessions: 111 of 28876
+
+Arm B (Bucket B, no P&L):
+- exits: lock 425, initial stop 337, box trail 73, data end 8
+- lock armed on 478 of 843
+- held sessions: median 14, max 633
+- daily-bar fallback sessions: 111 of 28876
+- adds taken 57, skipped by the 1R check 44; trades with 1 add 31, 2 adds 13
+
+Placebo draws: 168600 (0 with no usable session in the month)

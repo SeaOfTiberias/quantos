@@ -1,0 +1,32 @@
+# Darvas intraday exits: worked trades (mechanics, no averages)
+
+## initial stop with a gap: DMART breakout 2018-12-28, box width 44.2%
+entry 1660.00 on 2018-12-31 (first 15-min open); initial stop 1521.19 (8.4% below); 1R = 138.81; lock arms at a close >= 1792.80, stop then >= 1743.00
+- arm A: units 1 @ 1660.00 on 2018-12-31; lock armed never; exit 1440.00 on 2019-01-14 (initial stop); 11 sessions; gross -1.58R, costs 0.03R, net -1.62R (-13.5% of the starting position); adds skipped 0
+- arm B: units 1 @ 1660.00 on 2018-12-31; lock armed never; exit 1440.00 on 2019-01-14 (initial stop); 11 sessions; gross -1.58R, costs 0.03R, net -1.62R (-13.5% of the starting position); adds skipped 0
+- reference (old daily ATR trail, gap fills): exit 1440.00 (stop), net -13.5%
+
+## lock exit: IDBI breakout 2018-02-22, box width 42.0%
+entry 73.10 on 2018-02-23 (first 15-min open); initial stop 64.98 (11.1% below); 1R = 8.12; lock arms at a close >= 78.95, stop then >= 76.75
+- arm A: units 1 @ 73.10 on 2018-02-23; lock armed 2018-02-26; exit 76.75 on 2018-02-27 (lock); 3 sessions; gross +0.45R, costs 0.03R, net +0.42R (+4.7% of the starting position); adds skipped 0
+- arm B: units 1 @ 73.10 on 2018-02-23; lock armed 2018-02-26; exit 76.75 on 2018-02-27 (lock); 3 sessions; gross +0.45R, costs 0.03R, net +0.42R (+4.7% of the starting position); adds skipped 0
+- reference (old daily ATR trail, gap fills): exit 64.98 (stop), net -11.4%
+
+## box trail exit: DBL breakout 2018-08-02, box width 39.1%
+entry 860.00 on 2018-08-03 (first 15-min open); initial stop 741.40 (13.8% below); 1R = 118.60; lock arms at a close >= 928.80, stop then >= 903.00
+- arm A: units 1 @ 860.00 on 2018-08-03; lock armed never; exit 750.00 on 2018-09-12 (box trail); 27 sessions; gross -0.93R, costs 0.02R, net -0.95R (-13.1% of the starting position); adds skipped 0
+- arm B: units 1 @ 860.00 on 2018-08-03; lock armed never; exit 750.00 on 2018-09-12 (box trail); 27 sessions; gross -0.93R, costs 0.02R, net -0.95R (-13.1% of the starting position); adds skipped 0
+- reference (old daily ATR trail, gap fills): exit 815.00 (stop), net -5.5%
+
+## two adds (arm B): AFFLE breakout 2020-08-10, box width 35.1%
+entry 435.00 on 2020-08-11 (first 15-min open); initial stop 357.46 (17.8% below); 1R = 77.54; lock arms at a close >= 469.80, stop then >= 456.75
+- arm A: units 1 @ 435.00 on 2020-08-11; lock armed 2020-08-24; exit 1030.60 on 2022-05-11 (box trail); 435 sessions; gross +7.68R, costs 0.03R, net +7.65R (+136.4% of the starting position); adds skipped 0
+- arm B: units 1 @ 435.00 on 2020-08-11; 0.5 @ 628.99 on 2020-11-20; 0.5 @ 1277.40 on 2022-01-04; lock armed 2020-08-24; exit 1030.60 on 2022-05-11 (box trail); 435 sessions; gross +8.68R, costs 0.07R, net +8.61R (+153.5% of the starting position); adds skipped 1
+- reference (old daily ATR trail, gap fills): exit 490.11 (target), net +12.3%
+
+## add skipped by the 1R check: CIPLA breakout 2020-04-07, box width 37.2%
+entry 496.95 on 2020-04-08 (first 15-min open); initial stop 429.50 (13.6% below); 1R = 67.45; lock arms at a close >= 536.71, stop then >= 521.80
+- arm A: units 1 @ 496.95 on 2020-04-08; lock armed 2020-04-09; exit 746.15 on 2021-03-19 (box trail); 239 sessions; gross +3.69R, costs 0.03R, net +3.67R (+49.8% of the starting position); adds skipped 0
+- arm B: units 1 @ 496.95 on 2020-04-08; 0.5 @ 833.05 on 2020-12-24; lock armed 2020-04-09; exit 746.15 on 2021-03-19 (box trail); 239 sessions; gross +3.05R, costs 0.05R, net +3.01R (+40.8% of the starting position); adds skipped 1
+- reference (old daily ATR trail, gap fills): exit 619.60 (target), net +24.3%
+
