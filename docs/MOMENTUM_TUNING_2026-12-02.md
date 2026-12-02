@@ -154,3 +154,29 @@ Full output: `research/momentum/round2_results_2026-12-02.md`.
 - Timer: `quantos-paper-momentum-trend.timer`, 20:35 IST weekdays.
 - Signal at the first fill: NIFTY closed November 2026 at 26,151 against a 10-month average of 23,921, so December is fully invested and identical to v1.
 - Comparison: v1 against trend half on return, Sharpe and worst fall, read at the same time as v1's review. No P&L verdict before 12 months, since the overlay only matters in a downtrend.
+
+## Round 3 grid: better ranking signals (committed before code, 2026-12-02)
+
+Goal: a v2 ranking that keeps v1's return with smaller crashes, starting from the two best-documented improvements on plain 12-1 momentum.
+
+**Fixed (as v1 with round-2 realism):** top 500 by liquidity, 30 names, equal weight, monthly, next-session open fill, upper-circuit skip, 0.225% a side. Same in-sample window 2011-02..2018-12.
+
+**Signals (5):**
+1. `v1`: 12-1 return / 252-day vol (baseline).
+2. `residual`: residual momentum. Regress each stock's monthly returns on NIFTY's over the 36 months to the end of month m-1 (at least 24). Score = sum of the residuals for months m-12..m-2, divided by their standard deviation.
+3. `52w high`: month-end close / highest daily close of the last 252 sessions (adjusted, same segment).
+4. `v1 + 52w`: mean of the cross-sectional z-scores of 1 and 3 within the month's universe.
+5. `residual + 52w`: mean of the z-scores of 2 and 3.
+
+**Overlay (2):** none, trend half (50% cash when NIFTY < its 10-month SMA at the signal month-end).
+
+**Trials:** 10 configurations, cumulative DSR N = 152 + 10 = 162.
+
+**Pick:** highest in-sample Sharpe. It becomes a third paper book (momentum_v2 candidate) only if all three hold:
+- (a) its in-sample Sharpe beats v1 with the same overlay by at least 0.05;
+- (b) its in-sample worst fall is no deeper than that v1's;
+- (c) on 2019-26 its Sharpe is no more than 0.10 below that v1's.
+
+**Why (c) is a veto only:** 2019-26 has already been read in rounds 1 and 2, so it can stop a pick but not choose one. The real test is forward paper. Results are labelled "tuned".
+
+If nothing passes, v1 and trend half stay as they are, and round 3 is reported as failed.
