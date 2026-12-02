@@ -1,0 +1,69 @@
+# Darvas intraday exits: full run
+
+Bucket B trades: 843
+
+## Arm A (exits only)
+
+mean net R +0.216 (t 0.96 on 80 months); halves +0.335 / +0.115; at 2x costs +0.186
+placebo (random entry, same exits, 200 seeds): median +0.736, 95th pct +0.912
+deflated Sharpe 0.053 (monthly SR 0.108, SR0 0.248, T 80)
+
+- 1 mean net R > 0, t >= 2.5 (monthly): FAILS
+- 2 both halves > 0: holds
+- 3 > 0 at 2x costs: holds
+- 4 above the random-entry placebo's 95th percentile: FAILS
+- 5 deflated Sharpe > 0.95 (N = 43): FAILS
+
+**Arm A: FAIL**
+
+Reported: mean net % per trade +1.96% (after 20% STCG on yearly gains +1.36%); win rate 57%; mean win +1.16R, mean loss -1.02R; median sessions held 14
+Exits: lock 425, initial stop 337, box trail 73, data end 8
+
+| Entry year | Trades | Net R | Net % | Win rate |
+|---|---|---|---|---|
+| 2018 | 27 | -0.428 | -4.97% | 41% |
+| 2019 | 65 | -0.356 | -4.30% | 45% |
+| 2020 | 134 | +0.923 | +9.59% | 61% |
+| 2021 | 159 | +0.252 | +2.81% | 67% |
+| 2022 | 94 | -0.097 | -1.91% | 43% |
+| 2023 | 107 | +0.681 | +6.59% | 56% |
+| 2024 | 108 | -0.068 | -1.06% | 59% |
+| 2025 | 71 | -0.004 | -0.65% | 58% |
+| 2026 | 78 | -0.041 | -0.35% | 56% |
+
+## Arm B (exits + pyramiding)
+
+mean net R +0.267 (t 1.06 on 80 months); halves +0.413 / +0.145; at 2x costs +0.236
+placebo (random entry, same exits, 200 seeds): median +0.840, 95th pct +1.104
+deflated Sharpe 0.058 (monthly SR 0.119, SR0 0.248, T 80)
+
+- 1 mean net R > 0, t >= 2.5 (monthly): FAILS
+- 2 both halves > 0: holds
+- 3 > 0 at 2x costs: holds
+- 4 above the random-entry placebo's 95th percentile: FAILS
+- 5 deflated Sharpe > 0.95 (N = 43): FAILS
+
+**Arm B: FAIL**
+
+Reported: mean net % per trade +2.47% (after 20% STCG on yearly gains +1.75%); win rate 55%; mean win +1.30R, mean loss -1.00R; median sessions held 14
+Exits: lock 425, initial stop 337, box trail 73, data end 8
+
+| Entry year | Trades | Net R | Net % | Win rate |
+|---|---|---|---|---|
+| 2018 | 27 | -0.428 | -4.97% | 41% |
+| 2019 | 65 | -0.369 | -4.41% | 43% |
+| 2020 | 134 | +1.152 | +11.74% | 60% |
+| 2021 | 159 | +0.251 | +2.86% | 66% |
+| 2022 | 94 | -0.043 | -1.79% | 40% |
+| 2023 | 107 | +0.790 | +8.18% | 53% |
+| 2024 | 108 | -0.130 | -1.65% | 56% |
+| 2025 | 71 | +0.041 | -0.44% | 56% |
+| 2026 | 78 | -0.035 | -0.28% | 56% |
+
+## Reported, not scored
+
+- Arm B minus arm A, same trades: +0.052 R per trade, +0.51% per trade
+- Old daily ATR trail on the same trades (gap fills, 0.15% a side): mean net -0.01% per trade
+- All box widths (6232 trades): arm A +0.354 R, arm B +0.441 R
+
+**VERDICT: arm A FAIL, arm B FAIL**
