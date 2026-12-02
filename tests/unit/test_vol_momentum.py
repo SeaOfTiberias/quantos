@@ -128,3 +128,56 @@ def test_universe_ignores_bars_after_the_signal_date(tmp_path):
     late = DATES[DATES >= pd.Timestamp("2026-03-02")]
     _fill(s, "LATE", np.full(len(late), 50.0), late)            # lists after the signal date
     assert [u["sym"] for u in vm.universe_asof(s, date(2026, 2, 27))] == ["A"]
+
+
+# ------------------------------------------------------------------ trend_half variant
+def _index(closes_by_month):
+    """Synthetic index bars: one bar on the last business day of each month."""
+    rows = [(pd.Period(m, "M").to_timestamp() + pd.offsets.BMonthEnd(0), c) for m, c in closes_by_month]
+    return pd.DataFrame({"date": [pd.Timestamp(d) for d, _ in rows], "c": [c for _, c in rows]})
+
+
+def test_trend_exposure_halves_below_the_ten_month_average():
+    months = [str(p) for p in pd.period_range("2025-04", "2026-02", freq="M")]
+    up = _index(list(zip(months, np.linspace(100, 120, len(months)))))
+    down = _index(list(zip(months, list(np.linspace(100, 120, len(months) - 1)) + [105.0])))
+    asof = date(2026, 2, 27)
+    assert vm.trend_exposure(up, asof) == 1.0
+    assert vm.trend_exposure(down, asof) == 0.5            # 105 < mean of last 10 month-ends (~112)
+    assert vm.trend_exposure(up.iloc[:-1], asof) is None   # no bar in the signal month
+    assert vm.trend_exposure(up.iloc[-9:], asof) is None   # fewer than 10 month-ends
+
+
+def test_half_exposure_keeps_half_in_cash_and_charges_the_move(tmp_path):
+    s = Store(tmp_path)
+    for k, sym in enumerate(["A", "B"]):
+        _fill(s, sym, _path(0.001, 0.01, 60 + k), DATES)
+    book = vm.Book()
+    ranked = [{"sym": "A", "score": 2.0}, {"sym": "B", "score": 1.0}]
+    rec = vm.rebalance(s, book, date(2026, 3, 2), date(2026, 2, 27), ranked, n_hold=2, exposure=0.5)
+    eq = 1_000_000
+    cost = vm.SIDE_COST * (2 * 0.5 * eq / 2) + vm.SIDE_COST * 0.5 * eq
+    assert rec["cost"] == pytest.approx(round(cost, 2)) and rec["exposure"] == 0.5
+    invested = sum(p["alloc"] for p in book.positions.values())
+    assert invested == pytest.approx(0.5 * (eq - cost))
+    assert book.cash + invested == pytest.approx(eq - cost) and book.exposure == 0.5
+
+
+def test_full_exposure_matches_momentum_v1(tmp_path):
+    s = Store(tmp_path)
+    for k, sym in enumerate(["A", "B", "C", "RELIANCE"]):
+        _fill(s, sym, _path(0.001, 0.01, 70 + k), DATES)
+    r1 = vm.rebalance(s, vm.Book(), date(2026, 3, 2), date(2026, 2, 27), vm.rank(s, date(2026, 2, 27)))
+    r2 = vm.rebalance(s, vm.Book(), date(2026, 3, 2), date(2026, 2, 27), vm.rank(s, date(2026, 2, 27)), exposure=1.0)
+    assert r1 == r2
+
+
+def test_missing_index_month_end_defers_the_rebalance(tmp_path, monkeypatch):
+    s = Store(tmp_path)
+    for k, sym in enumerate(["A", "RELIANCE"]):
+        _fill(s, sym, _path(0.001, 0.01, 80 + k), DATES)
+    book = vm.Book()
+    monkeypatch.setattr(vm, "START", date(2026, 3, 1))
+    out = vm.run_day(s, book, date(2026, 3, 2), date(2026, 2, 27), exposure_fn=lambda asof: None)
+    assert out.get("error") and not out["rebalanced"]
+    assert book.positions == {} and book.last_rebalance is None and book.history == []

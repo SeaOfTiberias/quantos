@@ -144,3 +144,13 @@ Full output: `research/momentum/round2_results_2026-12-02.md`.
 - momentum_v1 keeps its paper book unchanged.
 - The trend-half overlay is proposed as a second paper book (momentum_v1 + trend half), labelled "picked after the check". Its first fill would be the next first-session-of-month after it is deployed.
 - Deploy outside market hours, on the user's OK.
+
+## Second paper book: momentum_v1 + trend half (user OK 2026-12-02)
+
+- Rule: momentum_v1 unchanged, but for the month hold 50% cash when NIFTY's close at the signal month-end is below the mean of its last 10 month-end closes. Exposure is set at each monthly rebalance. Moving exposure costs 0.225% on the equity moved. Cash earns nothing in the paper book, which is harsher than the backtest (that credited the 10-year yield).
+- Label: **picked after the check.** It ranked 2nd in-sample, so its 2019-26 numbers are not a test. Forward paper from 2026-12-03 is its only test.
+- Code: `vol_momentum.trend_exposure` plus an `exposure_fn` hook in `run_day`. With exposure 1.0 every step is identical to v1 (unit test).
+- Runner: `scripts/run_paper_momentum_v1.py --variant trend_half`, state `~/.quantos/paper_momentum_trend_half/state.json`.
+- Timer: `quantos-paper-momentum-trend.timer`, 20:35 IST weekdays.
+- Signal at the first fill: NIFTY closed November 2026 at 26,151 against a 10-month average of 23,921, so December is fully invested and identical to v1.
+- Comparison: v1 against trend half on return, Sharpe and worst fall, read at the same time as v1's review. No P&L verdict before 12 months, since the overlay only matters in a downtrend.

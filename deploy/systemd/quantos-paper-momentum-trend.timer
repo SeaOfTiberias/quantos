@@ -1,0 +1,10 @@
+[Unit]
+Description=momentum_v1 + trend-half paper book every weekday at 20:35 IST, after the L1 refresh
+
+[Timer]
+# The VM runs in Etc/UTC. 15:05 UTC = 20:35 IST: after the L1 refresh (19:30 IST, done ~19:42).
+OnCalendar=Mon..Fri *-*-* 15:05:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

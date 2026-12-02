@@ -8,6 +8,12 @@ Rule (docs/MOMENTUM_TUNING_2026-12-02.md, tuning round 1 pick, 1921bda; FROZEN 2
 - Hold the top 30, equal weight. Rebalance on the first session of each month at that session's open.
 - Costs: 0.225% on each name entering and each name leaving.
 
+Variant momentum_v1_trend_half (2026-12-02, round 2, PICKED AFTER THE CHECK - forward paper is its only test):
+the same rule, but hold 50% in cash for the month when NIFTY's close at the signal month-end is below the
+mean of its last 10 month-end closes. Cash earns nothing in the paper book (the backtest credited the 10-year
+yield, so the paper book is slightly harsher on this variant). Exposure changes cost SIDE_COST on the
+equity moved. With exposure 1.0 every step is identical to momentum_v1.
+
 Paper only: nothing here talks to a broker. Position values use split/bonus-adjusted prices, recomputed
 from the store every run, so a corporate action between runs cannot distort a position's value.
 """
@@ -25,6 +31,7 @@ import pandas as pd
 
 TOP_N, N_HOLD, SIDE_COST, VOL_N, VOL_MIN = 500, 30, 0.00225, 252, 200
 RULE_ID = "momentum_v1"
+VARIANTS = ("v1", "trend_half")
 START = date(2026, 12, 3)        # rule frozen the evening of 2026-12-02: first fill is the next open
 
 
@@ -95,6 +102,7 @@ class Book:
     last_rebalance: Optional[str] = None                 # "YYYY-MM"
     history: list = field(default_factory=list)          # [{"date", "equity"}]
     trades: list = field(default_factory=list)
+    exposure: float = 1.0                                # share of equity in stocks (trend_half variant)
 
     @classmethod
     def load(cls, path: Path) -> "Book":
@@ -130,30 +138,48 @@ def equity(store, book: Book, d: date, col: str = "c") -> float:
     return book.cash + sum(position_value(store, s, p, d, col) for s, p in book.positions.items())
 
 
-def rebalance(store, book: Book, d: date, asof: date, ranked: list[dict], n_hold: int = N_HOLD) -> dict:
+def trend_exposure(index_bars: pd.DataFrame, asof: date) -> Optional[float]:
+    """trend_half: 0.5 if NIFTY's month-end close at asof's month is below the mean of the last 10
+    month-end closes (that month included), else 1.0. None if fewer than 10 month-ends are known
+    or asof's month has no bar."""
+    d = index_bars[index_bars["date"] <= pd.Timestamp(asof)]
+    me = d.groupby(d["date"].dt.to_period("M"))["c"].last()
+    if len(me) < 10 or me.index[-1] != pd.Period(asof, "M"):
+        return None
+    return 0.5 if float(me.iloc[-1]) < float(me.iloc[-10:].mean()) else 1.0
+
+
+def rebalance(store, book: Book, d: date, asof: date, ranked: list[dict], n_hold: int = N_HOLD,
+              exposure: float = 1.0) -> dict:
     """At session d's open: sell names leaving, reset every holding to equal weight, buy names entering.
-    Cost SIDE_COST on each name entering and leaving (the backtest's convention)."""
+    Cost SIDE_COST on each name entering and leaving (the backtest's convention), plus SIDE_COST on the
+    equity moved when the stock exposure changes (trend_half). Exposure 1.0 = momentum_v1."""
     target = [r["sym"] for r in ranked[:n_hold]]
     vals = {s: position_value(store, s, p, d, "o") for s, p in book.positions.items()}
     eq = book.cash + sum(vals.values())
     leaving = [s for s in book.positions if s not in target]
     entering = [s for s in target if s not in book.positions]
-    cost = SIDE_COST * (sum(vals[s] for s in leaving) + len(entering) * (eq / max(len(target), 1)))
+    cost = SIDE_COST * (sum(vals[s] for s in leaving) + len(entering) * (exposure * eq / max(len(target), 1)))
+    cost += SIDE_COST * abs(exposure - book.exposure) * eq
     eq_after = eq - cost
-    alloc = eq_after / len(target) if target else 0.0
+    alloc = exposure * eq_after / len(target) if target else 0.0
     book.positions = {s: {"entry": d.isoformat(), "alloc": alloc} for s in target}
     book.cash = eq_after - alloc * len(target)
     book.last_rebalance = d.strftime("%Y-%m")
+    book.exposure = exposure
     rec = {"date": d.isoformat(), "signal_asof": asof.isoformat(), "equity_open": round(eq, 2), "cost": round(cost, 2),
+           "exposure": exposure,
            "entering": entering, "leaving": leaving, "holdings": target,
            "scores": {r["sym"]: round(r["score"], 4) for r in ranked[:n_hold]}}
     book.trades.append(rec)
     return rec
 
 
-def run_day(store, book: Book, d: date, prev_session: date) -> dict:
+def run_day(store, book: Book, d: date, prev_session: date, exposure_fn=None) -> dict:
     """Daily step after the close of session d. Rebalances when d is the first session of a month not yet
-    rebalanced (signal from prev_session, the previous month's last session), then marks to the close."""
+    rebalanced (signal from prev_session, the previous month's last session), then marks to the close.
+    exposure_fn(asof) -> share in stocks (trend_half); None = momentum_v1 (always 1.0). If it returns None
+    (index data missing) the rebalance waits for the next run rather than guess."""
     out = {"date": d.isoformat(), "rebalanced": False}
     if d < START:
         out["skipped"] = f"before the book's start {START}"
@@ -164,7 +190,13 @@ def run_day(store, book: Book, d: date, prev_session: date) -> dict:
             # catching up after a missed first session: signal still from last month's final session
             out["late"] = True
             asof = _last_session_of_prev_month(store, d) or prev_session
-        out["rebalance"] = rebalance(store, book, d, asof, rank(store, asof))
+        e = 1.0
+        if exposure_fn is not None:
+            e = exposure_fn(asof)
+            if e is None:
+                out["error"] = f"no index month-end for {asof}: rebalance deferred"
+                return out
+        out["rebalance"] = rebalance(store, book, d, asof, rank(store, asof), exposure=e)
         out["rebalanced"] = True
     eq = equity(store, book, d, "c")
     book.history = [h for h in book.history if h["date"] != d.isoformat()] + [{"date": d.isoformat(), "equity": round(eq, 2)}]

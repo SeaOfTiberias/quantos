@@ -1,0 +1,19 @@
+# Paper book for momentum_v1 + trend half (docs/MOMENTUM_TUNING_2026-12-02.md, round 2; picked AFTER the
+# check, so forward paper is its only test): momentum_v1, but 50% cash for the month when NIFTY's
+# month-end close is below its 10-month average. Reads the L1 store and ~/.quantos/index_bars.
+# Paper: no broker, no orders. State ~/.quantos/paper_momentum_trend_half/state.json.
+# Enable once:
+#   sudo systemctl enable --now quantos-paper-momentum-trend.timer
+
+[Unit]
+Description=QuantOS momentum_v1 + trend-half paper book (paper only)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/run_paper_momentum_v1.py --variant trend_half
+Environment=HOME=/home/ubuntu
+TimeoutStartSec=30min
+Nice=10
