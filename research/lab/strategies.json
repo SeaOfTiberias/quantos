@@ -2,6 +2,33 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "id": "momentum_tuning_r3",
+   "name": "Momentum round 3: residual momentum and 52-week-high signals",
+   "family": "Cross-sectional momentum",
+   "tested": "2026-12-02",
+   "status": "FAIL",
+   "rationale": "Find a ranking that keeps v1's return with smaller crashes.",
+   "test": "Grid 9c2e5e7: {v1, residual vs NIFTY, 52w-high proximity, v1+52w, residual+52w} x {none, trend half}; next-open + circuit skip; pick on 2011-2018 Sharpe; promote only if it beats v1 by 0.05 Sharpe in-sample with no deeper fall (2019-26 veto only).",
+   "result": "v1 itself ranks best (trend half IS Sharpe 1.38); every alternative is worse in both periods. v1 + trend-half paper books unchanged.",
+   "why": "Residual momentum (IS Sharpe 0.64, 2019-26 1.16) and 52w-high (0.92 / 0.83) lose to vol-adjusted 12-1; blends dilute it. Residual is thin before 2013 (needs 24-36 months of history) but also trails on 2019-26.",
+   "metrics": {
+    "v1 IS Sharpe": "1.32",
+    "Residual IS Sharpe": "0.64",
+    "52w high IS Sharpe": "0.92",
+    "v1+52w IS Sharpe": "1.24"
+   },
+   "docs": [
+    "docs/MOMENTUM_TUNING_2026-12-02.md"
+   ],
+   "trades": null,
+   "pnl_unit": "% per month",
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-02",
+    "detail": "research/momentum/round3_results_2026-12-02.md"
+   }
+  },
+  {
    "id": "momentum_tuning_r2",
    "name": "Momentum round 2: next-day fills, circuit skip, crash overlays, rank buffer",
    "family": "Cross-sectional momentum",

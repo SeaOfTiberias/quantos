@@ -180,3 +180,20 @@ Goal: a v2 ranking that keeps v1's return with smaller crashes, starting from th
 **Why (c) is a veto only:** 2019-26 has already been read in rounds 1 and 2, so it can stop a pick but not choose one. The real test is forward paper. Results are labelled "tuned".
 
 If nothing passes, v1 and trend half stay as they are, and round 3 is reported as failed.
+
+## Round 3 result (2026-12-02): FAIL, v1 stays
+
+Full table: `research/momentum/round3_results_2026-12-02.md` (`scripts/momentum_round3.py`).
+
+| Signal (no overlay) | In-sample Sharpe / worst fall | 2019-26 Sharpe / worst fall |
+|---|---|---|
+| v1 (12-1 / vol) | 1.32 / -25.9% | 1.33 / -29.9% |
+| residual | 0.64 / -33.6% | 1.16 / -28.6% |
+| 52w high | 0.92 / -17.7% | 0.83 / -27.4% |
+| v1 + 52w | 1.24 / -26.2% | 1.21 / -30.6% |
+| residual + 52w | 0.88 / -25.8% | 1.16 / -29.6% |
+
+- The best in-sample configuration is v1 / trend half (Sharpe 1.38). That is the existing second paper book, so criterion (a) fails by construction and no third book is made.
+- With trend half, every signal's 2019-26 worst fall is about -17% to -18%. The overlay, not the ranking, is what cuts crashes.
+- Caveat: residual momentum needs 24-36 months of history and the stock data starts in 2010, so it held fewer than 30 names in 23 early months. On 2019-26, with full history, it still trails v1 (+26.7% vs +33.1% a year). Per the round rules, no re-tune.
+- DSR N is now 162.
