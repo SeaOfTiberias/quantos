@@ -178,3 +178,53 @@ Full output: `research/conditions/model_results_2026-12-02.md`. Walk-forward 200
 - The market itself changed. Drops of 8% or more within 3 months happened in 40% of months in 1999-2007 and 17% in 2017-26.
 - Two design mistakes, owned: **level features that drift** (yield level, Brent level), and **too many features (33) for about 100-220 training months**. An AUC well below 0.5 is the signature of that: the models were confidently wrong, not just noisy.
 - Not re-tuned in this round. Any next round is committed first.
+
+## Round 2 rules (committed 2026-12-02, before any round-2 code or result)
+
+**Kind of round: tuning.** Round 2 changes a failed model after its result was seen, and 2008-2026 have been read. So round-2 numbers are labelled **"tuned"**. The only real holdout is forward paper: the weekly recorded reading from the day the rules are frozen (step 4). Trials so far: round 1 = 2 feature sets x 3 targets = 6; round 2 = 1 feature set x 3 targets = 3; total 9.
+
+### 2a. Small model (one fixed configuration, no grid)
+
+Seven inputs, each a change, a ratio or a score against its own history, so none can drift the way the yield level did:
+
+| Input | Why |
+|---|---|
+| `fii3`: 3-month FII equity flow / its trailing 36-month std | foreign money arriving or leaving |
+| `in10y_chg3`: 3-month change in the India 10Y yield | rates rising or falling |
+| `brent_r12`: 12-month log change in Brent | oil shock (India imports ~85% of its crude) |
+| `nifty_vs_sma10`: NIFTY / its 10-month average - 1 | trend |
+| `nifty_r12`: 12-month NIFTY log return | momentum, and the user's "after strong runs" idea |
+| `rv3_z`: 63-day realised vol, z-score vs its trailing 60 months | calm or stressed, relative to recent normal |
+| `gpr_ind_chg3`: 3-month log change in the India geopolitical risk index (lagged 1 month) | geopolitics rising or easing |
+
+- **Model:** logistic regression only (C = 0.1, median impute + missing flags, standardised on the training set). No trees: 7 inputs on 100-220 months is a job for a linear model.
+- **Targets, walk-forward, baseline, bootstrap, crisis leave-outs, skill bar and the dd8 switch test:** exactly as in the step 2 rules above.
+- Also reported: the 7 coefficients (sign and size), and whether each sign matches the "why" column. A model with skill but backwards signs is reported as suspect.
+
+### 2b. Strategy x conditions grid (no forecast needed)
+
+Labels known at the month-end before each trade's entry month, from the monthly table:
+
+| Label | "On" when |
+|---|---|
+| trend | `nifty_vs_sma10` > 0 |
+| high vol | `rv3_z` > 0 |
+| FII buying | `fii3` > 0 |
+| rates rising | `in10y_chg3` > 0 |
+| geopolitics rising | `gpr_ind_chg3` > 0 |
+
+5 labels x on/off = **10 cells per strategy**.
+
+**Strategies:** every Lab strategy with a saved trade file (`research/lab/trades/`): e3_overnight, orb_18, breakout_1010, darvas_box_width, darvas_trailing, s7_3_darvas, ml_factor. A file with fewer than 24 trade months is reported but not judged.
+
+**Method:**
+- Each trade's net result is scaled to its strategy: % of notional where price x qty is known; bps for e3; the file's own % for s7_3.
+- Trades are averaged per calendar month (trades in one month are not independent).
+- For each cell, compare the cell's months with the other months: difference in mean, Welch t on months.
+
+**A cell is a "condition edge" only if all of these hold:**
+1. The cell's mean monthly net is > 0.
+2. Cell minus the rest has Welch t >= 2.0.
+3. Splitting the strategy's months at its median date, the cell's mean is > 0 in both halves.
+
+**Multiple testing:** with K judged strategies there are 10K cells. The report states how many cells would pass condition 2 by chance (about 2.5% of them) next to the number that passed. Any edge found is "tuned". It goes to the strategy book only as forward paper, never to capital without the user's go-ahead.
