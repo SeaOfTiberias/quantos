@@ -109,6 +109,88 @@
    "why": "Signs of FII and rate inputs come out backwards; 3-month index direction from macro is not forecastable here. Trade histories are 3-7 years, too short for condition cells."
   },
   {
+   "id": "darvas_intraday_exits",
+   "name": "Darvas Bucket B entries, 15-min exits (lock +8%->+5%, box trail), +/- pyramiding",
+   "family": "Darvas family",
+   "tested": "2026-12-02",
+   "status": "FAIL",
+   "rationale": "User: keep the daily Darvas entry, manage on 15-minute bars the Darvas way (cut losers, protect 4-6%, trail box floors) and add to winners.",
+   "test": "843 Bucket B trades 2018-02..2026-10, Fyers 15-min bars, 0.15% a side; t >= 2.5 monthly, halves, 2x costs, 200-seed random-entry placebo p95, DSR > 0.95 at N=43.",
+   "result": "Arm A +0.216R (t 0.96), arm B +0.267R (t 1.06); placebo median +0.74/+0.84R beats both; DSR 0.05. +1.96%/+2.47% per trade before tax.",
+   "why": "Exits beat the old daily trail but the mean is noise and comes from 2020-21 and 2023; random entries with the same exits do better, so the breakout day carries nothing.",
+   "metrics": {
+    "Trades": "843",
+    "Net R (A/B)": "+0.216 / +0.267",
+    "t (A/B)": "0.96 / 1.06",
+    "Placebo median (A/B)": "+0.736 / +0.840",
+    "DSR": "0.053 / 0.058"
+   },
+   "docs": [
+    "docs/DARVAS_INTRADAY_EXITS_PREREG_2026-12-01.md",
+    "docs/DARVAS_INTRADAY_EXITS_RESULTS_2026-12-02.md"
+   ],
+   "trades": null,
+   "pnl_unit": "R",
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-02",
+    "detail": "Single pre-registered run; output research/darvas_intraday/results_2026-12-02.txt."
+   }
+  },
+  {
+   "id": "tune_r1_darvas_trigger",
+   "name": "Darvas 15-min exits + market trigger (tuning round 1)",
+   "family": "Darvas family",
+   "tested": "2026-12-02",
+   "status": "FAIL",
+   "rationale": "User: Darvas worked after resets (2020, 2023) and failed after strong runs; find a rule that says when to deploy it.",
+   "test": "34 configs (breadth, NIFTY trend/stretch, recent hit rate x arms A/B), pick on <2024 t; t>=2.5, 2x costs, placebo p95, DSR N=77, halves, 2024+ > 0.",
+   "result": "Best: arm A, breadth >= 70%: 273 trades +0.733R, t 1.81, DSR 0.13, below placebo p95; 2024+ -0.052R.",
+   "why": "Breadth lifts in-sample results but 2024-26 stays negative even in high-breadth periods; no trigger survives.",
+   "metrics": {
+    "Configs": "34",
+    "Best t": "1.81",
+    "2024+ R": "-0.052"
+   },
+   "docs": [
+    "docs/TUNING_ROUNDS_2026-12-02.md"
+   ],
+   "trades": null,
+   "pnl_unit": "R",
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-02",
+    "detail": "research/tuning/r1_darvas_trigger_2026-12-02.txt"
+   }
+  },
+  {
+   "id": "tune_r3_failed_breakout_short",
+   "name": "Short failed Darvas/momentum breakouts, F&O stocks (tuning round 3)",
+   "family": "Breakout failure (short)",
+   "tested": "2026-12-02",
+   "status": "FAIL",
+   "rationale": "User: find breakouts in F&O stocks and sell the ones that fail.",
+   "test": "32 configs (source x window x depth x hold x hedge), stock futures costs, pick on 2019-02..2023 t; holdout 2024-01..2026-10 for the chosen only; same-month random-short placebo.",
+   "result": "Best: Darvas, W10, close 0.5 ATR below ceiling, 10-day hold, unhedged: 520 shorts +0.010R (t 0.55); holdout 362 shorts -0.018R (t -0.36). Beats random shorts (median -0.129R).",
+   "why": "Failed breakouts do fall more than random shorts, but random shorts lose in a rising market, so the net is about zero; only 2019 and 2022 paid.",
+   "metrics": {
+    "Configs": "32",
+    "In-sample R": "+0.010",
+    "t": "0.55",
+    "Holdout R": "-0.018"
+   },
+   "docs": [
+    "docs/TUNING_ROUNDS_2026-12-02.md"
+   ],
+   "trades": null,
+   "pnl_unit": "R",
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-02",
+    "detail": "research/tuning/r3_failed_breakout_short_2026-12-02.txt"
+   }
+  },
+  {
    "family": "Intraday index direction",
    "tested": "2026-12-01",
    "docs": [
@@ -1359,88 +1441,6 @@
     "status": "corrected",
     "date": "2026-11-27",
     "detail": "Reproduced byte for byte at f8f6498. A spot-check then found the TradingView row-pairing bug; corrected figures above, verdict unchanged. 6 random trades match NSE prices (adjusted)."
-   }
-  },
-  {
-   "id": "darvas_intraday_exits",
-   "name": "Darvas Bucket B entries, 15-min exits (lock +8%->+5%, box trail), +/- pyramiding",
-   "family": "Darvas family",
-   "tested": "2026-12-02",
-   "status": "FAIL",
-   "rationale": "User: keep the daily Darvas entry, manage on 15-minute bars the Darvas way (cut losers, protect 4-6%, trail box floors) and add to winners.",
-   "test": "843 Bucket B trades 2018-02..2026-10, Fyers 15-min bars, 0.15% a side; t >= 2.5 monthly, halves, 2x costs, 200-seed random-entry placebo p95, DSR > 0.95 at N=43.",
-   "result": "Arm A +0.216R (t 0.96), arm B +0.267R (t 1.06); placebo median +0.74/+0.84R beats both; DSR 0.05. +1.96%/+2.47% per trade before tax.",
-   "why": "Exits beat the old daily trail but the mean is noise and comes from 2020-21 and 2023; random entries with the same exits do better, so the breakout day carries nothing.",
-   "metrics": {
-    "Trades": "843",
-    "Net R (A/B)": "+0.216 / +0.267",
-    "t (A/B)": "0.96 / 1.06",
-    "Placebo median (A/B)": "+0.736 / +0.840",
-    "DSR": "0.053 / 0.058"
-   },
-   "docs": [
-    "docs/DARVAS_INTRADAY_EXITS_PREREG_2026-12-01.md",
-    "docs/DARVAS_INTRADAY_EXITS_RESULTS_2026-12-02.md"
-   ],
-   "trades": null,
-   "pnl_unit": "R",
-   "verification": {
-    "status": "saved_at_run",
-    "date": "2026-12-02",
-    "detail": "Single pre-registered run; output research/darvas_intraday/results_2026-12-02.txt."
-   }
-  },
-  {
-   "id": "tune_r1_darvas_trigger",
-   "name": "Darvas 15-min exits + market trigger (tuning round 1)",
-   "family": "Darvas family",
-   "tested": "2026-12-02",
-   "status": "FAIL",
-   "rationale": "User: Darvas worked after resets (2020, 2023) and failed after strong runs; find a rule that says when to deploy it.",
-   "test": "34 configs (breadth, NIFTY trend/stretch, recent hit rate x arms A/B), pick on <2024 t; t>=2.5, 2x costs, placebo p95, DSR N=77, halves, 2024+ > 0.",
-   "result": "Best: arm A, breadth >= 70%: 273 trades +0.733R, t 1.81, DSR 0.13, below placebo p95; 2024+ -0.052R.",
-   "why": "Breadth lifts in-sample results but 2024-26 stays negative even in high-breadth periods; no trigger survives.",
-   "metrics": {
-    "Configs": "34",
-    "Best t": "1.81",
-    "2024+ R": "-0.052"
-   },
-   "docs": [
-    "docs/TUNING_ROUNDS_2026-12-02.md"
-   ],
-   "trades": null,
-   "pnl_unit": "R",
-   "verification": {
-    "status": "saved_at_run",
-    "date": "2026-12-02",
-    "detail": "research/tuning/r1_darvas_trigger_2026-12-02.txt"
-   }
-  },
-  {
-   "id": "tune_r3_failed_breakout_short",
-   "name": "Short failed Darvas/momentum breakouts, F&O stocks (tuning round 3)",
-   "family": "Breakout failure (short)",
-   "tested": "2026-12-02",
-   "status": "FAIL",
-   "rationale": "User: find breakouts in F&O stocks and sell the ones that fail.",
-   "test": "32 configs (source x window x depth x hold x hedge), stock futures costs, pick on 2019-02..2023 t; holdout 2024-01..2026-10 for the chosen only; same-month random-short placebo.",
-   "result": "Best: Darvas, W10, close 0.5 ATR below ceiling, 10-day hold, unhedged: 520 shorts +0.010R (t 0.55); holdout 362 shorts -0.018R (t -0.36). Beats random shorts (median -0.129R).",
-   "why": "Failed breakouts do fall more than random shorts, but random shorts lose in a rising market, so the net is about zero; only 2019 and 2022 paid.",
-   "metrics": {
-    "Configs": "32",
-    "In-sample R": "+0.010",
-    "t": "0.55",
-    "Holdout R": "-0.018"
-   },
-   "docs": [
-    "docs/TUNING_ROUNDS_2026-12-02.md"
-   ],
-   "trades": null,
-   "pnl_unit": "R",
-   "verification": {
-    "status": "saved_at_run",
-    "date": "2026-12-02",
-    "detail": "research/tuning/r3_failed_breakout_short_2026-12-02.txt"
    }
   }
  ]
