@@ -3,6 +3,8 @@
 import json
 from datetime import date, datetime, timedelta
 
+import pytest
+
 from core.ideas import events
 from core.ideas.structure import View, candidates
 from core.mcp_tools import market as mt
@@ -90,7 +92,15 @@ def test_pick_structure_attaches_event_and_warns(tmp_path):
 
 # ─── the webhook event filter (core/events) reads the same calendar ──────────
 
-def test_event_filter_service_blocks_on_nse_results(tmp_path):
+@pytest.fixture
+def no_macro(monkeypatch):
+    """Without this, the real 2026 macro calendar blocks every symbol within days of an RBI/Fed date
+    and the results-blocking tests below fail on those dates only."""
+    from core.events.calendar import EventCalendar
+    monkeypatch.setattr(EventCalendar, "load_macro_calendar_2026", lambda self: None)
+
+
+def test_event_filter_service_blocks_on_nse_results(tmp_path, no_macro):
     from core.events.calendar import normalize_symbol
     from core.events.service import EventFilterService
     soon = date.today() + timedelta(days=2)
@@ -107,7 +117,7 @@ def test_event_filter_service_blocks_on_nse_results(tmp_path):
     assert [e.symbol for e in svc.calendar.upcoming_events(7, {"adanient"}) if e.symbol] == ["ADANIENT"]
 
 
-def test_event_filter_service_survives_a_dead_feed(tmp_path):
+def test_event_filter_service_survives_a_dead_feed(tmp_path, no_macro):
     from core.events.service import EventFilterService
 
     def broken(d):

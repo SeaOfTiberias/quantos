@@ -17,6 +17,15 @@ from unittest.mock import AsyncMock, patch
 from cloud.api.main import app
 from cloud.api.db import get_db, Signal
 
+
+@pytest.fixture(autouse=True)
+def _no_macro_events(monkeypatch):
+    """The API's event filter loads the real 2026 macro calendar, so any test run within a few days of
+    an RBI/Fed date would see every signal blocked. These tests are about the webhook, not the calendar
+    (that has its own tests): run them against an empty calendar."""
+    import cloud.api.main as api_main
+    monkeypatch.setattr(api_main._event_filter.calendar, "_events", [])
+
 SECRET = "test_webhook_secret"
 
 
