@@ -49,6 +49,27 @@ We have 41+ strategies that failed when run in every market. Each one may still 
 - **Overlapping 3-month windows:** t-statistics use non-overlapping or Newey-West errors.
 - **Expectation, stated now:** valuation and flows are known to predict multi-year returns well and 3-month returns weakly. Trend, flows and volatility help more with drawdown risk than with direction. A model that mainly avoids the big drawdowns would already be worth having.
 
+## Geopolitics block (added 2026-12-02, from the user's research deck "War & global oil prices", project 4.1)
+
+The deck traces one shock through three layers: energy, then the economy, then markets. That is the same chain the conditions model needs for India. India imports about 88% of its crude (PPAC, FY25, per the deck). So oil feeds the rupee and CPI with a 1-3 month lag, then RBI rates, then NIFTY's valuation and FII flows.
+
+**Shared data (one events table and one cache serve both projects):**
+
+| Feature | Source | Use in QuantOS |
+|---|---|---|
+| Geopolitical Risk Index (GPR), global and India; monthly from 1985, daily recent | Caldara & Iacoviello | Continuous conflict intensity; level, 3-month change, spike flag |
+| Events table: Gulf War 1990, Iraq 2003, Libya 2011, Crimea 2014, Abqaiq 2019, Russia-Ukraine 2022, Red Sea 2023-24, Hormuz 2026; type = supply cut or risk only | deck; dates checked against UCDP/ACLED | "Shock active", months since, type |
+| Brent and WTI daily from 1987; Henry Hub, TTF gas | EIA / FRED | Oil 1/3-month change, 30-day volatility, distance from 12-month average |
+| Chokepoint ship counts (Hormuz, Suez, Bab el-Mandeb) | IMF PortWatch | Physical supply signal; short history, so a live monitor, not a training feature |
+| India CPI, WPI fuel, Indian crude basket, rupee | MOSPI, OEA, PPAC, RBI DBIE | Pass-through; feeds the rates forecast |
+| Gold, silver, USDINR | TradingView / yfinance | Risk-off confirmation |
+
+**Two additions to the model:**
+1. **A rates-direction forecast.** It predicts the RBI's next move (hike, hold or cut over the next 3-6 months) from the oil-to-CPI pass-through (the deck's lagged regression, CPI ~ oil(t-k)), the rupee and growth. Its output becomes a feature for the NIFTY model. This is the user's "interest rates going up or down" question.
+2. **Event studies inside India for the strategy book.** On days 0 to +20 and 0 to +60 after each event: upstream oil (ONGC, Oil India) against the oil marketing companies (IOC, BPCL, HPCL), IndiGo and paint makers; also NIFTY, BANKNIFTY and gold. If the split repeats in every supply-cut event, it becomes a condition-specific F&O pair candidate (long upstream, short marketers/airlines), switched on only while a supply-cut shock is active.
+
+**Honest limit:** about 8 events in 36 years. One event study per event is fine. But a rule that trades only during shocks rests on a handful of episodes, so it needs the leave-one-event-out check and forward paper before anyone trusts it. The continuous GPR index and oil features carry most of the weight in the monthly model. The events table labels the episodes.
+
 ## Then the strategy book
 
 - Re-score each strategy that has trade-level results inside each **predicted** condition, never inside hindsight labels.
