@@ -81,3 +81,38 @@ Full output: `research/momentum/tuning_results_2026-12-02.md`; stress checks: `r
 **Next:**
 1. Freeze this rule and start forward paper (the true holdout).
 2. Round 2 to improve it: crash protection, the next-day fill, ASM/circuit exclusions, sector caps.
+
+## Frozen rule and paper book (2026-12-02)
+
+- **momentum_v1** = the round-1 pick, frozen in `core/momentum/vol_momentum.py` (tests: `tests/unit/test_vol_momentum.py`).
+- **Paper book:**
+  - `scripts/run_paper_momentum_v1.py`, Rs 10 lakh notional;
+  - rebalances on the first session of each month at that session's open, from the previous month-end's ranking;
+  - first fill on 2026-12-03 (the session after the freeze), so the book is fully forward;
+  - VM timer at 20:30 IST weekdays, after the L1 refresh.
+- **Live ranking vs backtest:** for November 2026 the live code matches the backtest on 27 of 30 names; the 3 differences are at ranks 26-30.
+
+## Round 2 grid (committed 2026-12-02 before round-2 code)
+
+**Realism added to every configuration:**
+- **Next-day fill.** The ranking uses the month-end close. Buys and sells fill at the open of the first session of the next month, and the holding runs to the next month's first open.
+- **Upper-circuit skip.** A name whose fill-day open is >= 4.9% above the prior close with open = high (locked at the upper circuit) is skipped. The next-ranked name is taken instead.
+- **ASM/GSM:** no history is available, so it isn't modelled.
+
+**Sector cap: dropped.** Industry labels exist only for current index members, not for delisted or smaller stocks, so a cap would be applied unevenly.
+
+**Knobs (8 configurations; cumulative trials 152):**
+
+| Knob | Values |
+|---|---|
+| Crash protection | none; **trend half** = hold 50% (rest in cash at IN10Y/12) when NIFTY < its 10-month average at the signal month-end; **vol target** = exposure = min(1, 20% / the strategy's trailing 6-month realised vol), the rest in cash; **bear half** = 50% when NIFTY's 12-month return < 0 |
+| Rank buffer | none; keep a holding while its rank <= 60 |
+
+Fixed: top 500, 12-1 / 252-day vol, 30 names, monthly.
+
+**Selection:**
+- Best in-sample (2011-02 .. 2018-12) net Sharpe.
+- Reported for the pick: check 2019-01 .. 2026-10, the head-to-head against the Momentum 30 index, worst drawdown, and DSR with N = 152.
+- Also reported: the realism cost alone (same-close vs next-open vs next-open + circuit skip) on momentum_v1.
+- Labelled **tuned**.
+- If a round-2 configuration beats v1 on Sharpe and drawdown in both periods, it becomes **momentum_v2** with its own forward paper book. v1 keeps running unchanged.
