@@ -43,3 +43,41 @@ The 17-year grid (`docs/CONDITIONS_GRID_LONG_2026-12-02.md`, cba22fc) found 12-1
 - **Also reported:** the best top-200 configuration (the like-for-like comparison with the index), and the whole grid's in-sample ranks.
 
 **Label:** 2019-2026 has been read for the baseline configuration, so the pick's results are **tuned**. The true holdout is forward paper from the day the rule is frozen. Candidate 11's paper run on the VM (since 2026-07-27) is the natural home for it.
+
+## Result (2026-12-02, TUNED): volatility-adjusted 12-1 momentum beats the Momentum 30 index in every year since 2021
+
+Full output: `research/momentum/tuning_results_2026-12-02.md`; stress checks: `research/momentum/stress_2026-12-02.txt`.
+
+**Pick (best in-sample Sharpe): top 500, 12-1 return / 252-day volatility, 30 names equal weight, monthly.**
+
+| Period | CAGR | Vol | Sharpe | Max DD |
+|---|---|---|---|---|
+| In-sample 2011-02 .. 2018-12 | +32.5% | 22.8% | 1.36 | -26.0% |
+| Check 2019-01 .. 2026-10 (tuned) | +33.6% | 24.4% | 1.32 | -29.0% |
+| Head to head 2020-11 .. 2026-10 | +37.7% | 23.3% | 1.50 | -29.0% |
+| Momentum 30 index, same months | +15.5% | 18.6% | 0.87 | -29.0% |
+| NIFTY, same months | +12.1% | 14.2% | 0.87 | -14.8% |
+
+- The pick beats the index by +1.57% a month (t 3.35) and is ahead in 64% of months.
+- Year by year it beats the index in 2021, 2022, 2023, 2024, 2025 and 2026 to date.
+- Deflated Sharpe with 144 trials: 0.85.
+- **What drives it** (mean in-sample Sharpe across the grid):
+  - volatility adjustment 0.90 vs 0.61 without (the biggest single lever, and the index's own method);
+  - top 500 0.88 vs top 200 0.63 (smaller stocks add return);
+  - 12-1 lookback 0.88 vs 6-1 0.68;
+  - monthly rebalancing 0.83 vs quarterly 0.69;
+  - the number of holdings and the buffer barely matter.
+- **Like-for-like with the index (top 200 only):** 10 names, vol-adjusted, still beats the index by +1.42% a month (t 2.54). So the method beats the index on its own universe; smaller stocks add more on top.
+- **Stress:**
+  - at triple costs the pick still makes +28% CAGR, Sharpe 1.15 on 2019-26;
+  - capping every stock-month at +57% (the 99th percentile) leaves Sharpe 1.28.
+  - The edge is not a few lucky stocks and not cost-fragile.
+
+**Caveats, to address while building:**
+- The engine trades at the month-end close, on the same close the ranks use. Live, the order fills the next session.
+- Stocks in ASM/GSM surveillance or locked at their upper circuit can't always be bought; that isn't modelled yet.
+- A drawdown of about -26% to -30% is normal for this strategy.
+
+**Next:**
+1. Freeze this rule and start forward paper (the true holdout).
+2. Round 2 to improve it: crash protection, the next-day fill, ASM/circuit exclusions, sector caps.

@@ -2,6 +2,33 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "id": "momentum_tuning_r1",
+   "name": "Volatility-adjusted 12-1 momentum, top 500, 30 names monthly (tuning round 1)",
+   "family": "Cross-sectional momentum",
+   "tested": "2026-12-02",
+   "status": "PENDING",
+   "rationale": "User: momentum works, so compare it with NIFTY 200 Momentum 30 and find what beats it.",
+   "test": "Grid 3040637: 144 configs (universe, lookback, vol-adjust, N, buffer, rebalance); pick on 2011-2018 net Sharpe; check 2019-2026; head to head vs the index 2020-11..2026-10; costs x1-x3 stress.",
+   "result": "Pick: IS +32.5% CAGR Sharpe 1.36; check +33.6% Sharpe 1.32 DD -29%; vs Momentum 30 index +37.7% vs +15.5% CAGR (t 3.35), ahead every year 2021-2026; DSR 0.85 (N 144); x3 costs Sharpe 1.15.",
+   "why": "Vol adjustment and the wider top-500 universe are the levers; tuned until forward paper confirms it.",
+   "metrics": {
+    "Check CAGR": "+33.6%",
+    "Check Sharpe": "1.32",
+    "vs index": "+1.57%/mo",
+    "DSR": "0.85"
+   },
+   "docs": [
+    "docs/MOMENTUM_TUNING_2026-12-02.md"
+   ],
+   "trades": null,
+   "pnl_unit": "% per month",
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-02",
+    "detail": "research/momentum/tuning_results_2026-12-02.md"
+   }
+  },
+  {
    "id": "conditions_grid_long",
    "name": "Strategy x conditions grid, 2010-2026 daily (Darvas, momentum, failed-breakout short, dip buy)",
    "family": "Conditions / regime",

@@ -1,0 +1,9 @@
+Momentum tuning, stress checks on the picks (2026-12-02). IS = 2011-02..2018-12, CHK = 2019-01..2026-10.
+top500 / 12-1 vol-adj / N30 / monthly   cost x1: IS +32.5% Sharpe 1.36 DD -26.0% | CHK +33.6% Sharpe 1.32 DD -29.0%
+                                        cost x2: IS +30.3% Sharpe 1.29 DD -26.2% | CHK +30.9% Sharpe 1.24 DD -29.9%
+                                        cost x3: IS +28.1% Sharpe 1.21 DD -26.4% | CHK +28.2% Sharpe 1.15 DD -30.8%
+top500 / 12-1 vol-adj / N20 / buffer    cost x1: IS +31.4% Sharpe 1.31 DD -24.1% | CHK +33.4% Sharpe 1.27 DD -27.6%
+                                        cost x3: IS +28.7% Sharpe 1.22 DD -24.4% | CHK +30.0% Sharpe 1.16 DD -29.0%
+top200 / 12-1 vol-adj / N20 / buffer    cost x1: IS +22.7% Sharpe 1.15 DD -20.8% | CHK +24.5% Sharpe 1.07 DD -30.2%
+                                        cost x3: IS +20.6% Sharpe 1.06 DD -21.7% | CHK +22.1% Sharpe 0.98 DD -31.0%
+Pick with every stock-month capped at the 99th percentile (+57%): IS +31.8% Sharpe 1.35 | CHK +31.8% Sharpe 1.28
