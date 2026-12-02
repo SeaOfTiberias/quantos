@@ -1,0 +1,57 @@
+# Momentum go-live plan: real money from January 2027
+
+**Set by the user on 2026-12-03:** go live with real money at the start of January 2027. Until then, paper with a daily review.
+
+**Rule:** momentum_v1 or momentum_v1 + trend half, frozen in `core/momentum/vol_momentum.py` (docs/MOMENTUM_TUNING_2026-12-02.md). v1 is tuned on 2011-18 and passed its one check on 2019-26. Trend half was picked after the check, so forward paper is its only test.
+
+## Date
+
+- 1 Jan 2027 is a Friday and NSE normally trades on New Year's Day, so that is the first session of the year and the paper books' January rebalance.
+- The user's target is **Mon 4 Jan 2027**. Going live on the 4th means the live book buys the same January list (signal: 31 Dec close) one session after the paper books.
+- Going live on the 1st instead lines the live book up with paper exactly. **User to choose.**
+
+## Decisions only the user makes (CLAUDE.md: capital, account, pause)
+
+| # | Decision | Status |
+|---|---|---|
+| U1 | Capital for the live book. Worst fall in the backtest: -30% (v1), -18 to -23% (trend half). With 30 names at equal weight, below ~Rs 3 lakh whole-share rounding leaves high-priced names badly under- or over-weight. | open |
+| U2 | Which ICICI account. Never the son's account (SEBI family rule). | open |
+| U3 | Which book goes live: v1, or v1 + trend half. | open |
+| U4 | Live on 1 Jan or 4 Jan. | open (target 4 Jan) |
+| U5 | Go-ahead in the session before the first live order. The trading pause is lifted for this rule only. | open |
+
+## Build and checks (Claude), with tracker
+
+| # | Item | Done when | Status |
+|---|---|---|---|
+| G1 | Daily review: `core/momentum/review.py`, `scripts/momentum_daily_review.py`, timer 20:45 IST, Telegram plus `~/.quantos/momentum_review/` | It runs every session from 3 Dec. It reports a book that did not step (exit 1 for the watchdog). | built 2026-12-03 |
+| G2 | Equity delivery orders through `core/orders/gateway.py`. Today it handles futures and options only. Add product `equity` (cash, delivery) to `core/orders/checks.py`: limit orders only, price band, per-name cap (capital / 30 x 1.25), basket total within U1, kill switch, journal. | Unit tests for every check; nothing else calls Breeze. | open |
+| G3 | Basket drafter: target list + capital -> one ticket per name (whole shares, limit price). Sells before buys on rebalance days. Released by the user with `scripts/qorder.py --yes`. | Draft of the January basket matches the paper list; the user sees every line before release. | open |
+| G4 | Reconciliation: live holdings (Breeze portfolio) against the target, in the daily review. | Any gap is reported each evening. | open |
+| G5 | Order path check on the VM: ICICI static-IP registration (refused on 2026-10-27), Breeze session, cash-segment order in paper mode. | One paper-mode equity order journalled end to end. | open |
+| G6 | Rehearsal: the 1 Jan rebalance basket drafted and run through the gateway in paper mode. | 0 unexplained check failures. | open (1 Jan) |
+
+## Go / no-go on the target date
+
+These are operational checks. One month of paper P&L says nothing about the edge, so returns are not a gate.
+- G1-G6 done.
+- Both books stepped on every December session, or caught up and the miss was explained.
+- U1-U5 answered.
+
+If any item is open, the live start moves to February's first session. The paper books carry on.
+
+## Daily review: what it reports (paper, December)
+
+For each book:
+- equity, day and since-start change, share in stocks;
+- the three holdings that moved the book most today.
+
+Benchmarks:
+- NIFTY and the Nifty200 Momentum 30 index, both from the 3 Dec open.
+
+Trend signal:
+- the trend-half reading if the month ended today (NIFTY against its 10-month average), so a January cut to 50% is visible in advance.
+
+Warnings:
+- whether the two books hold the same names;
+- a warning when a book did not step.

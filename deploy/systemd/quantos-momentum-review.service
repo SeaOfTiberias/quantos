@@ -1,0 +1,17 @@
+# Daily review of the momentum paper books (core/momentum/review.py; docs/MOMENTUM_GOLIVE_PLAN_2027-01.md).
+# Runs after both books step (20:30 / 20:35 IST). Telegram + ~/.quantos/momentum_review/<date>.txt.
+# Fails (exit 1) if a book did not step tonight. Enable once:
+#   sudo systemctl enable --now quantos-momentum-review.timer
+
+[Unit]
+Description=QuantOS momentum paper books daily review (paper only)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/momentum_daily_review.py
+Environment=HOME=/home/ubuntu
+TimeoutStartSec=20min
+Nice=10
