@@ -84,3 +84,39 @@ Committed before any strategy code or result. Follows `docs/MARKET_CONDITIONS_MO
 - **Any held cell:** forward paper inside the weekly conditions read (plan step 4), labelled tuned.
 - **Two or more held cells on different strategies:** a "book by conditions" is drafted for paper.
 - **No held cell:** the conditions approach is closed on this data, and that is reported plainly.
+
+## Result (2026-12-02, TUNED): no condition edge; momentum works in every condition
+
+Full output: `research/conditions/grid_long_results_2026-12-02.md`. Momentum checks: `research/conditions/grid_long_momentum_checks_2026-12-02.txt`. Data through 2026-11-12 (the L1 snapshot).
+
+**The grid:**
+- 48 cells. One reached t >= 2 in 2010-2018 (about 1.2 expected by chance), and it had a negative mean, so it wasn't chosen.
+- 0 cells chosen and 0 held. **No strategy here has a condition under which it turns good.**
+- "After a strong year" made no difference to any strategy (t -0.4 .. +0.4).
+
+**Each strategy on its own** (hedged = minus NIFTY over the same window, net of costs):
+
+| Strategy | Trades | Hedged per trade | 2010-18 monthly (t) | 2019-26 monthly (t) |
+|---|---|---|---|---|
+| S1 Darvas, ATR stop | 8,575 | -0.42% (raw +0.15%) | -0.88% (-3.4) | -0.70% (-3.0) |
+| S2 12-1 momentum, top 20 | 3,800 stock-months | **+1.40%** (raw +2.25%) | **+1.08% (+2.0)** | **+1.57% (+2.8)** |
+| S3 Failed-breakout short | 1,412 | +0.08% | -0.29% (-1.0) | +0.26% (+1.0) |
+| S4 Dip buy in uptrend | 15,882 | -0.22% | -0.34% (-3.0) | -0.11% (-1.0) |
+
+**On 17 years:**
+- Darvas loses to NIFTY in 12 of 17 years. That confirms S7-3 and the ATR-stop FAIL over a much longer window.
+- Dip-buying loses, and the failed-breakout short is about zero.
+
+**Momentum falsification checks** (run because the momentum result was positive):
+- **Top 20 vs the whole universe equal-weighted:** +1.4% a month in both halves (t 2.7 and 2.8).
+- **Random placebo:** top 20 beats every one of 200 random 20-stock portfolios.
+- **Deciles:** the returns rise almost monotonically from the worst decile to the best (-0.8% to +1.3% a month).
+- **Outliers:** the median stock-month is slightly negative, and trimming the top and bottom 1% barely changes the mean. The edge is momentum's usual fat right tail, not data errors.
+- **Bad years:** 2016, 2018, 2019, 2022 and 2025, at -1% to -2% a stock-month against NIFTY.
+
+**Reading:**
+- The only thing that works on this data is plain cross-sectional momentum, and it works across conditions rather than in one of them.
+- This agrees with candidate 11 (momentum turnover, on VM paper since 2026-07-27) and the 07-21 review ("52w RS momentum still wins").
+- It is not a new discovery, and it is labelled tuned.
+- Its use is a sizing and risk question (momentum crashes), not a timing one.
+- Nothing goes to capital without the user's go-ahead.

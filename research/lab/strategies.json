@@ -2,6 +2,33 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "id": "conditions_grid_long",
+   "name": "Strategy x conditions grid, 2010-2026 daily (Darvas, momentum, failed-breakout short, dip buy)",
+   "family": "Conditions / regime",
+   "tested": "2026-12-02",
+   "status": "FAIL",
+   "rationale": "User: deploy each strategy in its ideal conditions; the 3-7 year Lab trade files were too short, so 4 strategies were rebuilt on 17 years.",
+   "test": "Rules d548c7a. Point-in-time top-500 universe incl. delisted, F&O lists 2010+, NIFTY-hedged net per trade; 6 labels x on/off; choose on 2010-2018 (t >= 2), check once 2019-2026.",
+   "result": "0 of 48 cells chosen. Darvas -0.42%/trade hedged (8,575 trades), dip buy -0.22%, failed-breakout short +0.08%; momentum top 20 +1.40%/stock-month hedged, positive in both halves and every condition; beats 200/200 random portfolios.",
+   "why": "No strategy changes sign with conditions; momentum is the one all-weather effect (fat right tail, bad years 2016/18/19/22/25).",
+   "metrics": {
+    "Cells chosen": "0 / 48",
+    "Darvas hedged": "-0.42%",
+    "Momentum hedged": "+1.40%/mo",
+    "Momentum vs random": "200/200"
+   },
+   "docs": [
+    "docs/CONDITIONS_GRID_LONG_2026-12-02.md"
+   ],
+   "trades": null,
+   "pnl_unit": "% per trade",
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-02",
+    "detail": "research/conditions/grid_long_results_2026-12-02.md"
+   }
+  },
+  {
    "docs": [
     "docs/MARKET_CONDITIONS_MODEL_PLAN_2026-12-02.md"
    ],

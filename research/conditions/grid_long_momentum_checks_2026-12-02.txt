@@ -1,0 +1,10 @@
+S2 momentum falsification checks (scripts/conditions_grid_long_momentum_checks.py), 2026-12-02
+Gross close-to-close stock-months, NIFTY-hedged, 190 months 2011-02..2026-11, universe = point-in-time top 500 by traded value.
+
+top20 momentum +1.63%/mo; universe equal-weight +0.26%/mo; difference t +3.92
+random-20 placebo (200 draws): median +0.26%/mo, 95th pct +0.54%; top20 beats 100% of draws
+2011-02..2018-12 top20 - EW +1.39%/mo t +2.70
+2019-01..2026-11 top20 - EW +1.36%/mo t +2.83
+momentum deciles, hedged mean/mo (worst..best): -0.79 -0.34 -0.07 +0.18 +0.16 +0.23 +0.54 +0.62 +0.74 +1.31 (%)
+median stock-month (net, from the grid run) -0.26%; mean +1.40%; 1%-trimmed mean +1.38%: the edge is a fat right tail, not a few data errors
+largest stock-months: MANGALAM 2015-11 +100%, DHANI 2018-04 +97%, BCG 2021-11 +89%, TANLA 2020-11 +88%
