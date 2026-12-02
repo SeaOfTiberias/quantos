@@ -40,7 +40,9 @@ When there are fewer than N closed trades, the trade is taken.
 5. Both in-sample halves > 0 (split 2021-01-01).
 6. Seen period 2024+ mean > 0.
 
-## Round 2: turnaround flipped to short stock futures
+## Round 2: turnaround flipped to short stock futures (WITHDRAWN, never run)
+
+**Withdrawn 2026-12-02 before any number:** the user clarified that a flip means a new short strategy on failed breakouts, not reversing the turnaround trades (round 3). Its 12 configurations were never run and are not counted as trials. The text below is kept as committed.
 
 **Base trades:** Arm 2 (turnaround) from `scripts/measure_base_entry.py`: same scan, same entry days, same data (`data_cache/l1_store`). Each trade is reversed into a short.
 
@@ -68,3 +70,44 @@ When there are fewer than N closed trades, the trade is taken.
 6. Seen period 2024+ mean > 0.
 
 **Reported, not scored:** coverage (dropped for no futures or before the bhavcopy), the carry net of the hedge, and exits by reason.
+
+## Round 3: short failed breakouts in F&O stocks (new strategy, user 2026-12-02)
+
+**Idea (user):** find Darvas or momentum breakouts in F&O stocks, then short the ones that fail.
+
+**Data:**
+- Daily bars: the L1 snapshot `~/.quantos/l1_snap_20261113` (adjusted, latest segment).
+- F&O membership: the stock has a stock future (FUTSTK) in the first NSE F&O bhavcopy of the breakout's month (`data_cache/nse_bhavcopy/raw`, from 2019-02).
+- Window: breakouts 2019-02-11 .. 2026-10-31.
+
+**Breakouts (2 sources):**
+- **Darvas:** FRESH BREAKOUT, all box widths, from the round-1 cache (the same `analyse_symbol` entries, AMFI top 500). Level = the box ceiling.
+- **Momentum:** a close above the highest high of the prior 252 sessions, close > previous close, volume ≥ 1.5 × its 20-day average. Level = that prior 252-session high.
+- While a breakout's watch window is open, a new breakout from the same source on the same stock is ignored.
+
+**Failure and short:**
+- **Failure:** within W sessions after the breakout day, the first daily close below level − m × ATR(14), using a simple 14-day mean true range.
+- **Short:** at the next open, with futures and the cash price as the proxy.
+- **Stop:** the highest high from the breakout day through the failure day, + 0.1 ATR. A session that opens at or above the stop is skipped and counted.
+- **1R** = stop − entry.
+- **Exit:** a gap above the stop fills at the open; a high at or above the stop fills at the stop; otherwise the close after T sessions.
+- **Costs:** 3 bp a side + 0.05% STT on every sell, + rolls at month-ends.
+- **Hedge (grid):** none, or long NIFTY futures of beta × notional, as in round 2.
+
+**Grid:** source {Darvas, momentum} × W {5, 10} × m {0, 0.5} × T {10, 20} × hedge {none, beta} = **32 configurations**. Trials for the deflated Sharpe: 77 + 32 = **109**.
+
+**In-sample:** breakouts 2019-02-11 .. 2023-12-31. **Holdout:** 2024-01-01 .. 2026-10-31. This strategy has never been run, so this is a clean holdout. Holdout numbers are computed **only** for the chosen configuration.
+
+**Pick:** the highest in-sample monthly t among configurations with at least 150 in-sample trades.
+
+**Placebo:** for each real short, a random session in the same calendar month on the same stock, shorted at its open with the same % stop distance, the same T and the same hedge. 200 seeds, seed 20261203.
+
+**To go to forward paper,** the chosen configuration must meet all of these in-sample:
+1. Mean net R > 0 with monthly t ≥ 2.5 (months with ≥ 3 trades).
+2. Mean > 0 at 2× costs.
+3. Above the placebo's 95th percentile.
+4. Deflated Sharpe > 0.95 at N = 109.
+5. Both halves > 0 (split 2021-07-01).
+
+In the holdout it must have:
+6. Mean > 0 with monthly t ≥ 1.5.
