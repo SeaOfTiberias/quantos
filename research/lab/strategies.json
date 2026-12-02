@@ -2,6 +2,59 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "docs": [
+    "docs/MARKET_CONDITIONS_MODEL_PLAN_2026-12-02.md"
+   ],
+   "family": "Conditions / regime forecast",
+   "id": "conditions_model_r1",
+   "metrics": {
+    "broad3 BSS": "-0.056",
+    "dd8 BSS": "-0.162",
+    "up3 BSS": "-0.345"
+   },
+   "name": "Market conditions model, 33 inputs (round 1)",
+   "pnl_unit": "Brier skill",
+   "rationale": "User: use hindsight (FII flows, rates, PE, oil, geopolitics, prior returns) to forecast what NIFTY may do in the next 3 months.",
+   "result": "dd8 BSS -0.16 AUC 0.42; up3 -0.35 AUC 0.28; broad3 -0.06 AUC 0.54. Switch 4.0% CAGR vs 8.3% buy-and-hold.",
+   "status": "FAIL",
+   "test": "Monthly table 1998-12..2026-11; logistic + shallow trees, purged yearly walk-forward 2008-2026; Brier skill vs base rate, block bootstrap, crisis leave-outs; dd8 cash switch.",
+   "tested": "2026-12-02",
+   "trades": null,
+   "verification": {
+    "date": "2026-12-02",
+    "detail": "research/conditions/model_results_2026-12-02.md",
+    "status": "saved_at_run"
+   },
+   "why": "Drifting level inputs (10Y yield level top) and 33 inputs on 100-220 months; the 8%-drop rate fell from 40% (1999-2007) to 17% (2017-26)."
+  },
+  {
+   "docs": [
+    "docs/MARKET_CONDITIONS_MODEL_PLAN_2026-12-02.md"
+   ],
+   "family": "Conditions / regime forecast",
+   "id": "conditions_model_r2",
+   "metrics": {
+    "Grid edges": "1 of 60",
+    "broad3 BSS": "+0.037",
+    "dd8 BSS": "-0.070",
+    "up3 BSS": "-0.132"
+   },
+   "name": "Market conditions model, 7 stationary inputs + strategy x conditions grid (round 2, tuned)",
+   "pnl_unit": "Brier skill",
+   "rationale": "Round 1 failed on drifting levels and too many inputs; round 2 uses 7 change/z inputs, logistic only, and tests each strategy by at-the-time condition labels.",
+   "result": "2a: dd8 BSS -0.07 AUC 0.42, up3 -0.13 AUC 0.41, broad3 +0.04 AUC 0.60 (CI spans 0); switch 5.3% vs 8.3%. 2b: 3 of 60 cells at t >= 2 (1.5 by chance); one passes all rules: Darvas trailing in high vol (+0.73% vs -0.99%, 10 months), contradicted by the intraday Darvas (high vol worst, t -3.5).",
+   "status": "FAIL",
+   "test": "Rules a41d510. 2a: same walk-forward/bar/switch test. 2b: 7 Lab trade files x 5 labels x on/off; month-level Welch t >= 2, cell mean > 0, both halves > 0.",
+   "tested": "2026-12-02",
+   "trades": null,
+   "verification": {
+    "date": "2026-12-02",
+    "detail": "research/conditions/round2_results_2026-12-02.md",
+    "status": "saved_at_run"
+   },
+   "why": "Signs of FII and rate inputs come out backwards; 3-month index direction from macro is not forecastable here. Trade histories are 3-7 years, too short for condition cells."
+  },
+  {
    "family": "Intraday index direction",
    "tested": "2026-12-01",
    "docs": [

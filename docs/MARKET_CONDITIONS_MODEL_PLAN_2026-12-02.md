@@ -228,3 +228,30 @@ Labels known at the month-end before each trade's entry month, from the monthly 
 3. Splitting the strategy's months at its median date, the cell's mean is > 0 in both halves.
 
 **Multiple testing:** with K judged strategies there are 10K cells. The report states how many cells would pass condition 2 by chance (about 2.5% of them) next to the number that passed. Any edge found is "tuned". It goes to the strategy book only as forward paper, never to capital without the user's go-ahead.
+
+## Round 2 result (2026-12-02, TUNED): FAIL
+
+Full output: `research/conditions/round2_results_2026-12-02.md` (`scripts/conditions_round2.py`).
+
+**2a. Small model: no skill on any target.**
+
+| Target | Brier skill (CI) | AUC | Round 1 |
+|---|---|---|---|
+| dd8 | -0.070 (-0.16 .. +0.10) | 0.42 | -0.162, 0.42 |
+| up3 | -0.132 (-0.26 .. +0.05) | 0.41 | -0.345, 0.28 |
+| broad3 | +0.037 (-0.07 .. +0.16) | 0.60 | -0.056, 0.54 |
+
+- Less wrong than round 1, still worse than the base rate for dd8 and up3. broad3 is positive in every crisis leave-out but its CI spans 0: fails the bar.
+- dd8 switch: 5.3% CAGR, -47.3% max drawdown, against buy-and-hold 8.3% and -47.3%: FAIL. It missed 2008: mean P 10% in a year with an 83% event rate.
+- **Signs:** FII flow and rate change come out backwards for both dd8 and up3. More FII buying went with *more* later drops. That is consistent with FIIs buying late into rallies, but it is not the lever the "why" column assumed.
+
+**2b. Strategy x conditions grid: chance-level.**
+- 60 judged cells over 6 strategies (ml_factor has 13 months, so it isn't judged). 3 cells reached t >= 2; about 1.5 would by chance.
+- Only one cell passes all three rules: **darvas_trailing in high vol**. It shows +0.73% a trade against -0.99% in the other months, but on just 10 months in 2023-12..2026-09.
+- The intraday Darvas (s7_3) shows the opposite: high vol is its worst state (t -3.5).
+- ORB 18 is also worst in high vol (t -2.6, still negative in calm months).
+- **Verdict:** no condition edge worth paper. The trade histories are 3-7 years, far too short to split by condition.
+
+**What this round says:**
+- Neither forecasting the index from macro conditions nor picking strategies by condition works on what we have.
+- A conditions-based book needs strategies with long trade histories (15+ years of daily data) before the grid can say anything. The saved Lab trades are too short.
