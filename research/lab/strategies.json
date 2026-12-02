@@ -1282,6 +1282,59 @@
     "date": "2026-12-02",
     "detail": "Single pre-registered run; output research/darvas_intraday/results_2026-12-02.txt."
    }
+  },
+  {
+   "id": "tune_r1_darvas_trigger",
+   "name": "Darvas 15-min exits + market trigger (tuning round 1)",
+   "family": "Darvas family",
+   "tested": "2026-12-02",
+   "status": "FAIL",
+   "rationale": "User: Darvas worked after resets (2020, 2023) and failed after strong runs; find a rule that says when to deploy it.",
+   "test": "34 configs (breadth, NIFTY trend/stretch, recent hit rate x arms A/B), pick on <2024 t; t>=2.5, 2x costs, placebo p95, DSR N=77, halves, 2024+ > 0.",
+   "result": "Best: arm A, breadth >= 70%: 273 trades +0.733R, t 1.81, DSR 0.13, below placebo p95; 2024+ -0.052R.",
+   "why": "Breadth lifts in-sample results but 2024-26 stays negative even in high-breadth periods; no trigger survives.",
+   "metrics": {
+    "Configs": "34",
+    "Best t": "1.81",
+    "2024+ R": "-0.052"
+   },
+   "docs": [
+    "docs/TUNING_ROUNDS_2026-12-02.md"
+   ],
+   "trades": null,
+   "pnl_unit": "R",
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-02",
+    "detail": "research/tuning/r1_darvas_trigger_2026-12-02.txt"
+   }
+  },
+  {
+   "id": "tune_r3_failed_breakout_short",
+   "name": "Short failed Darvas/momentum breakouts, F&O stocks (tuning round 3)",
+   "family": "Breakout failure (short)",
+   "tested": "2026-12-02",
+   "status": "FAIL",
+   "rationale": "User: find breakouts in F&O stocks and sell the ones that fail.",
+   "test": "32 configs (source x window x depth x hold x hedge), stock futures costs, pick on 2019-02..2023 t; holdout 2024-01..2026-10 for the chosen only; same-month random-short placebo.",
+   "result": "Best: Darvas, W10, close 0.5 ATR below ceiling, 10-day hold, unhedged: 520 shorts +0.010R (t 0.55); holdout 362 shorts -0.018R (t -0.36). Beats random shorts (median -0.129R).",
+   "why": "Failed breakouts do fall more than random shorts, but random shorts lose in a rising market, so the net is about zero; only 2019 and 2022 paid.",
+   "metrics": {
+    "Configs": "32",
+    "In-sample R": "+0.010",
+    "t": "0.55",
+    "Holdout R": "-0.018"
+   },
+   "docs": [
+    "docs/TUNING_ROUNDS_2026-12-02.md"
+   ],
+   "trades": null,
+   "pnl_unit": "R",
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-02",
+    "detail": "research/tuning/r3_failed_breakout_short_2026-12-02.txt"
+   }
   }
  ]
 }

@@ -1,0 +1,69 @@
+# Tuning round 3: short failed breakouts in F&O stocks
+
+Grid committed 5af0be6 before code or numbers. In-sample = breakouts 2019-02-11 .. 2023-12-31; holdout 2024-01 .. 2026-10 (chosen configuration only).
+
+F&O stocks with daily bars: 332; momentum: not F&O that month 3287, darvas: not F&O that month 1691
+Breakouts in the window: darvas 2310, momentum 3548
+
+| Source | W | m (ATR) | T | Hedge | In-sample shorts | Mean net R | t (monthly) | 2x costs | Halves |
+|---|---|---|---|---|---|---|---|---|---|
+| darvas | 5 | 0 | 10 | none | 617 | -0.034 | -0.27 | -0.070 | -0.134 / +0.033 |
+| darvas | 5 | 0 | 10 | beta | 617 | -0.032 | -0.69 | -0.089 | -0.108 / +0.020 |
+| darvas | 5 | 0 | 20 | none | 614 | -0.079 | -0.43 | -0.122 | -0.130 / -0.045 |
+| darvas | 5 | 0 | 20 | beta | 614 | -0.085 | -1.09 | -0.152 | -0.131 / -0.054 |
+| darvas | 5 | 0.5 | 10 | none | 384 | +0.002 | 0.27 | -0.026 | -0.006 / +0.006 |
+| darvas | 5 | 0.5 | 10 | beta | 384 | -0.005 | -0.03 | -0.049 | +0.033 / -0.030 |
+| darvas | 5 | 0.5 | 20 | none | 382 | -0.054 | -0.08 | -0.087 | -0.017 / -0.078 |
+| darvas | 5 | 0.5 | 20 | beta | 382 | -0.062 | -0.88 | -0.114 | +0.027 / -0.119 |
+| darvas | 10 | 0 | 10 | none | 717 | -0.045 | 0.19 | -0.079 | -0.125 / +0.011 |
+| darvas | 10 | 0 | 10 | beta | 717 | -0.036 | -0.24 | -0.089 | -0.082 / -0.004 |
+| darvas | 10 | 0 | 20 | none | 715 | -0.079 | -0.31 | -0.119 | -0.133 / -0.041 |
+| darvas | 10 | 0 | 20 | beta | 715 | -0.074 | -0.81 | -0.137 | -0.106 / -0.052 |
+| darvas | 10 | 0.5 | 10 | none | 520 | +0.010 | 0.55 | -0.016 | -0.013 / +0.025 |
+| darvas | 10 | 0.5 | 10 | beta | 520 | +0.007 | 0.34 | -0.034 | +0.012 / +0.005 |
+| darvas | 10 | 0.5 | 20 | none | 519 | -0.046 | -0.02 | -0.078 | -0.037 / -0.052 |
+| darvas | 10 | 0.5 | 20 | beta | 519 | -0.045 | -0.42 | -0.095 | -0.027 / -0.056 |
+| momentum | 5 | 0 | 10 | none | 705 | -0.093 | -1.15 | -0.135 | -0.226 / -0.021 |
+| momentum | 5 | 0 | 10 | beta | 705 | -0.062 | -1.80 | -0.129 | -0.229 / +0.029 |
+| momentum | 5 | 0 | 20 | none | 704 | -0.148 | -0.49 | -0.197 | -0.202 / -0.119 |
+| momentum | 5 | 0 | 20 | beta | 704 | -0.110 | -1.07 | -0.187 | -0.235 / -0.042 |
+| momentum | 5 | 0.5 | 10 | none | 459 | -0.074 | -0.30 | -0.104 | -0.077 / -0.073 |
+| momentum | 5 | 0.5 | 10 | beta | 459 | -0.070 | -1.40 | -0.117 | -0.057 / -0.077 |
+| momentum | 5 | 0.5 | 20 | none | 460 | -0.096 | 0.38 | -0.131 | +0.043 / -0.165 |
+| momentum | 5 | 0.5 | 20 | beta | 460 | -0.079 | 0.05 | -0.135 | +0.032 / -0.135 |
+| momentum | 10 | 0 | 10 | none | 728 | -0.085 | -0.95 | -0.124 | -0.174 / -0.033 |
+| momentum | 10 | 0 | 10 | beta | 728 | -0.051 | -1.75 | -0.113 | -0.189 / +0.031 |
+| momentum | 10 | 0 | 20 | none | 727 | -0.122 | -0.29 | -0.168 | -0.151 / -0.106 |
+| momentum | 10 | 0 | 20 | beta | 727 | -0.085 | -1.19 | -0.158 | -0.203 / -0.016 |
+| momentum | 10 | 0.5 | 10 | none | 547 | -0.078 | -0.87 | -0.106 | -0.093 / -0.070 |
+| momentum | 10 | 0.5 | 10 | beta | 547 | -0.073 | -1.59 | -0.117 | -0.114 / -0.050 |
+| momentum | 10 | 0.5 | 20 | none | 548 | -0.097 | -0.25 | -0.130 | +0.005 / -0.154 |
+| momentum | 10 | 0.5 | 20 | beta | 548 | -0.099 | -1.33 | -0.152 | -0.111 / -0.093 |
+
+## Chosen on in-sample t: darvas, W 10, m 0.5, T 10, hedge none
+
+in-sample 520 shorts, mean net R +0.010, t 0.55 on 55 months; placebo (same-month random shorts) median -0.129, p95 -0.071; DSR 0.021
+holdout 362 shorts, mean net R -0.018, t -0.36 on 33 months
+
+- 1 in-sample t >= 2.5: FAILS
+- 2 in-sample 2x costs > 0: FAILS
+- 3 above placebo p95: holds
+- 4 DSR > 0.95 (N 109): FAILS
+- 5 halves > 0: FAILS
+- 6 holdout mean > 0, t >= 1.5: FAILS
+
+| Year | Shorts | Net R | Win rate |
+|---|---|---|---|
+| 2019 | 62 | +0.181 | 58% |
+| 2020 | 77 | -0.091 | 42% |
+| 2021 | 128 | +0.036 | 48% |
+| 2022 | 121 | +0.302 | 65% |
+| 2023 | 132 | -0.304 | 34% |
+| 2024 | 137 | -0.006 | 43% |
+| 2025 | 118 | -0.135 | 43% |
+| 2026 | 107 | +0.096 | 52% |
+
+Exits: time 638, stop 229, stop (gap) 13, data end 2
+Median stop distance 6.3% of entry
+
+**ROUND 3: FAIL - nothing goes to forward paper**
