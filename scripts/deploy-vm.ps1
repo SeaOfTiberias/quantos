@@ -308,9 +308,10 @@ if [ -n "$changed" ]; then sudo systemctl daemon-reload; echo "UNITS_CHANGED:$ch
         # Poll for readiness rather than sleeping a fixed interval: uvicorn on
         # this 1 GB box took 8s to finish startup on 2026-08-11, and a sleep 4
         # made the verify step report a spurious 000 on a perfectly healthy API.
+        # 2026-12-02: startup now takes ~33s (more routers, 1 GB box), so the poll allows 90s.
         $restartCmd = @'
 sudo systemctl restart quantos-cloud-api
-for i in $(seq 1 30); do
+for i in $(seq 1 90); do
   code=$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/health 2>/dev/null)
   if [ "$code" = "200" ]; then echo "READY_AFTER:${i}s"; exit 0; fi
   sleep 1
@@ -318,7 +319,7 @@ done
 echo "NOT_READY"
 '@
         $restart = Invoke-Remote $restartCmd
-        if ($restart -match "NOT_READY") { Fail "quantos-cloud-api did not answer /health within 30s of restart. Check: journalctl -u quantos-cloud-api -n 50" }
+        if ($restart -match "NOT_READY") { Fail "quantos-cloud-api did not answer /health within 90s of restart. Check: journalctl -u quantos-cloud-api -n 50" }
         $waited = ""
         if ($restart -match "READY_AFTER:(\S+)") { $waited = " (ready in $($Matches[1]))" }
         Ok "quantos-cloud-api restarted$waited"
