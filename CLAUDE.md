@@ -23,7 +23,13 @@ A household trading and portfolio terminal. Architecture: `docs/TERMINAL_ARCHITE
 - Anything that computes money (P&L, max loss, levels, net worth) is deterministic code with unit tests, never model output.
 
 ## Research discipline
-- **Pre-register** a strategy or filter test (hypotheses and pass criteria committed) before running it. A failed test is reported as failed, not re-tuned in the same round.
+- **Two kinds of research round** (user, 2026-12-02):
+  - **Tuning round:** a failed strategy may be tuned (parameters, rules, regime filters).
+    - Commit the grid first: every parameter and value to try. Each configuration counts as a trial in the deflated Sharpe.
+    - Tune on the in-sample years only. The best configuration gets **one** run on a locked holdout that tuning never touched. If the holdout years have already been read, the holdout is forward paper from the day the rule is frozen.
+    - Results are labelled "tuned" until the holdout passes.
+  - **Confirmation round:** pre-register the hypothesis and pass criteria before running it. A fail is reported as failed and not re-tuned in that round.
+  - Nothing reaches real capital without a passed holdout or forward paper, and the user's go-ahead.
 - **Surge 23b:** no P&L before 60 closed trades.
 - Log every trade idea, including "avoid", with `scripts/trade_ideas.py` on the VM. Pick the structure with `scripts/pick_structure.py`, never by habit.
 - The Obsidian vault (`obsidian_vault/QuantOS`) is the strategy record. Agents never write to `brain/` or `raw/`.
