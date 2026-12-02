@@ -1,0 +1,18 @@
+# Paper book for the frozen momentum_v1 rule (docs/MOMENTUM_TUNING_2026-12-02.md; core/momentum/vol_momentum.py):
+# top 500, 12-1 return / 252-day vol, 30 names, rebalanced on each month's first session at the open.
+# Reads the L1 store only. Paper: no broker, no orders. State ~/.quantos/paper_momentum_v1/state.json.
+# Enable once:
+#   sudo systemctl enable --now quantos-paper-momentum-v1.timer
+
+[Unit]
+Description=QuantOS momentum_v1 paper book (vol-adjusted 12-1 momentum, 30 names; paper only)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/run_paper_momentum_v1.py
+Environment=HOME=/home/ubuntu
+TimeoutStartSec=30min
+Nice=10
