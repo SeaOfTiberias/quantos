@@ -84,3 +84,78 @@ The deck traces one shock through three layers: energy, then the economy, then m
 4. The weekly reading goes into the evening brief and the ledger, as paper only.
 
 No real orders, and nothing changes in the live jobs until the user decides.
+
+## Step 1 done (2026-12-02): the monthly table
+
+**Files:** `scripts/conditions_fetch.py` (raw data to `data_cache/conditions/raw`, not in git) and `scripts/conditions_build.py`, which writes `research/conditions/monthly_table.csv` and `coverage.md`.
+
+**Coverage:** 336 month-ends, 1998-12 .. 2026-11.
+
+| Data | From | Source / note |
+|---|---|---|
+| NIFTY | 2007-09 | Yahoo daily |
+| NIFTY before 2007-09 | 1998-12 | Sensex returns spliced on |
+| NIFTY monthly | 1990 | TradingView, used as a cross-check |
+| India 10Y | 1998 | TradingView |
+| Repo | 2008-07 | TradingView ECONOMICS:ININTR |
+| FII equity flows, monthly | 2002 | NSDL |
+| India VIX | 2008 | |
+| NIFTY 500 | 2005 | |
+| NIFTY PE/PB/DY | 2012-06 | NSE archive |
+| Brent | 1987 | EIA monthly |
+| GPR, global and India | 1985 | Caldara-Iacoviello; lagged one month |
+| S&P 500, DXY, US 10Y, gold, USDINR | | Yahoo |
+| Dated events | | Including India conflicts, and the 2026 shock dated by the GPR daily peak (2026-03-02) |
+| Election months | | |
+
+**Base rates, 3 months ahead:**
+- NIFTY up: 61.9%.
+- A drawdown of 8% or more inside the window: 30.6%.
+- NIFTY 500 beats NIFTY: 52.0%.
+
+**Gap:** PE before 2012 needs the niftyindices CSV. An automated session-cookie scrape was refused, so the user downloads it by hand. Until then PE and the earnings-yield gap are add-on features (2012 on), not in the main model.
+
+## Step 2 rules (committed before any model code or result)
+
+**Targets:**
+- **dd8 (primary):** NIFTY falls 8% or more below the month-end close inside the next 3 months (daily closes).
+- **up3:** NIFTY higher after 3 months.
+- **broad3:** NIFTY 500 beats NIFTY over 3 months (2005-09 on).
+
+**Features, main set (everything with history from 2004 or earlier):**
+- NIFTY returns over 1/3/6/12 months, drawdown from the 12-month high, distance from the 10-month average, realised volatility over 1 and 3 months.
+- India 10Y level and its 3- and 12-month changes.
+- FII 1/3/12-month flows, scaled, and "FII returning".
+- S&P 500 over 3 and 12 months, DXY over 3 months, USDINR over 3 months, gold over 3 months, US 10Y 3-month change.
+- Brent: 1-, 3- and 12-month change, and its distance from the 12-month average.
+- GPR global and India: z-score and 3-month change.
+- Event flags (supply, risk, India), election within 3 months.
+
+**Extended set (reported, not primary):** + VIX, VIX change, repo last direction, months since the repo change (2008 on).
+
+**Models:**
+- **Logistic:** standardised, L2, C = 0.1. Missing values take the train median plus a missing flag.
+- **Gradient-boosted trees:** HistGradientBoosting, max_depth 2, learning_rate 0.05, 150 iterations, min_samples_leaf 20.
+- **Their average:** the scored model.
+
+**Walk-forward:**
+- Test years 2008 .. 2026 (2026 up to the last month with a target).
+- The model for year Y trains on months from 1999-12 whose 3-month target ends before Y starts (purged).
+- Retrained every year.
+
+**Baseline:** the training set's base rate.
+
+**A target counts as "has skill" only if all of these hold:**
+1. Pooled out-of-sample Brier skill score (1 − Brier/Brier_base) > 0, with the 95% block-bootstrap lower bound (12-month blocks, 2,000 draws) > 0.
+2. The Brier skill score stays > 0 with each crisis window left out: 2008-01..2009-06, 2011, 2015-08..2016-02, 2020, 2022, 2026-02..2026-08.
+3. AUC is reported alongside.
+
+**Economic test (dd8):**
+- At each month-end, hold NIFTY for the next month if P(dd8) < 0.35; otherwise hold cash at IN10Y/12.
+- 0.1% per switch.
+- Run 2008-01 .. 2026-11, against buy-and-hold.
+- **Pass:** CAGR / |max drawdown| above buy-and-hold.
+
+**Also reported:** logistic coefficients, permutation importance of the final model, and the current reading (2026-11).
+
+A target that fails is reported as failed. Its use in the strategy book waits for forward data.
