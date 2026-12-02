@@ -159,3 +159,22 @@ No real orders, and nothing changes in the live jobs until the user decides.
 **Also reported:** logistic coefficients, permutation importance of the final model, and the current reading (2026-11).
 
 A target that fails is reported as failed. Its use in the strategy book waits for forward data.
+
+## Step 2 result (2026-12-02): NO SKILL on all three targets
+
+Full output: `research/conditions/model_results_2026-12-02.md`. Walk-forward 2008-01 .. 2026-08, 224 test months.
+
+| Target | Brier skill vs base rate | AUC | Verdict |
+|---|---|---|---|
+| dd8 (fall of 8% or more within 3 months) | -0.162 (CI -0.31 .. +0.07) | 0.42 | no skill |
+| up3 (NIFTY higher in 3 months) | -0.345 (CI -0.51 .. -0.13) | 0.28 | worse than the base rate |
+| broad3 (NIFTY 500 beats NIFTY) | -0.056 (CI -0.19 .. +0.08) | 0.54 | no skill |
+
+- The extended features (VIX, repo) don't help.
+- The dd8 switch made 4.0% CAGR with a -44.8% drawdown, against buy-and-hold's 8.3% and -47.3%: FAIL.
+
+**Reading:**
+- The models learned relationships from 1999-2007 that turned around later. The India 10Y level was their top input, and its link to forward returns weakened from -0.30 (1999-2007) to -0.04 (2017-26).
+- The market itself changed. Drops of 8% or more within 3 months happened in 40% of months in 1999-2007 and 17% in 2017-26.
+- Two design mistakes, owned: **level features that drift** (yield level, Brent level), and **too many features (33) for about 100-220 training months**. An AUC well below 0.5 is the signature of that: the models were confidently wrong, not just noisy.
+- Not re-tuned in this round. Any next round is committed first.
