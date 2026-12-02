@@ -116,3 +116,31 @@ Fixed: top 500, 12-1 / 252-day vol, 30 names, monthly.
 - Also reported: the realism cost alone (same-close vs next-open vs next-open + circuit skip) on momentum_v1.
 - Labelled **tuned**.
 - If a round-2 configuration beats v1 on Sharpe and drawdown in both periods, it becomes **momentum_v2** with its own forward paper book. v1 keeps running unchanged.
+
+## Round 2 result (2026-12-02, TUNED): realism costs little; v1 stays by the committed rule; the trend overlay is the best candidate, picked after the fact
+
+Full output: `research/momentum/round2_results_2026-12-02.md`.
+
+**Realism cost on momentum_v1:**
+
+| Fill | In-sample | Check 2019-26 |
+|---|---|---|
+| Same month-end close (round 1) | +32.5%, Sharpe 1.36 | +33.6%, Sharpe 1.32 |
+| Next open + upper-circuit skip | +31.6%, Sharpe 1.32 | +33.1%, Sharpe 1.33 |
+
+- Trading the next morning instead of at the ranking close costs about 1% a year in-sample and nothing in the check.
+- The circuit skip barely matters.
+
+**The grid (all with the next-open fill and the circuit skip):**
+- The **rank buffer hurts** everywhere, by 5-6 points of CAGR: momentum decays faster than the turnover it saves.
+- **The committed rule picked "bear half"** (best in-sample Sharpe, 1.42; DSR 0.88). On 2019-26 it fell to Sharpe 1.16 with the same -29.9% drawdown. It does not beat v1 in both periods, so **v1 stays.**
+- **"Trend half"** means half in cash when NIFTY is below its 10-month average.
+  - It beats v1 on Sharpe and drawdown in **both** periods: in-sample 1.38 vs 1.32 and -23.0% vs -25.9%; check 1.54 vs 1.33 and **-18.2% vs -29.9%**, giving up 1.6 points of CAGR.
+  - It ranked second in-sample (1.38 vs 1.42), so the committed rule didn't pick it. Choosing it now would use the 2019-26 result to choose.
+  - So it **cannot count as checked**: its only valid test is forward paper. It is labelled "picked after the check".
+- **Vol targeting** helps in-sample only (Sharpe 1.41 to 1.19 on check).
+
+**Decision:**
+- momentum_v1 keeps its paper book unchanged.
+- The trend-half overlay is proposed as a second paper book (momentum_v1 + trend half), labelled "picked after the check". Its first fill would be the next first-session-of-month after it is deployed.
+- Deploy outside market hours, on the user's OK.

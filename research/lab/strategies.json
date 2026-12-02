@@ -2,6 +2,33 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "id": "momentum_tuning_r2",
+   "name": "Momentum round 2: next-day fills, circuit skip, crash overlays, rank buffer",
+   "family": "Cross-sectional momentum",
+   "tested": "2026-12-02",
+   "status": "PENDING",
+   "rationale": "Make momentum_v1 tradable and cut its drawdown.",
+   "test": "Grid 9fd5d4b: 4 crash overlays x buffer, all with next-open fill + upper-circuit skip; pick on 2011-2018 Sharpe; v2 only if it beats v1 on Sharpe and drawdown in both periods.",
+   "result": "Realism costs ~1%/yr. Pick 'bear half' (IS Sharpe 1.42) fails on 2019-26 (1.16): v1 stays. 'Trend half' beats v1 in both periods (check Sharpe 1.54, DD -18% vs -30%) but ranked 2nd in-sample, so it is picked after the check: forward paper only.",
+   "why": "Buffer hurts (momentum decays faster than turnover saved); NIFTY-below-10-month-average half-cash cuts the worst fall.",
+   "metrics": {
+    "Realism cost": "~1%/yr",
+    "Trend half check Sharpe": "1.54",
+    "Trend half check DD": "-18.2%",
+    "v1 check DD": "-29.9%"
+   },
+   "docs": [
+    "docs/MOMENTUM_TUNING_2026-12-02.md"
+   ],
+   "trades": null,
+   "pnl_unit": "% per month",
+   "verification": {
+    "status": "saved_at_run",
+    "date": "2026-12-02",
+    "detail": "research/momentum/round2_results_2026-12-02.md"
+   }
+  },
+  {
    "id": "momentum_tuning_r1",
    "name": "Volatility-adjusted 12-1 momentum, top 500, 30 names monthly (tuning round 1)",
    "family": "Cross-sectional momentum",
