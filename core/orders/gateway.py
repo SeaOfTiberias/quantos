@@ -25,6 +25,10 @@ Breeze specifics (breeze_connect, 2026-10):
   - each contract has its own price step (SUPIND FUT 0.10, HDFBAN FUT 0.05; others
     0.01 .. 5). It comes from Fyers' F&O symbol master; when that misses, ICICI's
     "Price should be in multiples of: X" refusal teaches it and the order goes once more.
+  - cash (delivery) equity, 2026-12-03 for the momentum go-live: exchange "NSE", product "cash"
+    (delivery; "margin" would be intraday), no expiry/right/strike, a plain day limit. Shares held come
+    from get_portfolio_holdings (demat), not the F&O positions. The holdings row shape and the cash
+    order reply are checked against the live account before the first real order (go-live plan G5).
 """
 
 from __future__ import annotations
@@ -41,7 +45,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
-from core.orders.checks import TICK, Context, Intent, Limits, check, round_tick
+from core.orders.checks import CASH_EXPIRY, TICK, Context, Intent, Limits, cash_tick, check, round_tick
 
 IST = timezone(timedelta(hours=5, minutes=30))
 QUANTOS_DIR = Path.home() / ".quantos"
@@ -116,6 +120,10 @@ def tick_from_master(path: Path, symbol: str, expiry: date, right: str = "others
     return None
 
 
+def exchange_of(i: Intent) -> str:
+    return "NSE" if i.product == "cash" else "NFO"
+
+
 def _gtt_ids(g: dict) -> set:
     ids = {str(g.get("gtt_order_id"))} if g.get("gtt_order_id") else set()
     return ids | {str(d.get("gtt_order_id")) for d in g.get("order_details") or [] if d.get("gtt_order_id")}
@@ -158,7 +166,30 @@ class Gateway:
             out[key] = out.get(key, 0) + qty
         return out
 
+    def cash_holdings(self) -> dict:
+        """Demat holdings on NSE -> {(code, CASH_EXPIRY, "others", 0.0): shares}."""
+        r = self._read("get_portfolio_holdings", exchange_code="NSE") or {}
+        if r.get("Status") != 200:
+            raise RuntimeError(f"holdings: {r.get('Error')}")
+        out: dict = {}
+        for row in r.get("Success") or []:
+            try:
+                qty = int(float(row.get("quantity") or 0))
+            except (TypeError, ValueError):
+                continue
+            code = str(row.get("stock_code", "")).upper()
+            if code and qty > 0:
+                key = (code, CASH_EXPIRY, "others", 0.0)
+                out[key] = out.get(key, 0) + qty
+        return out
+
     def quote(self, i: Intent) -> dict:
+        if i.product == "cash":
+            r = self._get_quotes(stock_code=i.code, exchange_code="NSE", expiry_date="", product_type="cash",
+                                 right="", strike_price="") or {}
+            x = (r.get("Success") or [{}])[0]
+            f = (lambda k: float(x.get(k) or 0) or None)
+            return {"bid": f("best_bid_price"), "ask": f("best_offer_price"), "ltp": f("ltp"), "at": time.monotonic()}
         r = self._get_quotes(stock_code=i.code, exchange_code="NFO", expiry_date=iso(i.expiry),
                              product_type=i.product, right=i.right,
                              strike_price=str(int(i.strike)) if i.strike else "0") or {}
@@ -196,6 +227,8 @@ class Gateway:
     def tick(self, i: Intent) -> float:
         """The contract's price step: Fyers' master, else what ICICI last told us, else TICK."""
         key = i.instrument
+        if i.product == "cash":
+            return self._ticks.get(key) or cash_tick(i.price)          # learned from a refusal, else the band
         if key not in self._ticks:
             t = None
             try:
@@ -237,16 +270,46 @@ class Gateway:
         self._lots[code] = lot
         return lot
 
-    def orders_today(self) -> int:
+    def _today(self) -> list[dict]:
         today = self.clock().date().isoformat()
         try:
-            return sum(1 for line in self.journal.read_text().splitlines()
-                       if line and json.loads(line).get("day") == today and json.loads(line).get("sent"))
+            recs = [json.loads(line) for line in self.journal.read_text().splitlines() if line]
         except OSError:
-            return 0
+            return []
+        return [r for r in recs if r.get("day") == today]
+
+    @staticmethod
+    def _is_cash(rec: dict) -> bool:
+        return (rec.get("intent") or {}).get("product") == "cash"
+
+    def orders_today(self) -> int:
+        """F&O orders sent today (cash orders have their own count)."""
+        return sum(1 for r in self._today() if r.get("sent") and not self._is_cash(r))
+
+    def cash_today(self) -> tuple[int, float]:
+        """(cash orders sent today, rupees of cash buys sent today). A paper gateway counts its own
+        paper orders, so a paper rehearsal meets the same caps as the live day."""
+        n, bought = 0, 0.0
+        for r in self._today():
+            if not self._is_cash(r) or not r.get("ok") or bool(r.get("live")) != self.live:
+                continue
+            if not (r.get("sent") or (not self.live and r.get("order_id") == "paper")):
+                continue
+            n += 1
+            it = r["intent"]
+            if it.get("action") == "buy":
+                bought += float(it.get("qty") or 0) * float(it.get("price") or 0)
+        return n, bought
 
     def context(self, i: Intent, quote: Optional[dict] = None, positions: Optional[dict] = None) -> Context:
         q = quote or ({} if i.gtt else self.quote(i))
+        if i.product == "cash":
+            held = positions if positions is not None else self.cash_holdings()
+            n, bought = self.cash_today()
+            return Context(now=self.clock(), lot=1, positions=held, bid=q.get("bid"), ask=q.get("ask"),
+                           quote_age_s=(time.monotonic() - q["at"]) if q.get("at") else None,
+                           kill_switch=self.kill_switch.exists(), orders_today=self.orders_today(),
+                           tick=self.tick(i), cash_orders_today=n, cash_bought_today=bought)
         held = positions if positions is not None else self.positions()
         lot = self.lot(i.code)
         if lot <= 0 and i.purpose != "entry":
@@ -288,12 +351,18 @@ class Gateway:
             return self._log("place", payload, Result(False, False, reasons=reasons))
         if not self.live:
             return self._log("place", payload, Result(True, False, order_id="paper"))
-        raw = self.client.place_order(
-            stock_code=i.code, exchange_code="NFO", product=i.product, action=i.action,
-            order_type="stoploss" if i.trigger else "limit", stoploss=str(i.trigger or 0), quantity=str(i.qty),
-            price=f"{i.price:.2f}", validity="day", validity_date=iso(self.clock().date()), disclosed_quantity="0",
-            expiry_date=iso(i.expiry), right=i.right, strike_price=str(int(i.strike)) if i.strike else "0",
-            user_remark="quantos")
+        if i.product == "cash":
+            raw = self.client.place_order(
+                stock_code=i.code, exchange_code="NSE", product="cash", action=i.action, order_type="limit",
+                stoploss="", quantity=str(i.qty), price=f"{i.price:.2f}", validity="day",
+                validity_date=iso(self.clock().date()), disclosed_quantity="0", user_remark="quantos")
+        else:
+            raw = self.client.place_order(
+                stock_code=i.code, exchange_code="NFO", product=i.product, action=i.action,
+                order_type="stoploss" if i.trigger else "limit", stoploss=str(i.trigger or 0), quantity=str(i.qty),
+                price=f"{i.price:.2f}", validity="day", validity_date=iso(self.clock().date()),
+                disclosed_quantity="0", expiry_date=iso(i.expiry), right=i.right,
+                strike_price=str(int(i.strike)) if i.strike else "0", user_remark="quantos")
         oid = self._order_id(raw)
         res = self._log("place", payload, Result(oid is not None, True, oid, [] if oid else [str(raw)], raw))
         if oid is None and retry and self._learn_tick(i, raw):
@@ -331,10 +400,10 @@ class Gateway:
             return self.place_oco(target, stop, held, retry=False)
         return res
 
-    def cancel(self, order_id: str) -> Result:
+    def cancel(self, order_id: str, exchange: str = "NFO") -> Result:
         if not self.live or str(order_id).startswith("paper"):
             return self._log("cancel", {"order_id": order_id}, Result(True, False, order_id))
-        raw = self.client.cancel_order(exchange_code="NFO", order_id=order_id)
+        raw = self.client.cancel_order(exchange_code=exchange, order_id=order_id)
         ok = (raw or {}).get("Status") == 200
         return self._log("cancel", {"order_id": order_id}, Result(ok, True, order_id, [] if ok else [str(raw)], raw))
 
@@ -382,8 +451,8 @@ class Gateway:
                     return sorted(ids)[0]
         return None
 
-    def status(self, order_id: str) -> dict:
-        r = self.client.get_order_detail(exchange_code="NFO", order_id=order_id) or {}
+    def status(self, order_id: str, exchange: str = "NFO") -> dict:
+        r = self.client.get_order_detail(exchange_code=exchange, order_id=order_id) or {}
         return (r.get("Success") or [{}])[0]
 
     def work(self, i: Intent, tries: int = 6, wait_s: float = 10.0,
@@ -392,6 +461,7 @@ class Gateway:
         new touch every wait_s until filled or tries run out. Never priced beyond check()'s band,
         so a gap shows up as 'not filled', not as a fill 5% away. Used for exits and spread legs."""
         last: Optional[Result] = None
+        ex = exchange_of(i)
         for n in range(tries):
             q = self.quote(i)
             touch = q.get("bid") if i.side < 0 else q.get("ask")
@@ -401,8 +471,8 @@ class Gateway:
                 continue
             leg = Intent(**{**asdict(i), "price": round_tick(touch, i.side > 0, self.tick(i))})
             if last and last.sent and last.order_id:
-                self.cancel(last.order_id)
-                if str(self.status(last.order_id).get("status", "")).lower() == "executed":
+                self.cancel(last.order_id, ex)
+                if str(self.status(last.order_id, ex).get("status", "")).lower() == "executed":
                     return last                    # filled between the check and the cancel
             last = self.place(leg, quote=q)        # positions re-read: an exit can't exceed what's held
             if not last.ok:
@@ -411,13 +481,13 @@ class Gateway:
                 return last
             for _ in range(int(wait_s)):
                 sleep(1.0)
-                st = str(self.status(last.order_id).get("status", "")).lower()
+                st = str(self.status(last.order_id, ex).get("status", "")).lower()
                 if st == "executed":
                     return last
                 if st in ("rejected", "cancelled", "expired"):
                     break
         if last and last.sent and last.order_id:
-            self.cancel(last.order_id)
+            self.cancel(last.order_id, ex)
         return Result(False, bool(last and last.sent), last.order_id if last else None,
                       [f"exit not filled after {tries} tries"] + (last.reasons if last else []))
 

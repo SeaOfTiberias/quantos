@@ -20,6 +20,15 @@ What is refused, and why:
                     stock, expiry and right (the short leg of a vertical)
   size              a futures entry's notional, or an option buy's premium, over its cap
   daily cap         more than MAX_ORDERS_PER_DAY orders sent today
+
+Cash (delivery) equity, added 2026-12-03 for the momentum go-live (docs/MOMENTUM_GOLIVE_PLAN_2027-01.md):
+
+  off by default    max_cash_order = 0 refuses every cash order until the config sets it
+  shape             expiry CASH_EXPIRY, right "others", strike 0, a plain limit (no trigger, no GTT)
+  no short          a cash buy is an entry and a cash sell is an exit of shares held (demat holdings)
+  size              one buy over max_cash_order rupees, or today's buys over max_cash_day
+  own daily count   cash orders count against max_cash_orders_per_day, never the F&O count, so a
+                    30-name basket can't use up the count the position manager's exits need
 """
 
 from __future__ import annotations
@@ -33,6 +42,18 @@ TICK = 0.05                    # the default; a contract's own tick (0.01 .. 5) 
 QUOTE_MAX_AGE_S = 30
 SESSION = (time(9, 15), time(15, 30))
 PURPOSES = ("entry", "exit", "target", "stop")
+PRODUCTS = ("futures", "options", "cash")
+CASH_EXPIRY = date(1970, 1, 1)  # cash equity has no expiry; one fixed value keeps the instrument key a 4-tuple
+# NSE price steps by price (circular of 2025): a coarser step is always a multiple of the finer ones, so pricing
+# on the coarsest plausible step is valid whichever band the exchange applies to a stock.
+CASH_TICKS = ((250, 0.05), (1000, 0.05), (5000, 0.10), (10000, 0.50), (20000, 1.00), (float("inf"), 5.00))
+
+
+def cash_tick(price: float) -> float:
+    for top, t in CASH_TICKS:
+        if price < top:
+            return t
+    return CASH_TICKS[-1][1]
 
 
 @dataclass(frozen=True)
@@ -44,12 +65,15 @@ class Limits:
     band_pct:          float = 0.01           # a marketable limit may sit this far through the touch
     far_pct:           float = 0.20           # a limit further than this from the touch is a typo
     max_orders_per_day: int = 40
+    max_cash_order:    float = 0.0            # rupees, one cash buy; 0 = cash orders off
+    max_cash_day:      float = 0.0            # rupees, all cash buys today
+    max_cash_orders_per_day: int = 120
 
 
 @dataclass(frozen=True)
 class Intent:
     account:  str
-    product:  str              # futures | options
+    product:  str              # futures | options | cash
     code:     str              # ICICI stock code
     expiry:   date
     action:   str              # buy | sell
@@ -81,6 +105,8 @@ class Context:
     kill_switch:    bool = False
     orders_today:   int = 0
     tick:           float = TICK                  # the contract's price step (SUPIND FUT is 0.10)
+    cash_orders_today: int = 0
+    cash_bought_today: float = 0.0                # rupees of cash buys already sent today
 
 
 def _on_tick(x: float, tick: float = TICK) -> bool:
@@ -104,19 +130,31 @@ def check(i: Intent, c: Context, lim: Limits = Limits()) -> list[str]:
         out.append(f"action {i.action!r}")
     if i.purpose not in PURPOSES:
         out.append(f"purpose {i.purpose!r}")
-    if i.product not in ("futures", "options"):
+    cash = i.product == "cash"
+    if i.product not in PRODUCTS:
         out.append(f"product {i.product!r}")
     if i.product == "options" and (i.right not in ("call", "put") or i.strike <= 0):
         out.append("an option needs right call/put and a strike")
+    if cash:
+        if lim.max_cash_order <= 0:
+            out.append("cash orders are off (orders.max_cash_order is not set)")
+        if i.expiry != CASH_EXPIRY or i.right != "others" or i.strike:
+            out.append("a cash order has no expiry, right or strike")
+        if i.trigger is not None or i.gtt:
+            out.append("a cash order is a plain limit (no trigger, no GTT)")
+        if i.purpose not in ("entry", "exit") or (i.purpose == "entry") != (i.side > 0):
+            out.append("a cash buy must be an entry and a cash sell an exit (no short selling)")
     if c.lot <= 0 or i.qty <= 0 or i.qty % c.lot:
         out.append(f"qty {i.qty} is not a positive multiple of the lot {c.lot}")
-    elif i.qty // c.lot > lim.max_lots:
+    elif not cash and i.qty // c.lot > lim.max_lots:
         out.append(f"{i.qty // c.lot} lots is over the cap of {lim.max_lots}")
     if i.price <= 0 or not _on_tick(i.price, c.tick):
         out.append(f"price {i.price} must be positive and on the {c.tick:g} tick")
     if i.trigger is not None and (i.trigger <= 0 or not _on_tick(i.trigger, c.tick)):
         out.append(f"trigger {i.trigger} must be positive and on the {c.tick:g} tick")
-    if c.orders_today >= lim.max_orders_per_day:
+    if cash and c.cash_orders_today >= lim.max_cash_orders_per_day:
+        out.append(f"{c.cash_orders_today} cash orders sent today, the cap is {lim.max_cash_orders_per_day}")
+    if not cash and c.orders_today >= lim.max_orders_per_day:
         out.append(f"{c.orders_today} orders sent today, the cap is {lim.max_orders_per_day}")
     if out:
         return out
@@ -162,4 +200,9 @@ def check(i: Intent, c: Context, lim: Limits = Limits()) -> list[str]:
             out.append(f"futures notional ₹{value:,.0f} over the cap ₹{lim.max_fut_notional:,.0f}")
         if i.product == "options" and i.side > 0 and value > lim.max_opt_premium:
             out.append(f"option premium ₹{value:,.0f} over the cap ₹{lim.max_opt_premium:,.0f}")
+        if cash and value > lim.max_cash_order:
+            out.append(f"cash buy ₹{value:,.0f} over the per-order cap ₹{lim.max_cash_order:,.0f}")
+        if cash and c.cash_bought_today + value > lim.max_cash_day:
+            out.append(f"cash buys today would reach ₹{c.cash_bought_today + value:,.0f}, "
+                       f"over the daily cap ₹{lim.max_cash_day:,.0f}")
     return out
