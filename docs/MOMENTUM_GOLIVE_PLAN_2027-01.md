@@ -16,7 +16,7 @@
 |---|---|---|
 | U1 | Capital for the live book. Worst fall in the backtest: -30% (v1), -18 to -23% (trend half). With 30 names at equal weight, below ~Rs 3 lakh whole-share rounding leaves high-priced names badly under- or over-weight. | open |
 | U2 | Which ICICI account. Never the son's account (SEBI family rule). | open |
-| U3 | Which book goes live: v1, or v1 + trend half. | open |
+| U3 | Which book goes live: v1, or v1 + trend half. | **v1** (user, 2026-12-03). Numbers 2011-01..2026-10, next-open fills, costs, cash at 0%: v1 +32.4%/yr, Sharpe 1.33, worst fall -30%; trend half +28.5%/yr, Sharpe 1.40, worst fall -24%; worst 12 months -25% vs -24%, longest under water 23 vs 24 months; trend half went half 18 times, v1 rose in 14 of them. Trend half stays a paper book (forward test only). Draft with `--variant v1`. |
 | U4 | Live on 1 Jan or 4 Jan. | open (target 4 Jan) |
 | U5 | Go-ahead in the session before the first live order. The trading pause is lifted for this rule only. | open |
 
