@@ -224,6 +224,20 @@ class Gateway:
             self._syms[code] = str(names.get("exchange_stock_code") or code).upper()
         return self._syms[code]
 
+    def icici_code(self, symbol: str) -> Optional[str]:
+        """NSE symbol -> ICICI code (SUPREMEIND -> SUPIND). Breeze's get_names matches the NSE symbol OR
+        ICICI's short name, so the answer is kept only when its NSE symbol is exactly `symbol`; else None."""
+        symbol = symbol.upper()
+        try:
+            n = self.client.get_names(exchange_code="NSE", stock_code=symbol) or {}
+        except Exception:
+            return None
+        code = str(n.get("isec_stock_code") or "").strip().upper()
+        if not code or str(n.get("exchange_stock_code") or "").strip().upper() != symbol:
+            return None
+        self._syms[code] = symbol
+        return code
+
     def tick(self, i: Intent) -> float:
         """The contract's price step: Fyers' master, else what ICICI last told us, else TICK."""
         key = i.instrument
