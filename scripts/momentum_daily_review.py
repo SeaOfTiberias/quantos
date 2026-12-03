@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Daily review of the momentum paper books (core/momentum/review.py), every weekday at 20:45 IST after both books
+Daily review of the momentum paper books (core/momentum/review.py) plus the live book check (core/momentum/recon.py, G4), every weekday at 20:45 IST after both books
 step (deploy/systemd/quantos-momentum-review.timer). Saves ~/.quantos/momentum_review/<date>.txt and sends it
 to Telegram. Exit 1 if a book failed to step tonight, so the job watchdog sees it.
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
 from datetime import date
 from pathlib import Path
@@ -19,11 +20,39 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core.market_map.index_bars import IndexBars  # noqa: E402
 from core.market_map.l1_store import Store  # noqa: E402
-from core.momentum import review, vol_momentum as vm  # noqa: E402
+from core.momentum import basket as bk, recon, review, vol_momentum as vm  # noqa: E402
 from run_paper_momentum_v1 import STATES  # noqa: E402
 
 GOLIVE = date(2027, 1, 4)            # user's target 2026-12-03; docs/MOMENTUM_GOLIVE_PLAN_2027-01.md
 OUT = Path.home() / ".quantos" / "momentum_review"
+
+
+def demat_holdings():
+    """ICICI demat holdings, ICICI code -> shares, or None (no session / read failed): never guessed."""
+    try:
+        from agent.auth import breeze_auth
+        from core.orders.gateway import Gateway
+        held = Gateway(breeze_auth.connect(), live=False).cash_holdings()
+        return {k[0]: v for k, v in held.items()}
+    except Exception as e:
+        print(f"demat not read: {type(e).__name__}", file=sys.stderr)
+        return None
+
+
+def recon_lines(d) -> list[str]:
+    """G4: the live book and the paper rehearsal book against this month's basket (live: and the demat)."""
+    month = d.strftime("%Y-%m")
+    out = ["LIVE BOOK CHECK"]
+    for live, label in ((True, "live book"), (False, "rehearsal book (paper)")):
+        P = bk.paths(live)
+        book = bk.LiveBook.load(P["book"])
+        if book is None and not live:
+            continue
+        p = P["basket"](month)
+        basket = json.loads(p.read_text()) if p.exists() else None
+        demat = demat_holdings() if (live and book is not None) else None
+        out += recon.fmt(label, recon.reconcile(book, basket, month, demat))
+    return out
 
 
 def main(argv=None) -> int:
@@ -40,6 +69,10 @@ def main(argv=None) -> int:
     ib = IndexBars()
     r = review.build(store, books, ib.load("NIFTY"), ib.load("NIFTY200MOM30"), d, prev, golive=GOLIVE)
     text = review.fmt(r)
+    try:
+        text += "\n" + "\n".join(recon_lines(d))
+    except Exception as e:                           # the paper review still goes out
+        text += f"\nLIVE BOOK CHECK failed: {type(e).__name__}: {e}"
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{d}.txt").write_text(text + "\n", encoding="utf-8")
     sys.stdout.buffer.write((text + "\n").encode("utf-8"))
