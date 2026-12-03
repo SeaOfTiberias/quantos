@@ -7,8 +7,7 @@
 ## Date
 
 - 1 Jan 2027 is a Friday and NSE normally trades on New Year's Day, so that is the first session of the year and the paper books' January rebalance.
-- The user's target is **Mon 4 Jan 2027**. Going live on the 4th means the live book buys the same January list (signal: 31 Dec close) one session after the paper books.
-- Going live on the 1st instead lines the live book up with paper exactly. **User to choose.**
+- **Decided: Fri 1 Jan 2027** (U4, user 2026-12-03). The live book buys the January list (signal: 31 Dec close) on the same session as the paper books, so live and paper line up exactly.
 
 ## Decisions only the user makes (CLAUDE.md: capital, account, pause)
 
