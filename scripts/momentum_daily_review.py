@@ -23,7 +23,7 @@ from core.market_map.l1_store import Store  # noqa: E402
 from core.momentum import basket as bk, recon, review, vol_momentum as vm  # noqa: E402
 from run_paper_momentum_v1 import STATES  # noqa: E402
 
-GOLIVE = date(2027, 1, 4)            # user's target 2026-12-03; docs/MOMENTUM_GOLIVE_PLAN_2027-01.md
+GOLIVE = date(2027, 1, 1)            # user's go-live day (U4, 2026-12-03); docs/MOMENTUM_GOLIVE_PLAN_2027-01.md
 OUT = Path.home() / ".quantos" / "momentum_review"
 
 
