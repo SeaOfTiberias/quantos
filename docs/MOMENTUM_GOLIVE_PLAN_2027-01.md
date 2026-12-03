@@ -18,7 +18,7 @@
 | U2 | Which ICICI account. Never the son's account (SEBI family rule). | **The user's wife's ICICI Direct account** (user, 2026-12-03) = `icici-spouse`, the gateway's only allowed account. |
 | U3 | Which book goes live: v1, or v1 + trend half. | **v1** (user, 2026-12-03). Numbers 2011-01..2026-10, next-open fills, costs, cash at 0%: v1 +32.4%/yr, Sharpe 1.33, worst fall -30%; trend half +28.5%/yr, Sharpe 1.40, worst fall -24%; worst 12 months -25% vs -24%, longest under water 23 vs 24 months; trend half went half 18 times, v1 rose in 14 of them. Trend half stays a paper book (forward test only). Draft with `--variant v1`. |
 | U4 | Live on 1 Jan or 4 Jan. | **Fri 1 Jan 2027** (user, 2026-12-03), with the paper books' January rebalance. If NSE's 2027 holiday list (due mid-December) closes 1 Jan, the first session of January. |
-| U5 | Go-ahead in the session before the first live order. The trading pause is lifted for this rule only. | open |
+| U5 | Go-ahead in the session before the first live order. The trading pause is lifted for this rule only. | **Pause lifted for momentum v1** (user, 2026-12-03), subject to the go/no-go. On the morning of 1 Jan Claude runs the go/no-go and asks "go?" once before drafting the live basket. |
 
 ## Build and checks (Claude), with tracker
 
