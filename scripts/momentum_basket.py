@@ -10,7 +10,7 @@ Live momentum basket (go-live plan G3): code drafts, code checks, the user relea
   momentum_basket.py release [--month YYYY-MM] [--yes]     without --yes: shows the lines, sends nothing
   momentum_basket.py sync [--month YYYY-MM]                books fills into the live book
 
-orders.live in agent/config.yaml decides live or paper (paper = the rehearsal: its own book and baskets,
+orders.live in agent/config.yaml decides live or paper; --paper forces paper (the rehearsal: its own book and baskets,
 ~/.quantos/live_momentum/*.paper.json). Cash orders stay refused until orders.max_cash_order and
 orders.max_cash_day are set (from the user's capital decision U1). The kill switch stops everything.
 """
@@ -40,11 +40,11 @@ def now_ist() -> datetime:
     return datetime.now(IST)
 
 
-def gateway(required: bool):
+def gateway(required: bool, paper: bool = False):
     from agent.auth import breeze_auth
     from qorder import ACCOUNT, orders_cfg
     cfg = orders_cfg()
-    live = bool(cfg.get("live"))
+    live = bool(cfg.get("live")) and not paper          # --paper can only make it safer, never live
     try:
         client = breeze_auth.connect()
     except Exception as e:
@@ -86,7 +86,7 @@ def cmd_draft(a) -> int:
     from run_paper_momentum_v1 import STATES
     store = Store()
     month, asof, final = signal_month(store, a.month)
-    gw, live, _ = gateway(required=a.prices == "live")
+    gw, live, _ = gateway(required=a.prices == "live", paper=a.paper)
     P = bk.paths(live)
     book = bk.LiveBook.load(P["book"])
     if book is None:
@@ -170,7 +170,7 @@ def latest(live: bool, month: str | None) -> tuple[Path, dict]:
 
 def cmd_show(a) -> int:
     from qorder import orders_cfg
-    live = bool(orders_cfg().get("live"))
+    live = bool(orders_cfg().get("live")) and not a.paper
     p, b = latest(live, a.month)
     print(bk.fmt(b))
     book = bk.LiveBook.load(bk.paths(live)["book"])
@@ -181,7 +181,7 @@ def cmd_show(a) -> int:
 
 
 def cmd_release(a) -> int:
-    gw, live, account = gateway(required=True)
+    gw, live, account = gateway(required=True, paper=a.paper)
     p, b = latest(live, a.month)
     why = bk.releasable(b, now_ist())
     if why:
@@ -201,7 +201,7 @@ def cmd_release(a) -> int:
 
 
 def cmd_sync(a) -> int:
-    gw, live, _ = gateway(required=True)
+    gw, live, _ = gateway(required=True, paper=a.paper)
     p, b = latest(live, a.month)
     P = bk.paths(live)
     book = bk.LiveBook.load(P["book"])
@@ -221,9 +221,11 @@ def main(argv=None) -> int:
     d.add_argument("--capital", type=float)
     d.add_argument("--prices", choices=("close", "live"), default="close")
     d.add_argument("--month")
+    d.add_argument("--paper", action="store_true")
     for name in ("show", "release", "sync"):
         p = sub.add_parser(name)
         p.add_argument("--month")
+        p.add_argument("--paper", action="store_true")
         if name == "release":
             p.add_argument("--yes", action="store_true")
     a = ap.parse_args(argv)
