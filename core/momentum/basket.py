@@ -216,8 +216,11 @@ def release(b: dict, gw, account: str, now: datetime) -> dict:
 
 def filled_qty(detail: dict, qty: int) -> tuple[int, Optional[float], bool]:
     """(shares filled, average price, final?) from Breeze's order detail.
-    Field names (status, quantity, pending_quantity, average_price) are checked against the live account
-    in G5; an unknown shape reads as 0 filled, not final, so nothing is booked on a guess."""
+    Fields checked on the live account 2026-12-03 (G5; NFO and NSE cash orders, list and detail alike):
+    status "Executed"/"Cancelled", quantity, pending_quantity, cancelled_quantity, average_price.
+    Executed: pending 0, average set. Cancelled with no fill: pending = cancelled = quantity. Filled is
+    quantity - max(pending, cancelled), so a partly filled cancelled order is never over-booked whichever
+    field ICICI reduces. An unknown shape reads as 0 filled, not final: nothing is booked on a guess."""
     st = str(detail.get("status") or "").lower()
     avg = float(detail.get("average_price") or 0) or None
     if st == "executed":
@@ -225,9 +228,10 @@ def filled_qty(detail: dict, qty: int) -> tuple[int, Optional[float], bool]:
     try:
         pend = int(float(detail.get("pending_quantity")))
         q = int(float(detail.get("quantity") or qty))
+        canc = int(float(detail.get("cancelled_quantity") or 0))
     except (TypeError, ValueError):
         return 0, None, st in ("rejected",)
-    done = max(q - pend, 0) if st not in ("rejected",) else 0
+    done = max(q - max(pend, canc), 0) if st not in ("rejected",) else 0
     return min(done, qty), avg, st in ("rejected", "cancelled", "canceled", "expired")
 
 

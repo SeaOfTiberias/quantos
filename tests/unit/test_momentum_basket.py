@@ -146,6 +146,19 @@ def test_live_sync_books_partial_fills_once():
     assert lb.shares() == {"INFY": 100}
 
 
+def test_cancelled_orders_use_the_shapes_seen_on_the_live_account():
+    # 2026-12-03, ICICI order list: a cancelled unfilled order has pending = cancelled = quantity
+    assert bk.filled_qty({"status": "Cancelled", "quantity": "50", "pending_quantity": "50",
+                          "cancelled_quantity": "50", "average_price": "0"}, 50) == (0, None, True)
+    # partly filled then cancelled: 30 filled whichever field ICICI reduces
+    for pend, canc in (("20", "20"), ("20", "0"), ("0", "20"), ("20", "50")):
+        got = bk.filled_qty({"status": "Cancelled", "quantity": "50", "pending_quantity": pend,
+                             "cancelled_quantity": canc, "average_price": "101"}, 50)
+        assert got[0] <= 30 and got[2]
+    assert bk.filled_qty({"status": "Executed", "quantity": "50", "pending_quantity": "0",
+                          "cancelled_quantity": "0", "average_price": "101.5"}, 50) == (50, 101.5, True)
+
+
 def test_an_unknown_order_detail_books_nothing():
     assert bk.filled_qty({"status": "weird"}, 10) == (0, None, False)
     assert bk.filled_qty({"status": "Rejected", "quantity": "10", "pending_quantity": "10"}, 10)[0::2] == (0, True)
