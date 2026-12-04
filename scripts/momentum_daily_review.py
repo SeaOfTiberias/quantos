@@ -12,7 +12,7 @@ import argparse
 import asyncio
 import json
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -71,6 +71,16 @@ def main(argv=None) -> int:
         return 0
     books = {"v1": vm.Book.load(STATES["v1"]), "trend half": vm.Book.load(STATES["trend_half"])}
     ib = IndexBars()
+    # The index bars are otherwise refreshed by quantos-book at 21:30 IST, after this review (20:45 IST),
+    # so the day's NIFTY / Momentum 30 lines read n/a (seen 2026-12-03). Fetch any missing days up to d
+    # first; idempotent (stored days are skipped), and a failure leaves the lines n/a, never guessed.
+    try:
+        il = ib.last_session()
+        if il is None or il < d:
+            ib.refresh((il + timedelta(days=1)) if il else d - timedelta(days=30), d, pause=0.2,
+                       log=lambda m: print(m, file=sys.stderr))
+    except Exception as e:
+        print(f"index bars not refreshed: {type(e).__name__}: {e}", file=sys.stderr)
     r = review.build(store, books, ib.load("NIFTY"), ib.load("NIFTY200MOM30"), d, prev, golive=GOLIVE)
     text = review.fmt(r)
     try:
