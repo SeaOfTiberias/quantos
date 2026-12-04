@@ -39,7 +39,7 @@ def demat_holdings():
         return None
 
 
-def recon_lines(d) -> list[str]:
+def recon_lines(d, store=None) -> list[str]:
     """G4: the live book and the paper rehearsal book against this month's basket (live: and the demat)."""
     month = d.strftime("%Y-%m")
     out = ["LIVE BOOK CHECK"]
@@ -51,7 +51,11 @@ def recon_lines(d) -> list[str]:
         p = P["basket"](month)
         basket = json.loads(p.read_text()) if p.exists() else None
         demat = demat_holdings() if (live and book is not None) else None
-        out += recon.fmt(label, recon.reconcile(book, basket, month, demat))
+        corp = None
+        if book is not None and store is not None:          # G7: reported here, applied by draft/sync
+            acts = store.actions()
+            corp = bk.corp_check(book, acts, {s: store.adjusted(s, acts)[1] for s in book.shares()}, d.isoformat())
+        out += recon.fmt(label, recon.reconcile(book, basket, month, demat, corp))
     return out
 
 
@@ -70,7 +74,7 @@ def main(argv=None) -> int:
     r = review.build(store, books, ib.load("NIFTY"), ib.load("NIFTY200MOM30"), d, prev, golive=GOLIVE)
     text = review.fmt(r)
     try:
-        text += "\n" + "\n".join(recon_lines(d))
+        text += "\n" + "\n".join(recon_lines(d, store))
     except Exception as e:                           # the paper review still goes out
         text += f"\nLIVE BOOK CHECK failed: {type(e).__name__}: {e}"
     OUT.mkdir(parents=True, exist_ok=True)

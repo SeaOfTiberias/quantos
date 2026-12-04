@@ -65,6 +65,7 @@ class LiveBook:
     cash: float
     holdings: dict = field(default_factory=dict)    # sym -> {"code": ICICI code, "shares": int}
     fills: list = field(default_factory=list)       # [{"date", "sym", "action", "qty", "price", "order_id"}]
+    corp: list = field(default_factory=list)        # [{"sym", "ex", "factor", "added", "source", "purpose", "on"}] (G7)
 
     @classmethod
     def load(cls, path: Path) -> Optional["LiveBook"]:
@@ -93,6 +94,104 @@ class LiveBook:
                            "order_id": order_id})
         if h["shares"] <= 0:
             self.holdings.pop(sym)
+
+
+# ── corporate actions on the book (go-live G7) ──────────────────────────────
+#
+# A split or bonus changes how many shares the book holds; the book only knows the shares its fills put
+# there, so without this a split held name reads as 1/5 or 1/10 of its target and the next draft buys
+# 4-9x too much. Known actions (the L1 store's actions.json, from NSE's daily corporate-action file,
+# factor = old shares / new shares, e.g. 0.2 for a 1:5 split, 0.5 for a 1:1 bonus) are applied to
+# the shares held before the ex-date, rounded down (NSE pays bonus fractions in cash). A drop the store
+# can't explain (a demerger, or an action missing from the file) blocks drafting until the user records
+# it with `momentum_basket.py corp`. Arithmetic only; dates are ISO strings.
+
+def position_start(book: LiveBook, sym: str) -> Optional[str]:
+    """Date the current holding run of `sym` began (the fill that took it from 0 shares), or None."""
+    n, start = 0, None
+    events = sorted([(f["date"], 0, f["qty"] if f["action"] == "buy" else -f["qty"]) for f in book.fills
+                     if f["sym"] == sym] + [(c["ex"], 1, c["added"]) for c in book.corp if c["sym"] == sym])
+    for d, _, q in events:
+        if n <= 0 and q > 0:
+            start = d
+        n += q
+    return start if n > 0 else None
+
+
+def held_before(book: LiveBook, sym: str, ex: str) -> int:
+    """Shares of `sym` the book held at the close before `ex`: fills dated before ex, plus earlier adjustments."""
+    n = sum((f["qty"] if f["action"] == "buy" else -f["qty"]) for f in book.fills if f["sym"] == sym and f["date"] < ex)
+    return n + sum(c["added"] for c in book.corp if c["sym"] == sym and c["ex"] < ex)
+
+
+def _added(held: int, factor: float) -> tuple[int, bool]:
+    """(shares to add, a fraction was dropped?) when `held` shares go through an action with `factor`."""
+    new = held / factor
+    whole = math.floor(new + 1e-9)
+    return whole - held, new - whole > 1e-6
+
+
+def corp_check(book: LiveBook, actions: dict, gaps: dict, today: str) -> dict:
+    """What corporate actions mean for the book today, without changing it.
+    actions: sym -> [{"ex", "factor", "purpose", ...}] (Store.actions()).
+    gaps: sym -> [{"date", "move", ...}] (Store.adjusted(sym)[1]: drops the store can't explain).
+    Returns {"apply": [record], "block": [str], "upcoming": [str], "notes": [str]}; records in ex order."""
+    out = {"apply": [], "block": [], "upcoming": [], "notes": []}
+    for sym in sorted(book.shares()):
+        start = position_start(book, sym)
+        done = {(c["ex"], round(float(c["factor"]), 6)) for c in book.corp if c["sym"] == sym}
+        known_ex = {c["ex"] for c in book.corp if c["sym"] == sym}
+        pending = 0                                  # adjustments found in this call, for later actions
+        for a in sorted(actions.get(sym, []), key=lambda a: a["ex"]):
+            ex, f = a["ex"], float(a["factor"])
+            if start is None or ex <= start or (ex, round(f, 6)) in done or not 0 < f < 1e6:
+                continue
+            if ex > today:
+                out["upcoming"].append(f"{sym}: {a.get('purpose', 'action')} x{f:g} ex {ex}: the book adjusts on the ex-date")
+                continue
+            held = held_before(book, sym, ex) + pending
+            if held <= 0:
+                continue
+            add, frac = _added(held, f)
+            pending += add
+            known_ex.add(ex)
+            out["apply"].append({"sym": sym, "ex": ex, "factor": f, "added": add, "source": a.get("source", "store"),
+                                 "purpose": a.get("purpose", ""), "on": today})
+            if frac:
+                out["notes"].append(f"{sym}: {held} shares x{1 / f:g} leaves a fraction: rounded down (paid in cash)")
+        for g in gaps.get(sym, []):
+            gd = str(g["date"])[:10]
+            if start is not None and gd > start and gd not in known_ex:
+                out["block"].append(f"{sym}: unexplained {float(g['move']):+.0%} open on {gd} (demerger, or a split NSE's "
+                                    f"file missed): record it with `momentum_basket.py corp --sym {sym} --ex {gd} --factor F`")
+    return out
+
+
+def apply_corp(book: LiveBook, records: list[dict]) -> list[str]:
+    """Apply corp_check's records to the book (idempotent by sym, ex, factor). Returns one note per change."""
+    notes = []
+    for r in records:
+        key = (r["sym"], r["ex"], round(float(r["factor"]), 6))
+        if any((c["sym"], c["ex"], round(float(c["factor"]), 6)) == key for c in book.corp):
+            continue
+        book.corp.append(dict(r))
+        if r["added"] and r["sym"] in book.holdings:
+            h = book.holdings[r["sym"]]
+            before = int(h["shares"])
+            h["shares"] = before + int(r["added"])
+            notes.append(f"{r['sym']}: {before} -> {h['shares']} shares (x{1 / r['factor']:g}, ex {r['ex']}, {r['source']})")
+        else:
+            notes.append(f"{r['sym']}: ex {r['ex']} x{1 / r['factor']:g} recorded, shares unchanged")
+    return notes
+
+
+def price_on_today_basis(raw_close: float, actions: list[dict], asof: str, today: str) -> float:
+    """A close from `asof` on the share basis of `today`: scaled by every action with asof < ex <= today."""
+    p = raw_close
+    for a in actions:
+        if asof < a["ex"] <= today:
+            p *= float(a["factor"])
+    return p
 
 
 # ── sizing ───────────────────────────────────────────────────────────────────
@@ -249,7 +348,10 @@ def sync(b: dict, gw, book: LiveBook, today: str) -> list[str]:
             got, avg, final = filled_qty(gw.status(o["order_id"], "NSE"), x["qty"])
         new = got - int(o.get("filled") or 0)
         if new > 0:
-            book.apply_fill(x["sym"], x["code"], x["action"], new, avg or o["price"], today, o.get("order_id"))
+            # a day order fills on the day it was placed: book it on that date, not the day sync ran, so a
+            # split's ex-date the next morning can't put a pre-split fill on the post-split side (G7)
+            when = str(o.get("at") or today)[:10]
+            book.apply_fill(x["sym"], x["code"], x["action"], new, avg or o["price"], when, o.get("order_id"))
             o["filled"] = got
         o["final"] = final
         o["state"] = (f"filled {got}/{x['qty']}" if got else ("closed unfilled" if final else "open")) \

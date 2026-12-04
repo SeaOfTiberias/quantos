@@ -56,7 +56,7 @@ def test_a_name_that_left_the_list_but_is_still_held():
 def test_demat_short_of_the_book_is_a_gap_but_extra_demat_is_not():
     b = basket([], ["AAA", "BBB"])
     g = recon.reconcile(book(AAA=10, BBB=5), b, "2027-01", {"AAACO": 7, "BBBCO": 50})["gaps"]
-    assert g == ["AAA: demat 7 < book 10 (sold outside the basket, or not settled)"]
+    assert g == ["AAA: demat 7 < book 10 (sold outside the basket, not settled, or split/bonus shares not credited yet)"]
 
 
 def test_missing_month_basket_and_unread_demat_are_said_out_loud():

@@ -17,19 +17,31 @@ from core.momentum.basket import LiveBook
 
 
 def reconcile(book: Optional[LiveBook], basket: Optional[dict], month: str,
-              demat: Optional[dict] = None) -> dict:
-    """demat: ICICI code -> shares, or None if it could not be read. Returns
-    {"state": "not started" | "ok" | "gaps", "gaps": [str], "names": int, "demat_read": bool}."""
+              demat: Optional[dict] = None, corp: Optional[dict] = None) -> dict:
+    """demat: ICICI code -> shares, or None if it could not be read. corp: basket.corp_check(...) for the
+    book today, or None (G7: not applied here, only reported). Returns
+    {"state": "not started" | "ok" | "gaps", "gaps": [str], "names": int, "demat_read": bool, "info": [str]}."""
     if book is None:
-        return {"state": "not started", "gaps": [], "names": 0, "demat_read": demat is not None}
+        return {"state": "not started", "gaps": [], "names": 0, "demat_read": demat is not None, "info": []}
     held = book.shares()
     gaps: list[str] = []
+    info: list[str] = []
+    if corp:
+        for r in corp["apply"]:
+            gaps.append(f"{r['sym']}: {r['purpose'] or 'action'} x{1 / r['factor']:g} went ex {r['ex']}: the book still "
+                        f"counts pre-action shares (+{r['added']} pending); the next draft or sync applies it")
+        gaps += corp["block"]
+        info += corp["upcoming"] + corp["notes"]
     if basket is None or basket.get("month") != month:
         gaps.append(f"no basket drafted for {month}")
         targets, want = [], {}
     else:
         targets = list(basket.get("targets") or [])
         want = {x["sym"]: x["target_qty"] for x in basket["lines"] if x.get("target_qty") is not None}
+        drafted = str(basket.get("drafted_at") or "")[:10]
+        for c in book.corp:                    # a split after the draft: the target is on the old share basis
+            if c["sym"] in want and c["ex"] > drafted and c["added"]:
+                want[c["sym"]] = int(want[c["sym"]] / float(c["factor"]) + 1e-9)
         for x in basket["lines"]:
             o = x.get("order") or {}
             if o.get("ok") and not o.get("final"):
@@ -52,8 +64,10 @@ def reconcile(book: Optional[LiveBook], basket: Optional[dict], month: str,
             code = book.holdings[s]["code"]
             d = int(demat.get(code, 0))
             if d < n:
-                gaps.append(f"{s}: demat {d} < book {n} (sold outside the basket, or not settled)")
-    return {"state": "gaps" if gaps else "ok", "gaps": gaps, "names": len(held), "demat_read": demat is not None}
+                gaps.append(f"{s}: demat {d} < book {n} (sold outside the basket, not settled, or split/bonus shares "
+                            f"not credited yet)")
+    return {"state": "gaps" if gaps else "ok", "gaps": gaps, "names": len(held), "demat_read": demat is not None,
+            "info": info}
 
 
 def fmt(label: str, r: dict) -> list[str]:
@@ -61,4 +75,4 @@ def fmt(label: str, r: dict) -> list[str]:
         return [f"- {label}: not started"]
     src = "book vs target vs demat" if r["demat_read"] else "book vs target (demat NOT read)"
     head = f"- {label}: {r['names']} names, {src}: " + ("all agree" if r["state"] == "ok" else f"{len(r['gaps'])} gap(s)")
-    return [head] + [f"    !! {g}" for g in r["gaps"]]
+    return [head] + [f"    !! {g}" for g in r["gaps"]] + [f"    .. {i}" for i in r.get("info", [])]

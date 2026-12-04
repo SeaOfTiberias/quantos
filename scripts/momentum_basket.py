@@ -9,6 +9,10 @@ Live momentum basket (go-live plan G3): code drafts, code checks, the user relea
   momentum_basket.py show [--month YYYY-MM]
   momentum_basket.py release [--month YYYY-MM] [--yes]     without --yes: shows the lines, sends nothing
   momentum_basket.py sync [--month YYYY-MM]                books fills into the live book
+  momentum_basket.py corp --sym SYM --ex YYYY-MM-DD --factor F [--note TEXT]
+      records a corporate action the store could not explain (G7): F = old shares / new shares
+      (0.2 for a 1:5 split, 0.5 for a 1:1 bonus, 1 for a demerger: shares unchanged; the new company's
+      shares stay in the demat outside the book). Draft and sync apply the store's known splits/bonuses by themselves.
 
 orders.live in agent/config.yaml decides live or paper; --paper forces paper (the rehearsal: its own book and baskets,
 ~/.quantos/live_momentum/*.paper.json). Cash orders stay refused until orders.max_cash_order and
@@ -70,6 +74,23 @@ def signal_month(store, month: str | None) -> tuple[str, date, bool]:
     return month, asof, final
 
 
+def corp_for(store, book: bk.LiveBook, today: str) -> dict:
+    """G7: the store's actions and unexplained drops for the book's names -> basket.corp_check."""
+    acts = store.actions()
+    gaps = {s: store.adjusted(s, acts)[1] for s in book.shares()}
+    return bk.corp_check(book, acts, gaps, today)
+
+
+def apply_corp_or_block(store, book: bk.LiveBook, today: str) -> bool:
+    """Apply known splits/bonuses to the book; print and return False if a drop is unexplained."""
+    c = corp_for(store, book, today)
+    for n in bk.apply_corp(book, c["apply"]) + c["notes"] + c["upcoming"]:
+        print("corp:", n)
+    for b in c["block"]:
+        print("BLOCKED:", b)
+    return not c["block"]
+
+
 def load_codes() -> dict:
     try:
         return json.loads(CODES.read_text())
@@ -100,6 +121,13 @@ def cmd_draft(a) -> int:
     if book.variant != a.variant:
         print(f"The book runs {book.variant}, not {a.variant}.")
         return 1
+    today = now_ist().date().isoformat()
+    if P["book"].exists():
+        ok = apply_corp_or_block(store, book, today)
+        book.save(P["book"])
+        if not ok:
+            print("Not drafted: record the unexplained action(s) above first.")
+            return 1
     out = basket_path(live, month)
     if out.exists():
         old = json.loads(out.read_text())
@@ -133,12 +161,12 @@ def cmd_draft(a) -> int:
                                     qty=1, price=1.0, purpose="entry"))
                 prices[s] = q.get("ltp") or q.get("ask")
     else:
-        prices = {}
+        prices, acts = {}, store.actions()
         for s in names:
             r = store.read_raw(s)
             r = r[r["date"] <= pd.Timestamp(asof)]
-            if len(r):
-                prices[s] = float(r["c"].iat[-1])
+            if len(r):                          # the close on today's share basis (a split since asof, G7)
+                prices[s] = bk.price_on_today_basis(float(r["c"].iat[-1]), acts.get(s, []), asof.isoformat(), today)
     b = bk.draft(month, a.variant, asof, exposure, targets, prices, a.prices, book, codes, now_ist())
     if not final:
         b["flags"].insert(0, f"signal session {asof} is not the month's last close yet: the list can still change")
@@ -205,11 +233,41 @@ def cmd_sync(a) -> int:
     p, b = latest(live, a.month)
     P = bk.paths(live)
     book = bk.LiveBook.load(P["book"])
-    notes = bk.sync(b, gw, book, now_ist().date().isoformat())
+    from core.market_map.l1_store import Store
+    today = now_ist().date().isoformat()
+    notes = bk.sync(b, gw, book, today)
+    apply_corp_or_block(Store(), book, today)
     book.save(P["book"])
     bk._write_private(p, b)
     print("\n".join(notes) or "nothing released")
     print(f"book: cash Rs{book.cash:,.0f}, {len(book.shares())} names")
+    return 0
+
+
+def cmd_corp(a) -> int:
+    """Record an action the store could not explain (G7). Bookkeeping only: no order is sent."""
+    from qorder import orders_cfg
+    live = bool(orders_cfg().get("live")) and not a.paper
+    P = bk.paths(live)
+    book = bk.LiveBook.load(P["book"])
+    if book is None or a.sym not in book.shares():
+        print(f"{a.sym} is not in the {'live' if live else 'paper'} book.")
+        return 1
+    if not 0 < a.factor <= 1:
+        print("factor = old shares / new shares, between 0 and 1 (1 = demerger, shares unchanged).")
+        return 1
+    today = now_ist().date().isoformat()
+    held = bk.held_before(book, a.sym, a.ex)
+    add, frac = bk._added(held, a.factor)
+    rec = {"sym": a.sym, "ex": a.ex, "factor": a.factor, "added": add, "source": "user",
+           "purpose": a.note or ("demerger (shares unchanged)" if a.factor == 1 else "split/bonus"), "on": today}
+    for n in bk.apply_corp(book, [rec]):
+        print("corp:", n)
+    if frac:
+        print(f"corp: a fraction of a share was rounded down (paid in cash)")
+    if a.factor == 1:
+        print("The demerged company's shares are in the demat but not in the book: the basket never trades them.")
+    book.save(P["book"])
     return 0
 
 
@@ -228,8 +286,15 @@ def main(argv=None) -> int:
         p.add_argument("--paper", action="store_true")
         if name == "release":
             p.add_argument("--yes", action="store_true")
+    c = sub.add_parser("corp")
+    c.add_argument("--sym", required=True)
+    c.add_argument("--ex", required=True)
+    c.add_argument("--factor", type=float, required=True)
+    c.add_argument("--note")
+    c.add_argument("--paper", action="store_true")
     a = ap.parse_args(argv)
-    return {"draft": cmd_draft, "show": cmd_show, "release": cmd_release, "sync": cmd_sync}[a.cmd](a)
+    return {"draft": cmd_draft, "show": cmd_show, "release": cmd_release, "sync": cmd_sync,
+            "corp": cmd_corp}[a.cmd](a)
 
 
 if __name__ == "__main__":
