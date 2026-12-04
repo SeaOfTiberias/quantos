@@ -103,14 +103,15 @@ class Stock:
         return bcd, bfd
 
 
-def load_stocks():
+def load_stocks(actions: dict | None = None):
+    """actions: a full {sym: [action]} map to adjust with instead of the snapshot's actions.json."""
     st = Store(SNAP)
     etfs = st.etfs()
     stocks, vals, eq = {}, {}, {}
     for sym in st.symbols():
         if sym in etfs:
             continue
-        df, _ = st.adjusted(sym)
+        df, _ = st.adjusted(sym, actions)
         if df is None or df.empty:
             continue
         df = df[df["date"] >= "2009-06-01"]

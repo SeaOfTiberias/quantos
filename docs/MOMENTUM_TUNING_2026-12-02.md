@@ -197,3 +197,19 @@ Full table: `research/momentum/round3_results_2026-12-02.md` (`scripts/momentum_
 - With trend half, every signal's 2019-26 worst fall is about -17% to -18%. The overlay, not the ranking, is what cuts crashes.
 - Caveat: residual momentum needs 24-36 months of history and the stock data starts in 2010, so it held fewer than 30 names in 23 early months. On 2019-26, with full history, it still trails v1 (+26.7% vs +33.1% a year). Per the round rules, no re-tune.
 - DSR N is now 162.
+
+## Data correction: unadjusted corporate actions (2026-12-04)
+
+Found while reading the v1 trade list: the L1 snapshot's `actions.json` misses some splits and demergers (JSWSTEEL 1:10 split Jan 2017, GFLLIMITED demerger Aug 2019, PHILIPCARB 1:5 split Apr 2018 filed only under its new name PCBL). The store logs each one as an unexplained drop, but the momentum panels join price history straight across it, so it appeared as a fake loss of 80-90%.
+
+- **Fix:** `scripts/infer_gap_actions.py` (8 tests) turns each logged drop between consecutive sessions into an adjustment: a known split/bonus ratio within 2% (31), otherwise the observed ratio, i.e. a demerger whose value the holder keeps (59). Left alone: tick noise under Re 1 (75) and drops after more than 7 days without a bar (3, possible suspensions). Most NSE stocks have a daily price limit of at most 20%, so a drop of 35% or more between consecutive sessions is a corporate action. List: `research/momentum/inferred_actions_l1_snap_20261113.csv`. `actions.json` is not changed; the corrected panels are separate files (`momentum_panel_corp.pkl`, `momentum_panel_open_corp.pkl`).
+- **momentum_v1, round-2 realism (next open, circuit skip, 0.45% round trip), rule unchanged:**
+
+| | In-sample 2011-02..2018-12 | Check 2019-01..2026-10 | All |
+|---|---|---|---|
+| Original panels | +31.6%, Sharpe 1.32, DD -25.9% | +33.1%, Sharpe 1.33, DD -29.9% | +32.4%, Sharpe 1.32, DD -30.3% |
+| Corrected | +32.9%, Sharpe 1.38, DD -25.9% | +34.1%, Sharpe 1.37, DD -28.5% | +33.5%, Sharpe 1.37, DD -28.5% |
+
+- The holdings differ in 26 of 189 months (30 names in all). This is a data correction, not a tuning round: the rule and the pick are unchanged. Earlier results in this doc and in the round 2/3 files used the original panels and were not rerun.
+- The live ranker (`core/momentum/vol_momentum.py`) uses only the bars after a symbol's latest break, so an unadjusted split there excludes the name until it has 12 months of new history; it never shows a fake loss.
+- Trade lists: `research/lab/trades/momentum_v1.csv` (corrected) and `momentum_v1_uncorrected.csv` (`scripts/momentum_v1_trades.py [--uncorrected]`).

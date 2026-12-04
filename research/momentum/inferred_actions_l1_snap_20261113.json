@@ -1,0 +1,716 @@
+{
+"ABFRL": [
+{
+"ex": "2025-05-22",
+"factor": 0.3643799962818368,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ABIRLANUVO": [
+{
+"ex": "2016-01-20",
+"factor": 0.481227760160732,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ABREL": [
+{
+"ex": "2019-10-11",
+"factor": 0.44207662661527997,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"AGI": [
+{
+"ex": "2019-08-19",
+"factor": 0.2767724079199489,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ALANKIT": [
+{
+"ex": "2016-12-15",
+"factor": 0.5128205128205129,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ALEMBICLTD": [
+{
+"ex": "2011-04-11",
+"factor": 0.4605543710021322,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ALLCARGO": [
+{
+"ex": "2025-11-12",
+"factor": 0.31296132270445826,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ANANTRAJ": [
+{
+"ex": "2020-10-06",
+"factor": 0.5351724137931034,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ARVIND": [
+{
+"ex": "2018-11-28",
+"factor": 0.3518726892782511,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"AURUM": [
+{
+"ex": "2020-12-23",
+"factor": 0.012377618830213565,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"BHAGERIA": [
+{
+"ex": "2016-10-26",
+"factor": 0.5,
+"purpose": "split/bonus 1/2",
+"source": "gap_inferred"
+}
+],
+"BORORENEW": [
+{
+"ex": "2020-03-06",
+"factor": 0.25,
+"purpose": "split/bonus 1/4",
+"source": "gap_inferred"
+}
+],
+"BSOFT": [
+{
+"ex": "2019-01-24",
+"factor": 0.6231248557581353,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"CAPLIPOINT": [
+{
+"ex": "2016-10-19",
+"factor": 0.2,
+"purpose": "split/bonus 1/5",
+"source": "gap_inferred"
+}
+],
+"CGCL": [
+{
+"ex": "2016-11-23",
+"factor": 0.19587073608617595,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"CGPOWER": [
+{
+"ex": "2016-03-15",
+"factor": 0.34127495170637473,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"DALMIASUG": [
+{
+"ex": "2010-09-24",
+"factor": 0.3333333333333333,
+"purpose": "split/bonus 1/3",
+"source": "gap_inferred"
+}
+],
+"DCM": [
+{
+"ex": "2019-05-30",
+"factor": 0.5364940736119775,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"DEEPENR": [
+{
+"ex": "2020-11-10",
+"factor": 0.6462976276060389,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"EDELWEISS": [
+{
+"ex": "2023-06-02",
+"factor": 0.5263157894736842,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ENGINERSIN": [
+{
+"ex": "2010-05-06",
+"factor": 0.17342669470398234,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"FEL": [
+{
+"ex": "2016-05-11",
+"factor": 0.13240648791790796,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"FELDVR": [
+{
+"ex": "2016-05-11",
+"factor": 0.10942824687618324,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"GFLLIMITED": [
+{
+"ex": "2019-08-06",
+"factor": 0.11466197422943747,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"GRUH": [
+{
+"ex": "2014-06-09",
+"factor": 0.5201065584168464,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"HEGAM": [
+{
+"ex": "2026-09-07",
+"factor": 0.3570202540336423,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"HERCULES": [
+{
+"ex": "2024-10-11",
+"factor": 0.2798644866696126,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ICICIBANKN": [
+{
+"ex": "2022-09-01",
+"factor": 0.1,
+"purpose": "split/bonus 1/10",
+"source": "gap_inferred"
+}
+],
+"ICIL": [
+{
+"ex": "2016-11-11",
+"factor": 0.19392348087021755,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"IDEA": [
+{
+"ex": "2019-03-29",
+"factor": 0.6189655172413793,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"IDFC": [
+{
+"ex": "2015-10-01",
+"factor": 0.5,
+"purpose": "split/bonus 1/2",
+"source": "gap_inferred"
+}
+],
+"IIFL": [
+{
+"ex": "2019-05-30",
+"factor": 0.5,
+"purpose": "split/bonus 1/2",
+"source": "gap_inferred"
+}
+],
+"INDIAGLYCO": [
+{
+"ex": "2026-09-02",
+"factor": 0.2,
+"purpose": "split/bonus 1/5",
+"source": "gap_inferred"
+}
+],
+"JINDALPHOT": [
+{
+"ex": "2016-05-12",
+"factor": 0.5567928730512249,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"JSL": [
+{
+"ex": "2015-11-19",
+"factor": 0.375,
+"purpose": "split/bonus 3/8",
+"source": "gap_inferred"
+}
+],
+"JSWSTEEL": [
+{
+"ex": "2017-01-04",
+"factor": 0.1,
+"purpose": "split/bonus 1/10",
+"source": "gap_inferred"
+}
+],
+"KAMDHENU": [
+{
+"ex": "2022-09-06",
+"factor": 0.5,
+"purpose": "split/bonus 1/2",
+"source": "gap_inferred"
+}
+],
+"KARURVYSYA": [
+{
+"ex": "2016-11-17",
+"factor": 0.2,
+"purpose": "split/bonus 1/5",
+"source": "gap_inferred"
+}
+],
+"KESORAMIND": [
+{
+"ex": "2025-03-10",
+"factor": 0.05,
+"purpose": "split/bonus 1/20",
+"source": "gap_inferred"
+}
+],
+"KILITCH": [
+{
+"ex": "2012-09-24",
+"factor": 0.5,
+"purpose": "split/bonus 1/2",
+"source": "gap_inferred"
+}
+],
+"KNRCON": [
+{
+"ex": "2016-12-13",
+"factor": 0.20518559970154823,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"KPRMILL": [
+{
+"ex": "2016-11-29",
+"factor": 0.5,
+"purpose": "split/bonus 1/2",
+"source": "gap_inferred"
+}
+],
+"KRBL": [
+{
+"ex": "2010-02-10",
+"factor": 0.102880658436214,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"LTFOODS": [
+{
+"ex": "2017-02-07",
+"factor": 0.1,
+"purpose": "split/bonus 1/10",
+"source": "gap_inferred"
+}
+],
+"M&MFIN": [
+{
+"ex": "2020-07-22",
+"factor": 0.6,
+"purpose": "split/bonus 3/5",
+"source": "gap_inferred"
+}
+],
+"MANAKSIA": [
+{
+"ex": "2014-12-04",
+"factor": 0.3592814371257485,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"MANAPPURAM": [
+{
+"ex": "2011-06-09",
+"factor": 0.5177335640138409,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"MANDHANA": [
+{
+"ex": "2016-09-22",
+"factor": 0.375,
+"purpose": "split/bonus 3/8",
+"source": "gap_inferred"
+}
+],
+"MASTEK": [
+{
+"ex": "2015-06-12",
+"factor": 0.3424266636228741,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"MIRZAINT": [
+{
+"ex": "2023-03-29",
+"factor": 0.1305121613604904,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"NCC": [
+{
+"ex": "2014-09-18",
+"factor": 0.6289308176100629,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"NDLVENTURE": [
+{
+"ex": "2022-11-22",
+"factor": 0.15031482541499716,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"NIITLTD": [
+{
+"ex": "2023-06-08",
+"factor": 0.2273063640848545,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"OMKARCHEM": [
+{
+"ex": "2017-06-12",
+"factor": 0.4854591836734694,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ORIENTPPR": [
+{
+"ex": "2013-03-07",
+"factor": 0.2066115702479339,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+},
+{
+"ex": "2018-01-11",
+"factor": 0.3203375036368926,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"PATINTLOG": [
+{
+"ex": "2021-10-28",
+"factor": 0.5503597122302158,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"PEL": [
+{
+"ex": "2022-08-30",
+"factor": 0.5476511808980016,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"PHILIPCARB": [
+{
+"ex": "2018-04-19",
+"factor": 0.2,
+"purpose": "split/bonus 1/5",
+"source": "gap_inferred"
+}
+],
+"QUESS": [
+{
+"ex": "2025-04-15",
+"factor": 0.46949909075880314,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"RAYMOND": [
+{
+"ex": "2024-07-11",
+"factor": 0.6,
+"purpose": "split/bonus 3/5",
+"source": "gap_inferred"
+},
+{
+"ex": "2025-05-14",
+"factor": 0.3333333333333333,
+"purpose": "split/bonus 1/3",
+"source": "gap_inferred"
+}
+],
+"REIAGROLTD": [
+{
+"ex": "2010-06-07",
+"factor": 0.6489493201483312,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"RSWM": [
+{
+"ex": "2022-12-16",
+"factor": 0.6300887448936471,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"SANOFI": [
+{
+"ex": "2024-06-13",
+"factor": 0.6254560617116648,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"SETCO": [
+{
+"ex": "2026-06-02",
+"factor": 0.5566037735849056,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"SHANKARA": [
+{
+"ex": "2025-09-24",
+"factor": 0.2574457344775366,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"SHARONBIO": [
+{
+"ex": "2014-02-20",
+"factor": 0.1028286997693335,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"SIEMENS": [
+{
+"ex": "2025-04-07",
+"factor": 0.5,
+"purpose": "split/bonus 1/2",
+"source": "gap_inferred"
+}
+],
+"SINTEX": [
+{
+"ex": "2017-05-25",
+"factor": 0.17195004803073968,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"SKFINDIA": [
+{
+"ex": "2025-10-15",
+"factor": 0.4592284961265075,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"SMARTLINK": [
+{
+"ex": "2011-05-31",
+"factor": 0.6,
+"purpose": "split/bonus 3/5",
+"source": "gap_inferred"
+}
+],
+"SOLARINDS": [
+{
+"ex": "2016-07-13",
+"factor": 0.2,
+"purpose": "split/bonus 1/5",
+"source": "gap_inferred"
+}
+],
+"STAR": [
+{
+"ex": "2013-12-19",
+"factor": 0.4,
+"purpose": "split/bonus 2/5",
+"source": "gap_inferred"
+},
+{
+"ex": "2024-12-06",
+"factor": 0.4377293693815023,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"STERTOOLS": [
+{
+"ex": "2017-01-09",
+"factor": 0.2,
+"purpose": "split/bonus 1/5",
+"source": "gap_inferred"
+}
+],
+"STLTECH": [
+{
+"ex": "2010-03-09",
+"factor": 0.2,
+"purpose": "split/bonus 1/5",
+"source": "gap_inferred"
+}
+],
+"SUPRAJIT": [
+{
+"ex": "2010-03-18",
+"factor": 0.10533994747592647,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"SUVEN": [
+{
+"ex": "2020-01-21",
+"factor": 0.05,
+"purpose": "split/bonus 1/20",
+"source": "gap_inferred"
+}
+],
+"TATACHEM": [
+{
+"ex": "2020-03-04",
+"factor": 0.4348126164676651,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"TATACOMM": [
+{
+"ex": "2019-09-17",
+"factor": 0.6208997188378631,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"TCI": [
+{
+"ex": "2016-08-26",
+"factor": 0.5434782608695652,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"TEXINFRA": [
+{
+"ex": "2010-11-01",
+"factor": 0.5837971552257267,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"THOMASCOOK": [
+{
+"ex": "2019-12-05",
+"factor": 0.4675585284280937,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"TIL": [
+{
+"ex": "2024-03-26",
+"factor": 0.2857142857142857,
+"purpose": "split/bonus 2/7",
+"source": "gap_inferred"
+}
+],
+"TMPV": [
+{
+"ex": "2025-10-14",
+"factor": 0.6,
+"purpose": "split/bonus 3/5",
+"source": "gap_inferred"
+}
+],
+"TRIVENI": [
+{
+"ex": "2026-07-22",
+"factor": 0.6149522799575822,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"VEDL": [
+{
+"ex": "2026-04-30",
+"factor": 0.375,
+"purpose": "split/bonus 3/8",
+"source": "gap_inferred"
+}
+],
+"ZEEMEDIA": [
+{
+"ex": "2010-04-15",
+"factor": 0.5162574651625746,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+],
+"ZUARIIND": [
+{
+"ex": "2012-04-09",
+"factor": 0.35773294908741593,
+"purpose": "demerger/other (value carried over)",
+"source": "gap_inferred"
+}
+]
+}

@@ -38,9 +38,9 @@ M30 = [12018.25, 12700.75, 13654.7, 13206.2, 14255.15, 14935.1, 16351.85, 17124.
        30600.95, 31351.75, 29518.95, 28565.45, 30847.3, 30357.65]   # TradingView NSE:NIFTY200MOMENTM30 monthly closes from 2020-10
 
 
-def build_panel():
+def build_panel(actions: dict | None = None):
     """Month-end close, monthly return (within a segment), 252-day vol, and the ordered liquidity ranks."""
-    stocks, V, E = g.load_stocks()
+    stocks, V, E = g.load_stocks(actions)
     close, ret, vol = {}, {}, {}
     for key, s in stocks.items():
         idx = pd.DatetimeIndex(s.d)

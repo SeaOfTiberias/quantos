@@ -13,13 +13,18 @@ Prices are split/bonus-adjusted, so old prices differ from the prices printed on
 
 Before writing, the monthly net returns rebuilt from the holdings are checked against momentum_round2.run().
 
-    python scripts/momentum_v1_trades.py
+    python scripts/momentum_v1_trades.py                # corporate-action corrected panels (default, 2026-12-04)
+    python scripts/momentum_v1_trades.py --uncorrected  # the original panels behind the round-2 numbers
+
+Corrected = the snapshot's actions.json plus the splits/bonuses/demergers inferred from the store's own gap log
+(scripts/infer_gap_actions.py). The panels are rebuilt into separate files, so the original ones are kept.
     -> research/lab/trades/momentum_v1.csv          one row per trade (Strategy Lab format)
        research/momentum/momentum_v1_holdings.csv   one row per name per month
        research/momentum/momentum_v1_monthly.csv    one row per month (return, equity)
 """
 from __future__ import annotations
 
+import argparse
 import math
 import pickle
 import sys
@@ -34,14 +39,17 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import conditions_grid_long as g  # noqa: E402
 import momentum_round2 as r2  # noqa: E402
 import momentum_tuning as mt  # noqa: E402
+from infer_gap_actions import load_overlay  # noqa: E402
 
 START_EQ = 1_000_000.0
 OUT_TRADES = ROOT / "research" / "lab" / "trades" / "momentum_v1.csv"
 OUT_HOLD = ROOT / "research" / "momentum" / "momentum_v1_holdings.csv"
 OUT_MONTH = ROOT / "research" / "momentum" / "momentum_v1_monthly.csv"
 
-# Holding-months whose loss is a corporate action the price store did not adjust (found reading this list,
-# 2026-12-04). Left in the numbers so the file still reconciles with the backtest; labelled on the trade.
+PANEL_CORP = mt.PANEL.with_name("momentum_panel_corp.pkl")
+PANEL2_CORP = r2.PANEL2.with_name("momentum_panel_open_corp.pkl")
+
+# --uncorrected only: holding-months whose loss is a corporate action the store did not adjust (labelled on the trade).
 DATA_FLAGS = {
     ("JSWSTEEL", "2016-12"): "unadjusted 1:10 split (1729 -> 167)",
     ("GFLLIMITED", "2019-07"): "demerger (holders received the new company's shares)",
@@ -84,9 +92,24 @@ def holdings(P, S, vprev, ranks) -> list[tuple]:
     return out
 
 
+def panels(corrected: bool):
+    if not corrected:
+        return pickle.loads(r2.PANEL2.read_bytes()), pickle.loads(mt.PANEL.read_bytes())
+    if not (PANEL_CORP.exists() and PANEL2_CORP.exists()):
+        acts = load_overlay()
+        PANEL_CORP.write_bytes(pickle.dumps(mt.build_panel(acts)))
+        PANEL2_CORP.write_bytes(pickle.dumps(r2.build_open_panel(acts)))
+    return pickle.loads(PANEL2_CORP.read_bytes()), pickle.loads(PANEL_CORP.read_bytes())
+
+
 def main() -> int:
-    P = pickle.loads(r2.PANEL2.read_bytes())
-    C, R, VOL, ranks = pickle.loads(mt.PANEL.read_bytes())
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--uncorrected", action="store_true")
+    a = ap.parse_args()
+    flags = DATA_FLAGS if a.uncorrected else {}
+    sfx = "_uncorrected" if a.uncorrected else ""
+    out_trades, out_hold, out_month = (p.with_name(p.stem + sfx + p.suffix) for p in (OUT_TRADES, OUT_HOLD, OUT_MONTH))
+    P, (C, R, VOL, ranks) = panels(not a.uncorrected)
     S, vprev = mt.scores(R, VOL)
     T = g.load_table()
     ref = r2.run(("none", False), P, S, vprev, ranks, T)          # the backtest's own monthly net
@@ -140,8 +163,8 @@ def main() -> int:
             notes.append("stopped trading: exit at last close")
             exit_day = None
         for mm in t.month:
-            if (sym, mm) in DATA_FLAGS:
-                notes.append(f"DATA: {DATA_FLAGS[(sym, mm)]} in {mm}; the loss is not real (backtest understated)")
+            if (sym, mm) in flags:
+                notes.append(f"DATA: {flags[(sym, mm)]} in {mm}; the loss is not real (backtest understated)")
         if open_trade:
             notes.append("still held at backtest end (marked at 2026-11 open)")
         trades.append(dict(entry_time=days.get(m0), symbol=sym, side="long", entry_price=entry_px,
@@ -154,18 +177,21 @@ def main() -> int:
     TR.insert(0, "trade_id", np.arange(1, len(TR) + 1))
     cols = ["trade_id", "symbol", "side", "entry_time", "entry_price", "exit_time", "exit_price", "qty",
             "gross", "cost", "net", "chart_symbol", "note", "months", "ret_pct"]
-    TR[cols].to_csv(OUT_TRADES, index=False)
+    TR[cols].to_csv(out_trades, index=False)
 
     H.drop(columns=["mp", "mi", "run"]).sort_values(["month", "rank"]).assign(
         ret=lambda d: d.ret.round(6), alloc=lambda d: d.alloc.round(2), pnl=lambda d: d.pnl.round(2)
-    ).to_csv(OUT_HOLD, index=False)
-    M.round({"gross": 6, "cost": 6, "net": 6, "equity_start": 2, "equity_end": 2}).to_csv(OUT_MONTH, index=False)
+    ).to_csv(out_hold, index=False)
+    M.round({"gross": 6, "cost": 6, "net": 6, "equity_start": 2, "equity_end": 2}).to_csv(out_month, index=False)
 
     # rupee check: trade nets add up to the equity change (resizing of staying names is free in the backtest)
     tot = TR.net.sum()
     print(f"months {len(M)}  trades {len(TR)}  winners {(TR.net > 0).mean():.1%}  "
           f"equity {START_EQ:,.0f} -> {eq:,.0f}  sum of trade net {tot:,.0f} vs equity change {eq - START_EQ:,.0f}")
-    print(f"wrote {OUT_TRADES.relative_to(ROOT)}, {OUT_HOLD.relative_to(ROOT)}, {OUT_MONTH.relative_to(ROOT)}")
+    net = ref["net"]
+    for name, (lo, hi) in (("in-sample 2011-02..2018-12", mt.IS), ("check 2019-01..2026-10", mt.CHK), ("all", (mt.IS[0], mt.CHK[1]))):
+        print(f"{name}: {mt.fmt(mt.stats(net.loc[lo:hi]))}")
+    print(f"wrote {out_trades.relative_to(ROOT)}, {out_hold.relative_to(ROOT)}, {out_month.relative_to(ROOT)}")
     return 0
 
 

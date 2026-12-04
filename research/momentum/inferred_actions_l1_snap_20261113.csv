@@ -1,0 +1,169 @@
+sym,ex,prev_date,prev_close,open,ratio,decision,factor
+ABFRL,2025-05-22,2025-05-21,268.95,98.0,0.3644,demerger/other (value carried over),0.36438
+ABIRLANUVO,2016-01-20,2016-01-19,2065.55,994.0,0.4812,demerger/other (value carried over),0.481228
+ABREL,2019-10-11,2019-10-10,882.2,390.0,0.4421,demerger/other (value carried over),0.442077
+AGI,2019-08-19,2019-08-16,234.85,65.0,0.2768,demerger/other (value carried over),0.276772
+ALANKIT,2016-12-15,2016-12-14,64.35,33.0,0.5128,demerger/other (value carried over),0.512821
+ALEMBICLTD,2011-04-11,2011-04-08,70.35,32.4,0.4606,demerger/other (value carried over),0.460554
+ALLCARGO,2025-11-12,2025-11-11,33.87,10.6,0.313,demerger/other (value carried over),0.312961
+ANANTRAJ,2020-10-06,2020-10-05,36.25,19.4,0.5352,demerger/other (value carried over),0.535172
+ARVIND,2018-11-28,2018-11-27,311.05,109.45,0.3519,demerger/other (value carried over),0.351873
+AURUM,2020-12-23,2020-12-22,985.65,12.2,0.0124,demerger/other (value carried over),0.012378
+BESTAGRO,2024-04-10,2023-07-26,1163.5,687.7,0.5911,"after a trading gap (suspension?), left",
+BHAGERIA,2016-10-26,2016-10-25,710.55,354.0,0.4982,split/bonus 1/2,0.5
+BIRLAPOWER,2014-08-07,2014-08-06,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2014-08-11,2014-08-08,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2014-08-13,2014-08-12,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2014-08-19,2014-08-18,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2014-09-15,2014-08-25,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2014-09-22,2014-09-15,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2014-12-01,2014-11-24,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2014-12-08,2014-12-01,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2015-03-02,2015-02-23,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2015-03-09,2015-03-02,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BIRLAPOWER,2015-03-16,2015-03-09,0.1,0.05,0.5,"tick noise (under Re 1), left",
+BORORENEW,2020-03-06,2020-03-05,188.8,47.5,0.2516,split/bonus 1/4,0.25
+BSOFT,2019-01-24,2019-01-23,216.65,135.0,0.6231,demerger/other (value carried over),0.623125
+CAPLIPOINT,2016-10-19,2016-10-18,1455.0,295.0,0.2027,split/bonus 1/5,0.2
+CGCL,2016-11-23,2016-11-22,278.5,54.55,0.1959,demerger/other (value carried over),0.195871
+CGPOWER,2016-03-15,2016-03-14,155.3,53.0,0.3413,demerger/other (value carried over),0.341275
+DALMIASUG,2010-09-24,2010-09-23,266.0,90.0,0.3383,split/bonus 1/3,0.333333
+DCM,2019-05-30,2019-05-29,80.15,43.0,0.5365,demerger/other (value carried over),0.536494
+DEEPENR,2020-11-10,2020-11-09,69.55,44.95,0.6463,demerger/other (value carried over),0.646298
+EDELWEISS,2023-06-02,2023-06-01,66.5,35.0,0.5263,demerger/other (value carried over),0.526316
+ENGINERSIN,2010-05-06,2010-05-05,2306.45,400.0,0.1734,demerger/other (value carried over),0.173427
+FARMAXIND,2016-09-29,2016-09-28,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2016-09-30,2016-09-29,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2016-10-03,2016-09-30,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2017-03-08,2017-03-06,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2017-03-09,2017-03-08,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2017-03-17,2017-03-16,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2017-03-24,2017-03-23,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2017-04-03,2017-03-31,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2017-04-10,2017-04-07,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2017-04-13,2017-04-12,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2017-04-24,2017-04-18,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FARMAXIND,2017-09-04,2017-08-07,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FCSSOFT,2017-12-04,2017-11-06,0.1,0.05,0.5,"tick noise (under Re 1), left",
+FEL,2016-05-11,2016-05-10,151.05,20.0,0.1324,demerger/other (value carried over),0.132406
+FELDVR,2016-05-11,2016-05-10,132.05,14.45,0.1094,demerger/other (value carried over),0.109428
+GFLLIMITED,2019-08-06,2019-08-05,880.85,101.0,0.1147,demerger/other (value carried over),0.114662
+GRUH,2014-06-09,2014-06-06,394.15,205.0,0.5201,demerger/other (value carried over),0.520107
+HEGAM,2026-09-07,2026-09-04,728.25,260.0,0.357,demerger/other (value carried over),0.35702
+HERCULES,2024-10-11,2024-10-10,678.9,190.0,0.2799,demerger/other (value carried over),0.279864
+ICICIBANKN,2022-09-01,2022-08-30,396.5,39.1,0.0986,split/bonus 1/10,0.1
+ICIL,2016-11-11,2016-11-10,799.8,155.1,0.1939,demerger/other (value carried over),0.193923
+IDEA,2019-03-29,2019-03-28,29.0,17.95,0.619,demerger/other (value carried over),0.618966
+IDFC,2015-10-01,2015-09-30,141.05,69.15,0.4903,split/bonus 1/2,0.5
+IIFL,2019-05-30,2019-05-29,417.45,209.95,0.5029,split/bonus 1/2,0.5
+INDIAGLYCO,2026-09-02,2026-09-01,1111.7,225.0,0.2024,split/bonus 1/5,0.2
+JINDALPHOT,2016-05-12,2016-05-11,179.6,100.0,0.5568,demerger/other (value carried over),0.556793
+JSL,2015-11-19,2015-11-18,56.35,21.0,0.3727,split/bonus 3/8,0.375
+JSWSTEEL,2017-01-04,2017-01-03,1644.55,166.75,0.1014,split/bonus 1/10,0.1
+KAMDHENU,2022-09-06,2022-09-05,272.0,138.55,0.5094,split/bonus 1/2,0.5
+KARURVYSYA,2016-11-17,2016-11-16,455.15,92.35,0.2029,split/bonus 1/5,0.2
+KESORAMIND,2025-03-10,2025-03-07,204.72,10.23,0.05,split/bonus 1/20,0.05
+KILITCH,2012-09-24,2012-09-21,70.9,35.0,0.4937,split/bonus 1/2,0.5
+KNRCON,2016-12-13,2016-12-12,804.15,165.0,0.2052,demerger/other (value carried over),0.205186
+KPRMILL,2016-11-29,2016-11-28,1129.9,575.0,0.5089,split/bonus 1/2,0.5
+KRBL,2010-02-10,2010-02-09,243.0,25.0,0.1029,demerger/other (value carried over),0.102881
+KSERASERA,2019-09-03,2019-08-30,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2019-10-04,2019-10-03,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2019-10-14,2019-10-11,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2019-10-18,2019-10-17,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2019-10-29,2019-10-27,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2019-11-08,2019-11-07,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2019-11-11,2019-11-08,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2019-11-18,2019-11-15,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2019-11-27,2019-11-26,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2020-02-18,2020-02-17,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2020-02-27,2020-02-26,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2020-03-05,2020-03-04,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2020-03-06,2020-03-05,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2020-03-09,2020-03-06,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2020-03-19,2020-03-18,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2020-03-20,2020-03-19,0.1,0.05,0.5,"tick noise (under Re 1), left",
+KSERASERA,2020-04-03,2020-04-01,0.1,0.05,0.5,"tick noise (under Re 1), left",
+LANCER,2026-08-17,2023-04-28,149.7,10.91,0.0729,"after a trading gap (suspension?), left",
+LTFOODS,2017-02-07,2017-02-06,470.15,47.3,0.1006,split/bonus 1/10,0.1
+M&MFIN,2020-07-22,2020-07-21,227.9,135.0,0.5924,split/bonus 3/5,0.6
+MANAKSIA,2014-12-04,2014-12-03,125.25,45.0,0.3593,demerger/other (value carried over),0.359281
+MANAPPURAM,2011-06-09,2011-06-08,115.6,59.85,0.5177,demerger/other (value carried over),0.517734
+MANDHANA,2016-09-22,2016-09-21,121.95,45.0,0.369,split/bonus 3/8,0.375
+MASTEK,2015-06-12,2015-06-11,438.05,150.0,0.3424,demerger/other (value carried over),0.342427
+MIRZAINT,2023-03-29,2023-03-28,252.85,33.0,0.1305,demerger/other (value carried over),0.130512
+MVL,2019-09-05,2019-09-04,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-09-16,2019-09-13,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-09-18,2019-09-17,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-09-19,2019-09-18,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-09-25,2019-09-24,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-09-26,2019-09-25,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-03,2019-10-01,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-04,2019-10-03,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-07,2019-10-04,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-09,2019-10-07,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-17,2019-10-16,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-18,2019-10-17,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-22,2019-10-18,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-23,2019-10-22,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-24,2019-10-23,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-10-27,2019-10-25,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-11-11,2019-11-08,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-11-19,2019-11-18,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-11-20,2019-11-19,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-11-26,2019-11-25,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-12-03,2019-12-02,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-12-10,2019-12-09,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-12-11,2019-12-10,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-12-19,2019-12-18,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-12-23,2019-12-20,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2019-12-27,2019-12-26,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2020-01-02,2020-01-01,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2020-01-07,2020-01-06,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2020-01-08,2020-01-07,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2020-01-27,2020-01-08,0.1,0.05,0.5,"tick noise (under Re 1), left",
+MVL,2020-02-24,2020-02-17,0.1,0.05,0.5,"tick noise (under Re 1), left",
+NCC,2014-09-18,2014-09-17,71.55,45.0,0.6289,demerger/other (value carried over),0.628931
+NDLVENTURE,2022-11-22,2022-11-21,436.75,65.65,0.1503,demerger/other (value carried over),0.150315
+NIITLTD,2023-06-08,2023-06-07,405.4,92.15,0.2273,demerger/other (value carried over),0.227306
+NUTEK,2019-10-22,2019-10-14,0.1,0.05,0.5,"tick noise (under Re 1), left",
+OMKARCHEM,2017-06-12,2017-06-09,196.0,95.15,0.4855,demerger/other (value carried over),0.485459
+ORIENTPPR,2013-03-07,2013-03-06,72.6,15.0,0.2066,demerger/other (value carried over),0.206612
+ORIENTPPR,2018-01-11,2018-01-10,171.85,55.05,0.3203,demerger/other (value carried over),0.320338
+PATINTLOG,2021-10-28,2021-10-27,27.8,15.3,0.5504,demerger/other (value carried over),0.55036
+PEL,2022-08-30,2022-08-29,1926.5,1055.05,0.5477,demerger/other (value carried over),0.547651
+PHILIPCARB,2018-04-19,2018-04-18,1128.5,228.9,0.2028,split/bonus 1/5,0.2
+PRAKASHSTL,2018-07-02,2018-06-25,0.1,0.05,0.5,"tick noise (under Re 1), left",
+PRAKASHSTL,2018-08-06,2018-07-30,0.1,0.05,0.5,"tick noise (under Re 1), left",
+QUESS,2025-04-15,2025-04-11,604.9,284.0,0.4695,demerger/other (value carried over),0.469499
+RAYMOND,2024-07-11,2024-07-10,3156.1,1906.0,0.6039,split/bonus 3/5,0.6
+RAYMOND,2025-05-14,2025-05-13,1564.3,525.0,0.3356,split/bonus 1/3,0.333333
+REIAGROLTD,2010-06-07,2010-06-04,40.45,26.25,0.6489,demerger/other (value carried over),0.648949
+RSWM,2022-12-16,2022-12-15,354.95,223.65,0.6301,demerger/other (value carried over),0.630089
+SANOFI,2024-06-13,2024-06-12,10072.65,6300.0,0.6255,demerger/other (value carried over),0.625456
+SETCO,2026-06-02,2026-06-01,28.62,15.93,0.5566,demerger/other (value carried over),0.556604
+SHANKARA,2025-09-24,2025-09-23,990.5,255.0,0.2574,demerger/other (value carried over),0.257446
+SHARONBIO,2014-02-20,2014-02-19,411.85,42.35,0.1028,demerger/other (value carried over),0.102829
+SIEMENS,2025-04-07,2025-04-04,4928.15,2450.0,0.4971,split/bonus 1/2,0.5
+SINTEX,2017-05-25,2017-05-24,104.1,17.9,0.172,demerger/other (value carried over),0.17195
+SKFINDIA,2025-10-15,2025-10-14,5008.4,2300.0,0.4592,demerger/other (value carried over),0.459228
+SMARTLINK,2011-05-31,2011-05-30,100.95,60.15,0.5958,split/bonus 3/5,0.6
+SOLARINDS,2016-07-13,2016-07-12,3245.8,655.0,0.2018,split/bonus 1/5,0.2
+STAR,2013-12-19,2013-12-18,882.3,351.2,0.3981,split/bonus 2/5,0.4
+STAR,2024-12-06,2024-12-05,1485.05,650.05,0.4377,demerger/other (value carried over),0.437729
+STERTOOLS,2017-01-09,2017-01-06,949.0,193.55,0.204,split/bonus 1/5,0.2
+STLTECH,2010-03-09,2010-03-08,438.1,88.7,0.2025,split/bonus 1/5,0.2
+SUPRAJIT,2010-03-18,2010-03-17,171.35,18.05,0.1053,demerger/other (value carried over),0.10534
+SUVEN,2020-01-21,2020-01-20,301.45,15.2,0.0504,split/bonus 1/20,0.05
+TATACHEM,2020-03-04,2020-03-03,724.45,315.0,0.4348,demerger/other (value carried over),0.434813
+TATACOMM,2019-09-17,2019-09-16,426.8,265.0,0.6209,demerger/other (value carried over),0.6209
+TCI,2016-08-26,2016-08-25,368.0,200.0,0.5435,demerger/other (value carried over),0.543478
+TEXINFRA,2010-11-01,2010-10-29,161.7,94.4,0.5838,demerger/other (value carried over),0.583797
+THOMASCOOK,2019-12-05,2019-12-04,149.5,69.9,0.4676,demerger/other (value carried over),0.467559
+TIL,2024-03-26,2024-03-21,557.6,157.15,0.2818,split/bonus 2/7,0.285714
+TMPV,2025-10-14,2025-10-13,660.75,400.0,0.6054,split/bonus 3/5,0.6
+TRIVENI,2026-07-22,2026-07-21,471.5,289.95,0.615,demerger/other (value carried over),0.614952
+VEDL,2026-04-30,2026-04-29,773.6,289.5,0.3742,split/bonus 3/8,0.375
+WATERBASE,2026-08-17,2023-10-25,74.9,46.5,0.6208,"after a trading gap (suspension?), left",
+ZEEMEDIA,2010-04-15,2010-04-13,75.35,38.9,0.5163,demerger/other (value carried over),0.516257
+ZUARIIND,2012-04-09,2012-04-04,520.5,186.2,0.3577,demerger/other (value carried over),0.357733

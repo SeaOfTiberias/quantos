@@ -29,10 +29,10 @@ N_TRIALS = 152
 GRID = list(product(("none", "trend half", "vol target", "bear half"), (False, True)))
 
 
-def build_open_panel():
+def build_open_panel(actions: dict | None = None):
     """Per symbol and month: first-session open (O1), its high (H1), the prior session's close (PC1),
     and the last close (CL) for stocks that stop trading."""
-    stocks, _, _ = g.load_stocks()
+    stocks, _, _ = g.load_stocks(actions)
     cols = {"O1": {}, "H1": {}, "PC1": {}, "CL": {}}
     for key, s in stocks.items():
         idx = pd.DatetimeIndex(s.d)
