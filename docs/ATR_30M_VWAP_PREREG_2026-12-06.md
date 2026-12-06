@@ -1,4 +1,4 @@
-# ATR-30m-VWAP-v2, NIFTY and BANKNIFTY futures: pre-registration (DRAFT 2026-12-06, revision 2)
+# ATR-30m-VWAP-v2, NIFTY and BANKNIFTY futures: pre-registration (SIGNED OFF 2026-12-06, revision 3)
 
 **Asked by the user 2026-12-06:** test the ATR-30m-VWAP-v2 intraday breakout on NIFTY and BANKNIFTY front-month futures under the repo's rules, "not to fail but to find ways to improve". TradingView exports for both indices were attached.
 
@@ -8,7 +8,9 @@ The test therefore has two stages:
 - **Stage A** grades the rule as written against the regular bar.
 - **Stage B** looks for improvements. It runs whatever Stage A's verdict, and it does not end at the first failed grid.
 
-**Status:** DRAFT, for the user's sign-off. Nothing has been run on our data. Trading stays paused (momentum v1 is the only exception); nothing here leads to orders.
+**Revision 3 (user answers, 2026-12-06):** (1) the same strategy was tried in TradingView on 5, 15 and 30-minute bars, and 30 was the most profitable: 3 trials, and the 30-minute choice is itself a selection; (2) test on 30-minute bars, and other bar sizes may be tried in the improvement rounds.
+
+**Status:** signed off by the user's answers. Nothing has been run on our data. Trading stays paused (momentum v1 is the only exception); nothing here leads to orders.
 
 **On record:** intraday direction rules have all failed here: ORB 18 (calibrated decay convention), the 10:10 breakout (15), the trend-day filter (21), EMT VWAP (PF 0.77), and the with-trend level plan (−0.179 R, 2026-12-01). 18b is still accruing on paper.
 
@@ -42,13 +44,15 @@ Read on 2026-12-06, before this document (`research/atr_vwap/tv_export_check_202
 - **ATR:** Wilder ATR(14) of the daily bars to D−1 (TradingView's `ta.atr`).
 - **Bands:** Open = the 09:15 open; Upper = Open + 0.4 × ATR; Lower = Open − 0.4 × ATR.
 - **Gap filter:** skip D if |Open − previous close| > 0.6 × ATR.
-- **VWAP:** session VWAP from 09:15, typical price (H+L+C)/3, futures volume.
-- **Checkpoints:** the closes of the 5-minute bars ending at 09:45, 10:15 … 14:45.
+- **Bars:** 30-minute bars (09:15–09:45, 09:45–10:15 …), aggregated from the 5-minute bars.
+- **VWAP:** session VWAP from 09:15 on the 30-minute bars (as TradingView computes it), typical price (H+L+C)/3, futures volume.
+- **Checkpoints:** the closes of the 30-minute bars ending at 09:45, 10:15 … 14:45.
 - **Signal:** long if close > Upper and close > VWAP; short if close < Lower and close < VWAP; one entry per session.
-- **Entry:** the open of the next 5-minute bar.
+- **Entry:** the open of the next bar (the price just after the signal close; TradingView filled at the close itself).
 - **Hard stop:** entry ∓ 0.25 × ATR, filled at the stop price, or at the open of a bar that opens through it. The stop is checked before the VWAP rule.
-- **VWAP exit:** a 5-minute close back across VWAP exits at the next bar's open.
-- **EOD:** exit at the 15:15 bar's open.
+- **VWAP exit:** a 30-minute close back across VWAP exits at the next bar's open.
+- **Stop path:** the stop is the only intrabar exit, so it is checked on each bar's high or low; a touch fills at the stop (or at the open if the bar opened through it). The 30-minute bars are not walked through their 5-minute bars, to match TradingView.
+- **EOD:** exit at 15:15 (the close of the 14:45–15:15 bar).
 
 ## Costs (all verdicts)
 
@@ -81,8 +85,8 @@ A rule passes only if every line holds. Both indices are pooled, at one lot each
 
 - **Rule:** B0 only, one run.
 - **Window:** the full covered window to 2026-11-30.
-- **Bar:** R1–R7. R7 uses N = 109 on record + 1, plus the TradingView variants (open question 1).
-- **Why this counts as a confirmation run:** it is the user's own rule, not a pick. Our engine is independent of TradingView's, but the period has been seen in aggregate.
+- **Bar:** R1–R7. R7 uses N = 109 on record + 3 TradingView runs (5, 15, 30-minute) = 112; Stage A is the 30-minute TradingView run, not a new trial.
+- **Why this counts as a confirmation run:** it is the user's own rule. The 30-minute bar size was picked from three in TradingView; R7 charges for that. Our engine is independent of TradingView's, but the period has been seen in aggregate.
 - **Outcomes:**
   - A PASS goes to **forward paper**, not to money. It also goes on to Stage B.
   - A FAIL is reported as failed, together with the diagnosis below, and goes on to Stage B.
@@ -93,7 +97,7 @@ A rule passes only if every line holds. Both indices are pooled, at one lot each
 - **Excursions:** MFE and MAE per trade in ATR units.
   - How often a stopped trade later moved +1 ATR its way, which tests whether the stop is too tight.
   - How much of the MFE the exit gave back, which tests whether the VWAP exit is too quick.
-- **Replication check:** B0 on 30-minute bars with fills at the signal close, compared with the TradingView trade lists (share of matching entry days and directions). This tests our engine, not the rule.
+- **Replication check:** B0 with fills at the signal close, compared with the TradingView trade lists (share of matching entry days and directions). This tests our engine, not the rule.
 
 ## Stage B: improvement rounds (tuning rounds under CLAUDE.md)
 
@@ -105,7 +109,7 @@ Every round:
 - then computes the pick (and only the pick) on 2024-01-01 .. 2026-11-30, the "seen period", where it must have PF > 1.0 and Sharpe > 0.5;
 - labels the result "tuned". Its holdout is forward paper.
 
-### Round B1 (committed now): 48 configurations
+### Round B1 (committed now): 144 configurations
 
 | Dimension | Values | Why |
 |---|---|---|
@@ -113,10 +117,11 @@ Every round:
 | Exits | (a) 0.25 ATR stop + VWAP exit; (b) 0.5 ATR stop + VWAP exit; (c) 0.25 ATR stop, no VWAP exit; (d) 0.5 ATR stop, no VWAP exit | the VWAP exit cuts trades early; a wider stop or no VWAP exit lets trend days pay for more |
 | Last checkpoint | 14:45, 12:45 | late entries have little day left to earn more than the cost |
 | Trend filter | none; with the daily trend only (long if D−1 close > 20-day SMA, short if below) | breakouts against the higher timeframe fail more often (the level-plan and map lessons) |
+| Bar size | 5, 15, 30 minutes | the user asked for it; signals, VWAP and exits all on that bar size (checkpoints: every bar close from 09:45 to the last checkpoint) |
 
-Fixed: the gap filter at 0.6 ATR, ATR(14), the 15:15 exit, one entry per session. B0 is (0.4, a, 14:45, none).
+Fixed: the gap filter at 0.6 ATR, ATR(14), the 15:15 exit, one entry per session. B0 is (0.4, a, 14:45, none, 30 min). On 5 and 15-minute bars the 0.25 ATR stop is hit more by noise; that is what the grid measures.
 
-Trials: 109 + 1 (Stage A) + 48 = **158**, plus the TradingView variants.
+Trials: 109 + 3 (TradingView) + 144 = **256** (conservative: the TradingView runs overlap three grid cells, counted twice).
 
 ### After B1: the next round is written, not a stop
 
@@ -146,7 +151,6 @@ The rounds stop when the user stops them or when the diagnosis gives no new reas
   - Real money needs that review and the user's go-ahead.
 - **Instrument:** futures stay primary unless a B round shows a cheaper structure.
 
-## Open questions for the user
+## Open questions
 
-1. How many variants were tried in TradingView before v2 (bands, stops, timeframes)? Each one is a trial in R7.
-2. Should the test run on 5-minute checkpoints (the rules as written) or 30-minute bars (what the export ran)? The draft uses 5-minute bars, with 30-minute bars as the replication check only.
+None. Answered 2026-12-06 (revision 3).
