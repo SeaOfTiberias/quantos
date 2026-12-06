@@ -7,6 +7,8 @@ call plans (20:00 IST). Code-only: no model, no orders, no broker login.
   3. Candidates: tonight's F&O screener and Darvas calls from the call plans' state, each with its
      card, the Darvas plan (stop, target) where there is one and the call-day map plan.
   4. Vetoes flagged by code (core/ops/evening_brief.py, V1-V4). Markers, never orders.
+  5. The ATR-VWAP forward log (written at 15:50 IST by scripts/atr_vwap_forward.py): the day's read and the
+     count of logged signals; no means before 60 (docs/ORB_ATRVWAP_AGREEMENT_PREREG_2026-12-07.md).
 
 Writes ~/.quantos/brief/brief_<session>.json and brief_latest.json (GET /reports/brief, #/brief) and
 Telegrams the text. The user, or Claude in a Claude Code session, turns it into ledger calls
@@ -42,6 +44,15 @@ QUANTOS = Path.home() / ".quantos"
 OUT = QUANTOS / "brief"
 CALL_PLANS = QUANTOS / "call_plans" / "state.json"
 DARVAS = QUANTOS / "darvas_atr_stop_plan.json"
+ATR_VWAP_LOG = QUANTOS / "atr_vwap_forward.jsonl"
+
+
+def atr_vwap_lines(session: str, path: Path = ATR_VWAP_LOG) -> list[str]:
+    try:
+        from core.ops import atr_vwap_forward as av
+        return av.brief_lines(av.read_log(path), session)
+    except Exception as e:                                                 # noqa: BLE001
+        return ["", f"ATR-VWAP forward log: {type(e).__name__}: {str(e)[:100]}"]
 
 
 def next_weekday(d: date) -> date:
@@ -149,6 +160,7 @@ def build(st: Store, top: int, now: datetime, state_path: Path = CALL_PLANS, dar
     return dict(session=last.isoformat(), made_at=now.isoformat(timespec="seconds"),
                 index=index_cards(as_of, ib), breadth=eb.breadth(rows),
                 candidates=[candidate(c, st, as_of, last, cal) for c in calls],
+                atr_vwap=atr_vwap_lines(last.isoformat()),
                 warnings=warn, seconds=round(time.time() - t0), status="map v3 UNTESTED: markers, never signals")
 
 

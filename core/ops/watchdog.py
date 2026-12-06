@@ -57,6 +57,7 @@ OUTPUTS = {
     "quantos-benchmark-report.service": "reports/benchmark_latest.json",
     "quantos-ledger-score.service": "ledger/scores.json",
     "quantos-evening-brief.service": "brief/brief_latest.json",
+    "quantos-atr-vwap-forward.service": "atr_vwap_forward_latest.json",
 }
 
 

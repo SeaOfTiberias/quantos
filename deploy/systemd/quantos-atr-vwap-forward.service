@@ -1,0 +1,18 @@
+# ATR-VWAP forward log (docs/ORB_ATRVWAP_AGREEMENT_PREREG_2026-12-07.md): after the close, logs the day's
+# B0 direction read for NIFTY and BANKNIFTY and its entry -> 15:15 move to ~/.quantos/atr_vwap_forward.jsonl;
+# the 20:15 IST evening brief shows it. Fyers data only: no order, no model. Enable once:
+#   sudo systemctl enable --now quantos-atr-vwap-forward.timer
+
+[Unit]
+Description=QuantOS ATR-VWAP forward log (direction read, never an order)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/atr_vwap_forward.py
+Environment=HOME=/home/ubuntu
+EnvironmentFile=/home/ubuntu/quantos/.env.cloud-api
+TimeoutStartSec=10min

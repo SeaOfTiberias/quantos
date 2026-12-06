@@ -1,0 +1,11 @@
+[Unit]
+Description=Logs the ATR-VWAP direction read every weekday at 15:50 IST, after the close
+
+[Timer]
+# The VM runs in Etc/UTC. 10:20 UTC = 15:50 IST: the 15:25 bar has closed and the Fyers token is still
+# valid. Non-trading weekdays exit without a record (core.reference.is_trading_day).
+OnCalendar=Mon..Fri *-*-* 10:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

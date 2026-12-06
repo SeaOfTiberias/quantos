@@ -186,6 +186,7 @@ def text(b: dict) -> str:
                 L.append("     no veto flagged")
         if c.get("results"):
             L.append(f"   results {c['results']}")
+    L += b.get("atr_vwap") or []
     if b.get("warnings"):
         L += [""] + [f"⚠ {w}" for w in b["warnings"]]
     L += ["", "Turn this into ledger calls by docs/TRADE_REASONING.md (scripts/ledger.py add)."]
