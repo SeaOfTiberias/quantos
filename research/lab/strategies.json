@@ -2,6 +2,33 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "id": "orb_atrvwap_filter",
+   "name": "ORB 18 filtered by ATR-VWAP agreement",
+   "family": "Intraday direction (index)",
+   "tested": "2026-12-07",
+   "status": "FAIL",
+   "rationale": "ATR-VWAP picked direction in 2019-22; use it to sort ORB 18's trades: trade ORB only when price is beyond Open +/- 0.4 ATR and VWAP in ORB's direction at entry.",
+   "test": "Confirmation round (N 263): in 2023-26 agree trades beat the rest with Welch t >= 2, same sign 2021-22, agree-only PF > 1 and Sharpe > 0.5, >= 100 agree trades.",
+   "result": "2,276 ORB trades matched. 2023-26: agree -3.09% vs rest -1.78% of premium per trade (t -0.73); agree-only PF 0.80. 2021-22: agree +2.23% vs -2.91% (t 1.29).",
+   "why": "The direction information ATR-VWAP had in 2019-22 is gone since 2023, so it can't sort ORB's trades either. At ORB's early entries it can only measure breakout strength (no 'oppose' cases).",
+   "metrics": {
+    "Matched": "2276",
+    "2023-26 agree": "-3.09%",
+    "2023-26 rest": "-1.78%",
+    "t": "-0.73",
+    "Agree PF": "0.80"
+   },
+   "docs": [
+    "docs/ORB_ATRVWAP_AGREEMENT_PREREG_2026-12-07.md",
+    "docs/ORB_ATRVWAP_AGREEMENT_RESULTS_2026-12-07.md"
+   ],
+   "trades": null,
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Trades or results were written by the run itself; not independently re-run yet."
+   }
+  },
+  {
    "id": "atr_vwap_b2",
    "name": "ATR-VWAP round B2 (k 0.85, trail, 15m, expiry skip, ITM monthly option)",
    "family": "Intraday direction (index)",
