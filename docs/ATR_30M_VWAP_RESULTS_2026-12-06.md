@@ -328,3 +328,129 @@ Fixed: 15-minute bars (B1's best; bar size barely mattered), no trend filter, 15
 **Trials:** 256 + 48 + 2 = 306.
 
 **Bar:** the regular bar R1–R7 on the pick in-sample, plus PF > 1 and Sharpe > 0.5 in 2024–26. A pass goes to forward paper, 1 lot per index.
+
+---
+
+## Round B2 (lean, revision 4): results
+
+Pre-registered in revision 4 (b092930) before this run. Window 2019-02-12 .. 2026-11-30 (the first day with a prior F&O bhavcopy). Frozen: 15-minute bars, last entry 12:45, gap <= 0.35 ATR, each index's option expiry days skipped (407 NIFTY and 326 BANKNIFTY days in the bhavcopy). N = 262.
+
+### Part 1: 4 signal configurations at a flat 3.5 bps a round trip
+
+| Config | IS n | IS gross | IS net | IS PF | IS Sharpe | IS PF at 7 bps | 2024-26 net | 2025 net |
+|---|---|---|---|---|---|---|---|---|
+| k0.7/a/12:45/none/15m | 154 | +19.80 | +16.30 | 1.83 | +1.03 | 1.60 | +3.90 (n 166) | -0.88 (n 65) |
+| k0.7/e/12:45/none/15m | 154 | +19.15 | +15.65 | 1.80 | +1.15 | 1.57 | +3.18 (n 166) | -2.93 (n 65) |
+| k0.85/a/12:45/none/15m | 89 | +28.99 | +25.49 | 2.41 | +1.05 | 2.10 | -1.10 (n 104) | -3.71 (n 41) |
+| k0.85/e/12:45/none/15m | 89 | +25.93 | +22.43 | 2.31 | +1.20 | 2.00 | -1.97 (n 104) | -4.95 (n 41) |
+
+Exit e = (a) + profit-lock trail (armed at +0.60 ATR, trailing 0.30 ATR). **Part 1 winner (highest in-sample Sharpe): k0.85/e/12:45/none/15m.**
+
+**Part 1 winner at 3.5 bps (graded, reported): FAIL**
+
+| Gate | Value | |
+|---|---|---|
+| G1 in-sample PF > 1.15 | 2.31 (n 89, net +22.43 bps/trade, gross +25.93) | PASS |
+| G2 in-sample Sharpe > 0.60 | +1.20 | PASS |
+| G3 deflated Sharpe > 0.50 (N 262) | 0.143 (monthly SR +0.278) | fail |
+| G4 2024-26 net > 0 | -1.97 bps/trade (n 104, PF 0.88, Sharpe -0.32) | fail |
+| G5 2025 net > 0 | -4.95 bps/trade (n 41, PF 0.70) | fail |
+
+Reported, not gating (in-sample): NIFTY PF 1.50 (n 45); BANKNIFTY PF 3.17 (n 44); halves (split 2021-07-23) PF 3.77 / 1.24; monthly Sharpe +0.96 vs Alpha 50 +1.20; time-matched placebo 95th pct +17.01 vs net +22.43.
+
+| Year | n | gross | net | PF |
+|---|---|---|---|---|
+| 2019 | 18 | +52.81 | +49.31 | 6.11 |
+| 2020 | 12 | +83.44 | +79.94 | 5.51 |
+| 2021 | 23 | +0.94 | -2.56 | 0.89 |
+| 2022 | 19 | +32.28 | +28.78 | 3.42 |
+| 2023 | 17 | -16.43 | -19.93 | 0.05 |
+| 2024 | 35 | +8.54 | +5.04 | 1.31 |
+| 2025 | 41 | -1.45 | -4.95 | 0.70 |
+| 2026 | 28 | -2.86 | -6.36 | 0.64 |
+
+| Exit (Part 1 winner, all years) | n | net | PF |
+|---|---|---|---|
+| eod | 75 | +33.27 | 16.80 |
+| stop | 81 | -35.80 | 0.00 |
+| trail | 28 | +86.48 | inf |
+| vwap | 9 | -25.04 | 0.00 |
+
+### Part 2: the winner through monthly options (Black-76 from D-1 settlement IV; exit at IV - 1.5 vol pts; 2026 charges + p75 spreads)
+
+| Mapping | IS n | IS gross | IS cost | IS net | IS PF | IS Sharpe | mean delta | mean DTE |
+|---|---|---|---|---|---|---|---|---|
+| ITM | 89 | +9.58 | 2.04 | +7.54 | 1.25 | +0.34 | 0.54 | 16 |
+| ATM | 89 | +8.55 | 1.97 | +6.58 | 1.21 | +0.29 | 0.49 | 16 |
+
+Trades without an option price: {'no ITM strike': 1}; IV from the D-1 ATM strike (fallback) 0 times (counted across both mappings and the placebo twins).
+
+**Part 2 pick (higher in-sample Sharpe): ITM.**
+
+**Round B2 gate, Part 2 pick (k0.85/e/12:45/none/15m via ITM monthly option): FAIL**
+
+| Gate | Value | |
+|---|---|---|
+| G1 in-sample PF > 1.15 | 1.25 (n 89, net +7.54 bps/trade, gross +9.58) | PASS |
+| G2 in-sample Sharpe > 0.60 | +0.34 | fail |
+| G3 deflated Sharpe > 0.50 (N 262) | 0.007 (monthly SR +0.083) | fail |
+| G4 2024-26 net > 0 | -22.89 bps/trade (n 104, PF 0.27, Sharpe -3.46) | fail |
+| G5 2025 net > 0 | -27.62 bps/trade (n 41, PF 0.17) | fail |
+
+Reported, not gating (in-sample): NIFTY PF 0.76 (n 45); BANKNIFTY PF 1.81 (n 44); halves (split 2021-07-23) PF 2.30 / 0.56; monthly Sharpe +0.29 vs Alpha 50 +1.20; time-matched placebo 95th pct +1.23 vs net +7.54.
+
+| Year | n | gross | net | PF |
+|---|---|---|---|---|
+| 2019 | 18 | +49.25 | +47.63 | 3.36 |
+| 2020 | 12 | +69.01 | +65.20 | 3.73 |
+| 2021 | 23 | -21.83 | -24.00 | 0.36 |
+| 2022 | 19 | +18.27 | +16.46 | 1.80 |
+| 2023 | 17 | -41.59 | -42.88 | 0.00 |
+| 2024 | 35 | -15.61 | -17.27 | 0.43 |
+| 2025 | 41 | -26.22 | -27.62 | 0.17 |
+| 2026 | 28 | -21.89 | -23.00 | 0.24 |
+
+| Index (all years) | n | net | PF |
+|---|---|---|---|
+| BANKNIFTY | 100 | -4.24 | 0.87 |
+| NIFTY | 93 | -13.82 | 0.53 |
+
+**Sensitivity to the IV-crush penalty (reported, NOT graded; the verdict above uses the pre-registered -1.5 vol points):**
+
+| Mapping | IV penalty | IS net | IS PF | IS Sharpe | 2024-26 net | 2025 net |
+|---|---|---|---|---|---|---|
+| ITM | -1.5 vol pts | +7.54 | 1.25 | +0.34 | -22.89 | -27.62 |
+| ITM | -0.5 vol pts | +21.80 | 2.08 | +1.01 | -6.91 | -10.69 |
+| ITM | -0.0 vol pts | +28.96 | 2.80 | +1.36 | +1.09 | -2.22 |
+| ATM | -1.5 vol pts | +6.58 | 1.21 | +0.29 | -24.19 | -28.97 |
+| ATM | -0.5 vol pts | +22.10 | 2.08 | +1.00 | -7.27 | -11.08 |
+| ATM | -0.0 vol pts | +29.88 | 2.86 | +1.37 | +1.20 | -2.13 |
+
+*Hand-written after reading the B2 output above.*
+
+### B2 verdict: FAIL. The signal has decayed; cost is no longer the main problem
+
+- **Part 1 fails even at the optimistic 3.5 bps cost.**
+  - In-sample it looks strong: PF 2.31, Sharpe 1.20, and it beats the placebo.
+  - It is negative in 2024–26 (−1.97 bps per trade) and in 2025 (−4.95).
+  - The DSR is 0.14, with only 89 in-sample trades.
+  - Gross per trade by year: 2019 +53 and 2020 +83, but 2023 −16, 2025 −1.5 and 2026 −2.9. Two strong years carry the in-sample result.
+- **Part 2 (ITM monthly option) fails all but G1.**
+  - With the pre-registered −1.5 vol-point exit penalty, monthly vega costs about 25–30 bps of delta notional per trade. That outweighs the cost saving: charges plus spread come to 2.0 bps.
+  - The sensitivity table (not graded) shows that **even with no IV penalty, 2025 is negative** (−2.2 bps) and 2024–26 is barely above zero (+1.1).
+  - The penalty decides how large the loss is, not whether there is one.
+- **What all three rounds show:**
+  - B0 and B1 failed on cost.
+  - B2 removes most of the cost, and the post-2023 gross edge is still about zero.
+  - The rule beats random direction in 2019–2022 but not since. Each improvement so far raised in-sample numbers and left 2024–26 flat or negative.
+
+### What is left to try, and how much it is worth
+
+1. **Stop tuning this rule family here (Claude's recommendation).**
+   - Every lever tried has been tested against 2024–26 three times: band width, exits, bar size, gap, expiry, last entry, and instrument.
+   - A fourth round would in effect fit the seen period, and N is already 262.
+2. **If the user wants one more angle, a regime test rather than a parameter test.**
+   - Does the breakout work only when the market is volatile? 2020 and 2022 were the strong years, but so was 2021, which failed.
+   - It would be pre-registered as a confirmation round: one rule, e.g. trade only when India VIX at D−1 is above its 1-year median, judged on 2024–26 net > 0.
+   - Expectation: low, because the ATR% terciles in the B0 diagnosis were flat (PF 0.85 / 0.77 / 0.94).
+3. **The k 0.70 variants were not picked**, but they were the only B2 configurations with positive 2024–26 net (+3.9 bps at 3.5 bps cost). Their 2025 was still negative. Choosing one now would be a pick on the seen period, so it is reported only.

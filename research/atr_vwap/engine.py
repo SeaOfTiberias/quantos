@@ -57,10 +57,14 @@ class Config:
     trend: bool = False
     tf: int = 30
     gap: float = 0.6
+    trail_at: float = 0.0         # profit-lock trail armed once the best move reaches this many ATR (0 = off)
+    trail_gap: float = 0.30       # then the stop trails the best price by this many ATR
 
     def label(self) -> str:
         hh = 9 * 60 + 15 + self.last_cp
         ex = {(0.25, True): "a", (0.5, True): "b", (0.25, False): "c", (0.5, False): "d"}[(self.stop, self.vwap_exit)]
+        if self.trail_at:
+            ex = "e" if ex == "a" else ex + "+trail"
         return f"k{self.k:g}/{ex}/{hh // 60:02d}:{hh % 60:02d}/{'trend' if self.trend else 'none'}/{self.tf}m"
 
 
@@ -207,6 +211,7 @@ def walk(s: Session, cfg: Config, bars: list[Bar], vw: list[float], i: int, side
     stop = entry - side * cfg.stop * atr
     eod_px = price_at(s.bars5, EOD_MIN)
     best = worst = 0.0
+    trailed = False
     exit_px = exit_min = reason = None
     j = i + 1
     while j < len(bars) and bars[j].end <= EOD_MIN:
@@ -214,13 +219,13 @@ def walk(s: Session, cfg: Config, bars: list[Bar], vw: list[float], i: int, side
         fav = (b.h - entry) if side > 0 else (entry - b.l)
         adv = (entry - b.l) if side > 0 else (b.h - entry)
         if side * (b.o - stop) <= 0:
-            exit_px, exit_min, reason = b.o, b.start, "stop"
+            exit_px, exit_min, reason = b.o, b.start, "trail" if trailed else "stop"
             worst = max(worst, side * (entry - b.o))
             break
         if (side > 0 and b.l <= stop) or (side < 0 and b.h >= stop):
-            exit_px, exit_min, reason = stop, b.start, "stop"
+            exit_px, exit_min, reason = stop, b.start, "trail" if trailed else "stop"
             best = max(best, fav)
-            worst = max(worst, cfg.stop * atr)
+            worst = max(worst, side * (entry - stop))
             break
         best, worst = max(best, fav), max(worst, adv)
         if cfg.vwap_exit and side * (b.c - vw[j]) < 0:
@@ -228,6 +233,10 @@ def walk(s: Session, cfg: Config, bars: list[Bar], vw: list[float], i: int, side
             exit_px = price_at(s.bars5, nxt) if nxt < EOD_MIN else eod_px
             exit_min, reason = min(nxt, EOD_MIN), "vwap"
             break
+        if cfg.trail_at and best >= cfg.trail_at * atr:
+            new = entry + side * (best - cfg.trail_gap * atr)
+            if side * (new - stop) > 0:
+                stop, trailed = new, True
         j += 1
     if reason is None:
         exit_px, exit_min, reason = eod_px, EOD_MIN, "eod"
@@ -254,11 +263,12 @@ def run_session(s: Session, cfg: Config, index: str, placebo_flip: bool = False)
     return walk(s, cfg, bars, vw, i, side, index), walk(s, cfg, bars, vw, i, -side, index)
 
 
-def run(sessions: dict[str, list[Session]], cfg: Config, start: date, end: date):
+def run(sessions: dict[str, list[Session]], cfg: Config, start: date, end: date, skip: Optional[set] = None):
+    """skip: (index, date) pairs not traded (round B2: that index's option expiry days)."""
     real, twin = [], []
     for index, ss in sessions.items():
         for s in ss:
-            if start <= s.d <= end:
+            if start <= s.d <= end and not (skip and (index, s.d) in skip):
                 r = run_session(s, cfg, index)
                 if r:
                     real.append(r[0])

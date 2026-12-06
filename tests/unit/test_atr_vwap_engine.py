@@ -105,3 +105,23 @@ def test_wilder_atr_matches_rma():
 
 def test_pf():
     assert pf([2, -1, 1]) == 3
+
+
+def test_profit_lock_trail():
+    s = flat_session()
+    ramp_to(s, 30, 375, 106)
+    set_bar(s, 120, 106, 113, 106, 112)  # best move +7 = 0.7 ATR -> trail armed: stop = 106 + 7 - 3 = 110
+    ramp_to(s, 125, 375, 112)
+    set_bar(s, 150, 112, 112, 109, 109.5)  # next 30m bar (11:45) trades down through 110
+    t = run_session(s, Config(vwap_exit=False, trail_at=0.6, trail_gap=0.3), "NIFTY")[0]
+    assert t.reason == "trail" and t.exit == pytest.approx(110.0)
+    t0 = run_session(s, Config(vwap_exit=False), "NIFTY")[0]
+    assert t0.reason == "eod"
+
+
+def test_skip_days():
+    from research.atr_vwap.engine import run
+    s = flat_session()
+    ramp_to(s, 30, 375, 106)
+    assert len(run({"NIFTY": [s]}, Config(), s.d, s.d)[0]) == 1
+    assert len(run({"NIFTY": [s]}, Config(), s.d, s.d, skip={("NIFTY", s.d)})[0]) == 0
