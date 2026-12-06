@@ -8,7 +8,7 @@
 
 The ATR-VWAP rule (B0, `docs/ATR_30M_VWAP_RESULTS_2026-12-06.md`) picked direction well in 2019–22. Measured from entry to 15:15 with no stops, the signed move was +10.8 bps, t 4.06, but only +1.2 bps (t 0.73) in 2023–26. That is too weak to trade alone. A filter only has to sort the trades another strategy already takes, so a small edge might still help.
 
-ORB 18 is our other intraday index-options rule. Its verdict-run trades are in the Lab (`research/lab/trades/orb_18.csv`, 2,279 trades, 2021-06 .. 2026-09) and include trades of both 18 and the 18b gate's precursor rules. ORB fails on its own (calibrated convention, PF 0.84/0.82).
+ORB 18 is our other intraday index-options rule. Its verdict-run trades are in the Lab (`research/lab/trades/orb_18.csv`, 2,279 trades, 2021-06 .. 2026-09). ORB fails on its own (calibrated convention, PF 0.84/0.82).
 
 ## Data and timing (nothing from the future)
 
