@@ -154,3 +154,7 @@ The rounds stop when the user stops them or when the diagnosis gives no new reas
 ## Open questions
 
 None. Answered 2026-12-06 (revision 3).
+
+## Correction (2026-12-06, after the run)
+
+The "Instrument" line under *What a pass means* said the ITM option variant was deferred because 2026 option STT makes it "no cheaper per unit of delta". That is wrong. Option STT (0.15%) is charged on the premium, not on the notional: for a 1-strike-ITM monthly option it is under 1 bp of the index per unit of delta, against 5 bps for futures. The option variant is proposed as round B2 part 2 in `docs/ATR_30M_VWAP_RESULTS_2026-12-06.md`.

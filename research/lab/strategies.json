@@ -2,6 +2,64 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "id": "atr_vwap_b0",
+   "name": "ATR-30m-VWAP-v2 (user's rule, as written)",
+   "status": "FAIL",
+   "rationale": "User's rule: from 09:45 to 14:45, a 30-minute close beyond the 09:15 open +/- 0.4 x daily ATR(14), and beyond session VWAP, enters in that direction. Stop 0.25 ATR, exit on a close back across VWAP or at 15:15; days with a gap above 0.6 ATR are skipped.",
+   "test": "Regular bar on NIFTY+BANKNIFTY 2019-01..2026-11, 2026 costs + slippage: PF>1 and Sharpe>0.5, each index, both halves, 2x costs, beats NIFTY Alpha 50 risk-adjusted, time-matched placebo, deflated Sharpe (N 112).",
+   "result": "2,152 trades: gross +5.55 bps, net -2.83 bps/trade, PF 0.87, Sharpe -0.84. Beats the random-direction placebo (the signal is real) but fails every money test; Alpha 50 Sharpe +0.91 vs -0.82.",
+   "why": "Costs (8.4 bps a round trip at 2026 futures STT) are 1.5x the gross edge, and the gross edge shrank from +10-12 bps (2019-20) to about 0 (2023, 2025).",
+   "metrics": {
+    "Trades": "2152",
+    "Gross": "+5.55 bps",
+    "Net": "-2.83 bps",
+    "PF": "0.87",
+    "Sharpe": "-0.84"
+   },
+   "trades": "atr_vwap_b0",
+   "trades_note": "One row per trade, in bps of the index at entry, net at 2026 futures costs plus slippage (the verdict basis). Index as the futures proxy.",
+   "family": "Intraday direction (index)",
+   "tested": "2026-12-06",
+   "docs": [
+    "docs/ATR_30M_VWAP_PREREG_2026-12-06.md",
+    "docs/ATR_30M_VWAP_RESULTS_2026-12-06.md"
+   ],
+   "pnl_unit": "bps",
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Trades or results were written by the run itself; not independently re-run yet."
+   }
+  },
+  {
+   "id": "atr_vwap_b1_pick",
+   "name": "ATR-VWAP tuned round B1 pick (k 0.8, 15m, last entry 12:45)",
+   "status": "FAIL",
+   "rationale": "Tuning round B1 (144 configurations, pick on 2019-2023): wider bands, earlier last entry, 15-minute bars.",
+   "test": "Regular bar in-sample (N 256) plus PF>1 and Sharpe>0.5 on the seen period 2024-2026.",
+   "result": "In-sample PF 1.46, Sharpe +0.72, beats the placebo; fails Alpha 50 (Sharpe +0.78 vs +1.16) and the deflated Sharpe (0.095). Seen period 2024-26: PF 0.82, net -3.64 bps.",
+   "why": "Wider bands raise the edge per trade, but not by enough to pay futures costs after 2023. Round B2 (wider still, skip expiry/large-gap days, ITM options for cheaper costs) is proposed, not run.",
+   "metrics": {
+    "IS trades": "188",
+    "IS PF": "1.46",
+    "IS Sharpe": "+0.72",
+    "DSR": "0.095",
+    "2024-26 PF": "0.82"
+   },
+   "trades": "atr_vwap_b1_pick",
+   "trades_note": "Whole window 2019-2026 (in-sample and seen period), net bps at 2026 futures costs plus slippage.",
+   "family": "Intraday direction (index)",
+   "tested": "2026-12-06",
+   "docs": [
+    "docs/ATR_30M_VWAP_PREREG_2026-12-06.md",
+    "docs/ATR_30M_VWAP_RESULTS_2026-12-06.md"
+   ],
+   "pnl_unit": "bps",
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Trades or results were written by the run itself; not independently re-run yet."
+   }
+  },
+  {
    "id": "momentum_tuning_r3",
    "name": "Momentum round 3: residual momentum and 52-week-high signals",
    "family": "Cross-sectional momentum",
