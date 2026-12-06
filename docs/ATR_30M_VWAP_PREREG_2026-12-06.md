@@ -158,3 +158,52 @@ None. Answered 2026-12-06 (revision 3).
 ## Correction (2026-12-06, after the run)
 
 The "Instrument" line under *What a pass means* said the ITM option variant was deferred because 2026 option STT makes it "no cheaper per unit of delta". That is wrong. Option STT (0.15%) is charged on the premium, not on the notional: for a 1-strike-ITM monthly option it is under 1 bp of the index per unit of delta, against 5 bps for futures. The option variant is proposed as round B2 part 2 in `docs/ATR_30M_VWAP_RESULTS_2026-12-06.md`.
+
+## Revision 4: round B2, lean (user, 2026-12-06, before any B2 run)
+
+The 48-configuration B2 proposed in the results doc is **replaced** by the user's lean design: 4 signal configurations plus 2 option mappings, **6 trials, N = 256 + 6 = 262**.
+
+The frozen filters below were chosen after reading B0/B1 diagnostics, which covered 2024–26. That selection is not fully counted in N, so the DSR is somewhat optimistic. Forward paper remains the real holdout.
+
+### Frozen (not searched)
+- **Bars:** 15 minutes, aligned at 09:15.
+- **Last entry checkpoint:** the bar close at 12:45 IST.
+- **Gap filter:** skip D if |Open − previous close| > **0.35** × ATR(14).
+- **Expiry skip:** skip D if it is an expiry date of **any** option series on that index, weekly or monthly. The dates are taken as printed in that day's NSE F&O bhavcopy, so holiday shifts and NIFTY/BANKNIFTY schedule changes are handled.
+- **Unchanged from B0:** ATR(14) Wilder to D−1, the VWAP on futures volume, one entry per session, entry at the next bar's open, the stop checked first, and the 15:15 exit.
+
+### Part 1: signal grid (4 configurations)
+- **Band k:** 0.70, 0.85.
+- **Exits:**
+  - (a) 0.25 ATR stop + VWAP exit.
+  - (e) (a) plus a **profit-lock trail**. Once the trade's best move (bar high or low) reaches +0.60 ATR, from the next bar the stop becomes entry + side × (best − 0.30 ATR), ratcheting only toward profit. The trail distance (0.30 ATR) is Claude's fill-in, since the user gave only the 0.60 ATR trigger.
+- **Cost:** a flat **3.5 bps** a round trip (the option-equivalent estimate) on every trade, instead of the futures 8.39. The 2× check is at 7 bps.
+- **Pick:** the highest in-sample (to 2023-12-31) trade Sharpe.
+
+### Part 2: option mapping on the Part 1 winner (2 trials)
+- **Instrument:** a 1-strike-ITM or an ATM **monthly** option of that index; a call for longs, a put for shorts.
+- **Contract:** the nearest monthly expiry at least 3 calendar days after D. Monthly is the last expiry of its calendar month, as printed in the bhavcopy.
+- **Strikes:**
+  - ATM is the listed strike nearest the forward.
+  - 1-strike-ITM is the next listed strike into the money: below ATM for calls, above ATM for puts.
+- **Forward:** F = index × (the D−1 settlement of that expiry's future ÷ the D−1 index close).
+- **IV:** Black-76 implied volatility from the strike's **D−1 NSE settlement price**, with D−1's forward and time to expiry. If none can be implied (settlement at or below intrinsic), the D−1 ATM IV is used and counted.
+- **Prices:** Black-76, r = 0, along the 5-minute index path, with time to expiry measured to 15:30 on expiry day.
+  - Entry is priced at IV.
+  - **Exit is priced at IV − 1.5 vol points** (the user's intraday IV-crush penalty).
+- **Exit timing:** the same as Part 1, driven by the index.
+- **Costs:**
+  - Charges from `core/options/vrp/costs.py` at 2026 rates: buy leg plus sell leg, with STT 0.15% on the sale premium.
+  - Plus half the quoted spread on each side: p75 of the recorded monthly spreads (2026-07 onwards), 0.30% of mid for NIFTY and 0.32% for BANKNIFTY, with a floor of 0.05 points.
+- **P&L unit:** bps of delta-adjusted notional, net per share ÷ (|entry delta| × index at entry) × 10⁴.
+- **Pick:** ITM or ATM, whichever has the higher in-sample trade Sharpe.
+
+### Gate to 1-lot forward paper on live option quotes (user, replaces R1–R7 for this round)
+For the **Part 2 pick** (Part 1 is graded the same way and reported):
+1. In-sample (2019 to 2023-12-31): PF > **1.15**.
+2. In-sample: trade Sharpe > **0.60** (the parser convention).
+3. In-sample: deflated Sharpe > **0.50** on monthly returns, at N = 262.
+4. Seen period 2024-01-01 .. 2026-11-30: net expectancy per trade > 0.
+5. Calendar 2025: net expectancy per trade > 0.
+
+R1–R7 (including Alpha 50 and the placebo) are still computed and reported, but they do not gate this round. The user's reason: Alpha 50 was designed for unlevered swing/portfolio strategies, and 2024–26 has already been seen.
