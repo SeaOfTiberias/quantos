@@ -109,7 +109,7 @@ active again: `sudo systemctl stop quantos-token-refreshed.target` re-arms it.
 
 | Log line | Meaning |
 |---|---|
-| `Fyers connected: <name>` | Broker up, token good |
+| `Fyers connected (profile OK)` | Broker up, token good |
 | `Regime breadth universe: 500 symbols from agent/universe_nifty500.txt` | Breadth wired to its own universe (see §5) |
 | `Stage A: scanning 500 symbols from ...` | Discovery started |
 | `Stage A complete: N candidate(s) queued for Stage B` | N should be small — a shortlist, not a haystack |

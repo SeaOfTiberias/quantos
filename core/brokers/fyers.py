@@ -195,7 +195,7 @@ class FyersBroker(BrokerAdapter):
                 raise BrokerError(f"Fyers connection failed: {profile}")
 
             self._connected = True
-            logger.info("Fyers connected: %s", profile["data"]["name"])
+            logger.info("Fyers connected (profile OK)")      # no account-holder name in logs (P2)
             return True
 
         except ImportError:
