@@ -266,22 +266,32 @@ class Gateway:
         self._ticks[i.instrument] = float(m.group(1))
         return True
 
-    def lot(self, code: str) -> int:
-        """Lot size from the latest NSE F&O bhavcopy, via Breeze's code -> NSE symbol map."""
-        if code in self._lots:
-            return self._lots[code]
-        lot = 0
+    def lot(self, code: str, expiry=None) -> int:
+        """Lot size from the latest NSE F&O bhavcopy, via Breeze's code -> NSE symbol map, for the
+        contract's own expiry: after an NSE lot revision the near month keeps the old lot while the
+        far months carry the new one (TCS 2026-12-08: Dec 225, Jan/Feb 250). No expiry match -> the
+        first row. A plain-code entry in _lots (tests, manual) wins."""
+        key = f"{code}|{expiry.isoformat() if expiry else ''}"
+        for k in (key, code):
+            if k in self._lots:
+                return self._lots[k]
+        lot = first = 0
         try:
             sym = self.symbol(code)
+            want = expiry.isoformat() if expiry else None
             latest = sorted(FO_BHAVCOPY_DIR.glob("*.zip"))[-1]
             with zipfile.ZipFile(latest) as z:
                 for row in csv.DictReader(io.TextIOWrapper(z.open(z.namelist()[0]), "utf-8")):
                     if row.get("TckrSymb") == sym and row.get("FinInstrmTp") in ("STF", "STO"):
-                        lot = int(float(row.get("NewBrdLotQty") or 0))
-                        break
+                        n = int(float(row.get("NewBrdLotQty") or 0))
+                        first = first or n
+                        if want is None or str(row.get("XpryDt", ""))[:10] == want:
+                            lot = n
+                            break
+            lot = lot or first
         except Exception:
             lot = 0
-        self._lots[code] = lot
+        self._lots[key] = lot
         return lot
 
     def _today(self) -> list[dict]:
@@ -325,9 +335,10 @@ class Gateway:
                            kill_switch=self.kill_switch.exists(), orders_today=self.orders_today(),
                            tick=self.tick(i), cash_orders_today=n, cash_bought_today=bought)
         held = positions if positions is not None else self.positions()
-        lot = self.lot(i.code)
-        if lot <= 0 and i.purpose != "entry":
-            lot = abs(held.get(i.instrument, 0)) or i.qty      # an exit of the whole position needs no lot table
+        lot = self.lot(i.code, i.expiry)
+        whole = abs(held.get(i.instrument, 0))
+        if i.purpose != "entry" and (lot <= 0 or (whole and i.qty == whole)):
+            lot = whole or i.qty      # an exit of the whole position needs no lot table: never block it on lot data
         return Context(now=self.clock(), lot=lot, positions=held, bid=q.get("bid"), ask=q.get("ask"),
                        quote_age_s=(time.monotonic() - q["at"]) if q.get("at") else None,
                        kill_switch=self.kill_switch.exists(), orders_today=self.orders_today(), tick=self.tick(i))

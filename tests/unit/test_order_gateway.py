@@ -294,3 +294,44 @@ def test_gtt_book_retries_an_empty_body_and_reads_no_data_as_empty(tmp_path, mon
                 return {"Success": None, "Status": 500, "Error": "No Data Found"}
             return super().gtt_order_book(**kw)
     assert gw(Flaky(book=[book_row()]), tmp_path).verify_gtt("GTT9") is not None
+
+
+def _bhav(tmp_path, rows):
+    import csv as _csv, io as _io, zipfile as _zip
+    d = tmp_path / "bhav"
+    d.mkdir()
+    buf = _io.StringIO()
+    w = _csv.DictWriter(buf, fieldnames=["TckrSymb", "FinInstrmTp", "XpryDt", "NewBrdLotQty"])
+    w.writeheader()
+    w.writerows(rows)
+    with _zip.ZipFile(d / "20261207.zip", "w") as z:
+        z.writestr("fo.csv", buf.getvalue())
+    return d
+
+
+def test_lot_is_read_for_the_contracts_own_expiry_after_a_lot_revision(tmp_path, monkeypatch):
+    import core.orders.gateway as gmod
+    from datetime import date as _d
+    monkeypatch.setattr(gmod, "FO_BHAVCOPY_DIR", _bhav(tmp_path, [
+        {"TckrSymb": "XYZ", "FinInstrmTp": "STO", "XpryDt": "2027-02-23", "NewBrdLotQty": "250"},
+        {"TckrSymb": "XYZ", "FinInstrmTp": "STF", "XpryDt": "2026-12-29", "NewBrdLotQty": "225"},
+        {"TckrSymb": "XYZ", "FinInstrmTp": "STF", "XpryDt": "2027-01-25", "NewBrdLotQty": "250"},
+    ]))
+    g = Gateway(FakeBreeze(), live=False, journal=tmp_path / "o.jsonl", kill_switch=tmp_path / "OFF",
+                clock=lambda: MON, fo_master=tmp_path / "no_master.csv")
+    g.symbol = lambda code: code
+    assert g.lot("XYZ", _d(2026, 12, 29)) == 225
+    assert g.lot("XYZ", _d(2027, 1, 25)) == 250
+    assert g.lot("XYZ", _d(2027, 3, 30)) == 250          # no such expiry: the first row
+    assert g.lot("XYZ") == 250
+
+
+def test_whole_position_exit_is_never_blocked_by_a_wrong_lot(tmp_path):
+    g = gw(FakeBreeze(), tmp_path)
+    g._lots["INDHOT"] = 300                              # wrong lot table: 1000 is not a multiple of 300
+    ex = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 1000, 782.0, "exit")
+    held = {ex.instrument: 1000}
+    assert g.context(ex, {"bid": 781.0, "ask": 782.0}, held).lot == 1000
+    part = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 500, 782.0, "exit")
+    assert g.context(part, {"bid": 781.0, "ask": 782.0}, held).lot == 300   # a part exit still meets the lot
+    assert g.context(entry(), {"bid": 781.0, "ask": 782.0}, held).lot == 300
