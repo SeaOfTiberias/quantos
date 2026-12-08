@@ -4,7 +4,8 @@ import json
 from datetime import date
 
 from core.position_manager.rules import (
-    MAX_SESSIONS, FutPosition, Plan, check_close, check_intraday, make_plan, parse_future, update_trail,
+    MAX_SESSIONS, FutPosition, Plan, check_close, check_intraday, make_plan, parse_future, parse_trail_steps,
+    set_trail_steps, update_trail,
 )
 
 D = date(2026, 10, 22)
@@ -81,11 +82,35 @@ def test_profit_stop_touch_alerts_once():
     assert check_intraday(s, 333.6) == []
 
 
+def test_per_position_trail_steps_tighten_an_open_plan():
+    # synthetic long, entry 2000, ATR 80 -> stop 1940, 1R = 60
+    lng = make_plan(FutPosition("XYZ", date(2026, 11, 23), 100, 2000.0), "XYZ", 80.0, D)
+    assert update_trail(lng, 2020.0) is None                                               # +0.33R: default has no rung
+    assert set_trail_steps(lng, {"trail": [[0.5, 0.25], [0.25, 0.04], [0.75, 0.5]]})       # unsorted in the file
+    assert lng.trail_steps == [[0.25, 0.04], [0.5, 0.25], [0.75, 0.5]]
+    assert not set_trail_steps(lng, {"trail": [[0.25, 0.04], [0.5, 0.25], [0.75, 0.5]]})   # same: no change
+    assert update_trail(lng, 2019.0) == 2002.4                                             # best 2020 >= +0.25R: entry +0.04R
+    assert update_trail(lng, 2030.0) == 2015.0                                             # +0.5R: entry +0.25R
+    assert update_trail(lng, 2045.0) == 2030.0                                             # +0.75R: entry +0.5R
+    assert update_trail(lng, 2010.0) is None and lng.trail == 2030.0                       # never loosens
+    assert set_trail_steps(lng, {}) and lng.trail_steps is None                            # removed -> default steps
+    assert update_trail(lng, 2050.0) is None and lng.trail == 2030.0                       # default rungs are lower: kept
+    assert Plan.from_dict(json.loads(json.dumps(lng.to_dict()))) == lng
+
+
+def test_trail_steps_parse_rejects_bad_values():
+    assert parse_trail_steps(None) is None and parse_trail_steps([]) is None
+    assert parse_trail_steps([[0.5, 0.6]]) is None            # lock above its reach
+    assert parse_trail_steps([[0, -0.1]]) is None
+    assert parse_trail_steps([["x", 1]]) is None and parse_trail_steps("0.5") is None
+    assert parse_trail_steps([[0.5, 0.25]]) == [[0.5, 0.25]]
+
+
 def test_old_state_without_trail_fields_loads():
     d = make_plan(FutPosition("TCS", date(2026, 11, 23), 225, 2520.0), "TCS", 80.0, D).to_dict()
-    del d["best"], d["trail"]
+    del d["best"], d["trail"], d["trail_steps"]
     p = Plan.from_dict(d)
-    assert p.best is None and p.trail is None
+    assert p.best is None and p.trail is None and p.trail_steps is None
 
 
 def test_zone_alert_and_map_lines_read_the_map_on_futures_prices(tmp_path, monkeypatch):
@@ -108,3 +133,27 @@ def test_zone_alert_and_map_lines_read_the_map_on_futures_prices(tmp_path, monke
     assert seen == ["XYZ"]                                            # one read per stock per day
     m.zone_alert("k", p, 978, date(2026, 10, 30), basis=0)
     assert len(sent) == 1
+
+
+def test_refresh_applies_levels_trail_to_an_open_plan_without_replanning(tmp_path, monkeypatch):
+    import scripts.run_position_manager as rpm
+    pos = FutPosition("XYZ", date(2026, 11, 23), 100, 2000.0)
+    plan = make_plan(pos, "XYZ", 80.0, D)
+    plan.gtt_id, plan.best = "G1", 2031.0
+    levels = tmp_path / "levels.json"
+    levels.write_text(json.dumps({"XYZ": {"trail": [[0.25, 0.04], [0.5, 0.25], [0.75, 0.5]]}}))
+    monkeypatch.setattr(rpm, "LEVELS_PATH", levels)
+    sent, rested = [], []
+    m = rpm.Manager.__new__(rpm.Manager)
+    m.notify = type("N", (), {"send": staticmethod(sent.append)})()
+    m.data = type("D", (), {"positions": staticmethod(lambda: [pos])})()
+    m.executor = type("E", (), {"rest": staticmethod(lambda k, p: rested.append(k))})()
+    m.plans = {pos.key: plan}
+    m.save = lambda: None
+    m.refresh()
+    assert m.plans[pos.key] is plan and plan.gtt_id == "G1" and plan.stop == 1940.0   # same plan, not re-made
+    assert plan.trail_steps == [[0.25, 0.04], [0.5, 0.25], [0.75, 0.5]]
+    assert len(sent) == 1 and "profit stop steps now" in sent[0] and rested == []
+    m.refresh()
+    assert len(sent) == 1                                                            # announced once
+    assert update_trail(plan, 2025.0) == 2015.0                                      # best 2031 = +0.52R -> entry +0.25R

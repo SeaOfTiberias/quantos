@@ -18,7 +18,9 @@ docs/FNO_ENTRY_SEARCH_PREREG_2026-10-23.md):
              gain with nothing to hold it.
 
 A per-position override (levels file) replaces stop / target for a
-discretionary plan, e.g. {"TCS": {"stop": 2495, "target": 2614}}.
+discretionary plan, e.g. {"TCS": {"stop": 2495, "target": 2614}}. Its "trail"
+key, e.g. [[0.25, 0.04], [0.5, 0.25], [0.75, 0.5]], replaces TRAIL for that
+position and also applies to a plan already open (set_trail_steps).
 
 Breeze futures rows (trade book, 2026-10-22): product_type "Futures",
 right "Others", strike "0", expiry "23-Nov-2026", quantity in shares as a
@@ -102,6 +104,7 @@ class Plan:
     gtt_id:      Optional[str] = None                   # the resting OCO at the broker (orders: auto)
     best:        Optional[float] = None                 # best price seen since the plan was made
     trail:       Optional[float] = None                 # profit stop (touch), set by update_trail
+    trail_steps: Optional[list] = None                  # per-position TRAIL from the levels file, else TRAIL
 
     @property
     def r(self) -> float:
@@ -142,6 +145,29 @@ def make_plan(pos: FutPosition, symbol: str, atr: Optional[float], today: date,
                 entry_date=today, source=source)
 
 
+def parse_trail_steps(v) -> Optional[list]:
+    """A levels-file "trail" value -> [[reach_R, lock_R], ...] sorted by reach, or None if
+    absent or malformed. A lock must sit below its reach (else the stop would be above price)."""
+    if not v:
+        return None
+    try:
+        steps = sorted([float(a), float(b)] for a, b in v)
+    except (TypeError, ValueError):
+        return None
+    if any(r <= 0 or lock >= r for r, lock in steps):
+        return None
+    return steps
+
+
+def set_trail_steps(p: Plan, override: Optional[dict]) -> bool:
+    """Apply the levels file's "trail" to a plan (new or already open). True when it changed."""
+    steps = parse_trail_steps((override or {}).get("trail"))
+    if steps == p.trail_steps:
+        return False
+    p.trail_steps = steps
+    return True
+
+
 @dataclass(frozen=True)
 class Event:
     key:    str
@@ -157,7 +183,7 @@ def update_trail(p: Plan, price: float) -> Optional[float]:
     if p.best is None or (price - p.best) * p.side > 0:
         p.best = price
     gain = (p.best - p.entry) * p.side / p.r
-    locks = [lock for reach, lock in TRAIL if gain >= reach - 1e-9]
+    locks = [lock for reach, lock in (p.trail_steps or TRAIL) if gain >= reach - 1e-9]
     if not locks:
         return None
     level = round(p.entry + p.side * max(locks) * p.r, 2)

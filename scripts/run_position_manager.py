@@ -28,7 +28,9 @@ them. With `orders: alerts` (the default) it places NO orders.
 ATR(14) comes from Fyers daily bars of the underlying (Breeze's daily history
 had a bad 22 Oct TCS low); ICICI codes map to NSE symbols via Breeze
 get_names (POWFIN -> PFC). Per-position override, for a discretionary plan:
-~/.quantos/position_manager_levels.json, e.g. {"TCS": {"stop": 2495, "target": 2614}}.
+~/.quantos/position_manager_levels.json, e.g. {"TCS": {"stop": 2495, "target": 2614}};
+a "trail" key ({"TCS": {"trail": [[0.25, 0.04], [0.5, 0.25]]}}: [reach R, lock R] rungs)
+replaces the default profit-stop rungs and also applies to a position already open.
 State: ~/.quantos/position_manager_state.json (restart-safe).
 
 Runs as quantos-position-manager.service, 09:15-15:31 IST on weekdays.
@@ -57,7 +59,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agent.auth import breeze_auth  # noqa: E402
 from core.position_manager.executor import Executor  # noqa: E402
 from core.position_manager.rules import (  # noqa: E402
-    MAX_SESSIONS, TRAIL, FutPosition, Plan, check_close, check_intraday, make_plan, parse_future, update_trail,
+    MAX_SESSIONS, TRAIL, FutPosition, Plan, check_close, check_intraday, make_plan, parse_future, set_trail_steps,
+    update_trail,
 )
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -239,8 +242,9 @@ def plan_text(p: Plan, auto: bool = False) -> str:
     if p.target is not None:
         lines.append(f"• Target: {p.target:g} -- place a resting {exit_verb} LIMIT there now")
     if p.r > 0:
-        a, b = (p.entry + p.side * x * p.r for x in (TRAIL[0][0], TRAIL[0][1]))
-        lines.append(f"• Profit stop: once price reaches {a:g} (+{TRAIL[0][0]:g}R), a touch stop at {b:g} locks a gain; "
+        first = (p.trail_steps or TRAIL)[0]
+        a, b = (round(p.entry + p.side * x * p.r, 2) for x in (first[0], first[1]))
+        lines.append(f"• Profit stop: once price reaches {a:g} (+{first[0]:g}R), a touch stop at {b:g} locks a gain; "
                      "it only tightens" + (" and moves the OCO's stop leg with it" if auto else ""))
     if p.atr:
         lines.append(f"• ATR {p.atr:g}, 1R = {p.r:g} pts = ₹{p.r * abs(p.qty):,.0f}")
@@ -320,6 +324,7 @@ class Manager:
                 atr = atr14(self.data.daily(sym), today)
                 override = levels.get(pos.code) or levels.get(sym)
                 fresh = make_plan(pos, sym, atr, today, override)
+                set_trail_steps(fresh, override)
                 if plan is not None:                      # added to / partly closed: keep the original entry date
                     fresh.entry_date = plan.entry_date
                 if plan is not None:
@@ -328,6 +333,10 @@ class Manager:
                 self.notify.send(plan_text(fresh, self.executor is not None))
                 if self.executor:
                     self.executor.rest(key, fresh)
+            elif set_trail_steps(plan, levels.get(pos.code) or levels.get(plan.symbol)):
+                steps = ", ".join(f"+{r:g}R -> entry {'+' if k >= 0 else ''}{k:g}R" for r, k in (plan.trail_steps or []))
+                self.notify.send(f"🔒 {name(plan)}: profit stop steps now {steps or 'the default'} "
+                                 "(levels file); the next price check moves the stop if already reached.")
         for key in set(self.plans) - set(current):
             p = self.plans.pop(key)
             if self.executor:
