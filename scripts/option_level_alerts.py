@@ -34,6 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 CLOSE_CHECK_AT = (15, 20)
 PRICES_EVERY_S, POSITIONS_EVERY_S = 30, 60
+ALERT_AFTER_FAIL_S = 180          # one dropped ICICI call is routine: warn only when it lasts
+LOG_EVERY_S = 300
 
 
 @dataclass(frozen=True)
@@ -99,6 +101,7 @@ def main(argv: Optional[list] = None) -> int:
 
     name = f"{a.code} {a.strike:g} {'CE' if a.right == 'call' else 'PE'} {a.expiry:%d-%b}"
     client, last_pos, leg, session_alert_at = None, -1e9, None, -1e9
+    failing_since, last_log = None, -1e9
     while True:
         now = now_ist()
         if not a.once and not in_session(now):
@@ -124,15 +127,20 @@ def main(argv: Optional[list] = None) -> int:
             for key, text in check(lv, spot, now, sent):
                 sent.add(key)
                 notify.send(f"{text} · {name} bid {bid:g} / ask {ask:g} (LTP {ltp:g}).")
-            if a.once:
+            failing_since = None
+            if a.once or time.monotonic() - last_log >= LOG_EVERY_S:
+                last_log = time.monotonic()
                 print(f"[{now:%H:%M:%S}] {name} ×{leg.qty} @ {leg.avg_price:g} · stock {spot:g} · "
-                      f"option bid {bid:g} ask {ask:g} LTP {ltp:g} · sent {sorted(sent)}")
+                      f"option bid {bid:g} ask {ask:g} LTP {ltp:g} · sent {sorted(sent)}", flush=True)
+            if a.once:
                 return 0
             state_path.write_text(json.dumps(sorted(sent)))
         except Exception as e:
             client = None
             print(f"[{now:%H:%M:%S}] Breeze call failed ({e}); reconnecting next pass.", flush=True)
-            if time.monotonic() - session_alert_at >= 3600:
+            failing_since = failing_since or time.monotonic()
+            if (time.monotonic() - failing_since >= ALERT_AFTER_FAIL_S
+                    and time.monotonic() - session_alert_at >= 3600):
                 session_alert_at = time.monotonic()
                 notify.send(f"⚠️ {name} level alerts can't reach ICICI Direct ({str(e)[:120]}). "
                             "Log in from the cockpit; I'll pick the session up by myself.")
