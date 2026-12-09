@@ -84,8 +84,29 @@ def parse_session_token(text: str) -> str:
     return text
 
 
+BREEZE_LOGGERS = ("APILogger", "WebsocketLogger")
+
+
+def silence_breeze_logs() -> None:
+    """breeze_connect sets its loggers to DEBUG at import and writes every request and
+    response (positions, funds, orders: P2) to logs/apiLogs.log, and through the root
+    handler into the journal. Keep warnings and errors only, on stderr, and no file."""
+    import logging
+    for name in BREEZE_LOGGERS:
+        lg = logging.getLogger(name)
+        lg.setLevel(logging.WARNING)
+        lg.propagate = False
+        for h in list(lg.handlers):
+            if isinstance(h, logging.FileHandler):
+                lg.removeHandler(h)
+                h.close()
+        if not lg.handlers:
+            lg.addHandler(logging.StreamHandler())
+
+
 def _client(creds: dict, token: str):
     from breeze_connect import BreezeConnect
+    silence_breeze_logs()
     breeze = BreezeConnect(api_key=creds["api_key"])
     try:
         breeze.generate_session(api_secret=creds["api_secret"], session_token=token)

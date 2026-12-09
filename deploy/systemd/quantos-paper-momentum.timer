@@ -7,10 +7,11 @@ Description=Daily trigger for QuantOS Momentum Turnover Walk-Forward (paper, qua
 # calendar quarter (see is_eligible_to_rebalance). Daily firing is what
 # gives the walk-forward its self-healing property: if the quarter-end
 # day's run fails (stale token), tomorrow's run catches it instead of the
-# whole quarter being silently lost. 07:35 IST = 02:05 UTC -- five minutes
-# after quantos-rotation.timer's own 02:00 UTC fire, so a shared daily
-# Fyers token refresh already covers both.
-OnCalendar=*-*-* 02:05:00
+# whole quarter being silently lost. 08:55 IST = 03:25 UTC (moved from
+# 07:35 IST on 2026-12-09): the daily token refresh lands ~08:48-08:50 IST,
+# so a 07:35 fire failed on yesterday's token every weekday and only the
+# refresh's re-run saved it. A later refresh still re-runs it.
+OnCalendar=*-*-* 03:25:00
 Persistent=true
 
 [Install]

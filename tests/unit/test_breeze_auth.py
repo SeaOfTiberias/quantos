@@ -114,3 +114,18 @@ def test_status_check_asks_icici(home):
     with p:
         body = c.get("/auth/breeze/status", params={"check": "true"}).json()
     assert body["connected_today"] is True and body["valid"] is False and "rejected" in body["detail"]
+
+
+def test_breeze_loggers_keep_no_file_and_no_debug(tmp_path):
+    import logging
+    from agent.auth.breeze_auth import silence_breeze_logs
+    lg = logging.getLogger("APILogger")
+    lg.setLevel(logging.DEBUG)                                  # what breeze_connect does at import
+    fh = logging.FileHandler(tmp_path / "apiLogs.log")
+    lg.addHandler(fh)
+    silence_breeze_logs()
+    silence_breeze_logs()                                       # twice: still one stream handler
+    assert lg.level == logging.WARNING and lg.propagate is False
+    assert not any(isinstance(h, logging.FileHandler) for h in lg.handlers) and len(lg.handlers) == 1
+    lg.debug("positions: synthetic")
+    assert (tmp_path / "apiLogs.log").read_text() == ""
