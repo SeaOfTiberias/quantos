@@ -99,7 +99,10 @@ def parse_leg(row: dict) -> Optional[Leg]:
 
 def group_legs(legs: list[Leg]) -> tuple[list[Spread], list[Leg], list[Leg]]:
     """(spreads, uncovered shorts, lone longs). Within one stock/expiry/right,
-    each short is paired with the nearest-strike long at least as large."""
+    each short is filled from the longs nearest in strike first, so one short
+    line can make several spreads: the broker nets two short lots at one strike
+    into one line (a broken-wing butterfly 1100/1150x2/1170 = bull call
+    1100/1150 + bear call 1150/1170). Only what no long covers is uncovered."""
     spreads: list[Spread] = []
     naked: list[Leg] = []
     lone: list[Leg] = []
@@ -110,14 +113,17 @@ def group_legs(legs: list[Leg]) -> tuple[list[Spread], list[Leg], list[Leg]]:
         longs = [x for x in group if x.qty > 0]
         shorts = sorted((x for x in group if x.qty < 0), key=lambda x: x.strike)
         for s in shorts:
-            match = [x for x in longs if x.qty >= -s.qty]
-            if not match:                     # no long big enough: the whole short is uncovered
-                naked.append(s)
-                continue
-            best = min(match, key=lambda x: abs(x.strike - s.strike))
-            longs.remove(best)
-            spreads.append(Spread(long=replace(best, qty=-s.qty), short=s))
-            if best.qty > -s.qty:             # e.g. 2 lots long vs 1 short: the extra lot stays a lone long
-                longs.append(replace(best, qty=best.qty + s.qty))
+            need = -s.qty
+            while need > 0:
+                if not longs:                 # nothing left to cover the rest: that part is uncovered
+                    naked.append(replace(s, qty=-need))
+                    break
+                best = min(longs, key=lambda x: abs(x.strike - s.strike))
+                take = min(best.qty, need)
+                longs.remove(best)
+                spreads.append(Spread(long=replace(best, qty=take), short=replace(s, qty=-take)))
+                if best.qty > take:           # e.g. 2 lots long vs 1 short: the extra lot stays a lone long
+                    longs.append(replace(best, qty=best.qty - take))
+                need -= take
         lone.extend(longs)
     return spreads, naked, lone

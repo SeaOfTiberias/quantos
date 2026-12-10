@@ -46,9 +46,26 @@ def test_grouping_spread_naked_and_partial():
     spreads, naked, lone = group_legs([parse_leg(row("Buy", "Put", 710, qty=1300, price=17.4)),
                                        parse_leg(row("Sell", "Put", 670, qty=650, price=5.9))])
     assert spreads[0].kind == "bear put" and spreads[0].qty == 650 and lone[0].qty == 650 and not naked
+    # 1 lot long vs 2 short: one spread, and only the second lot is uncovered
+    spreads, naked, lone = group_legs([parse_leg(row("Buy", "Call", 1740, qty=600)),
+                                       parse_leg(row("Sell", "Call", 1800, qty=1200))])
+    assert len(spreads) == 1 and spreads[0].qty == 600 and naked[0].qty == -600 and not lone
     # different stocks never pair
     spreads, naked, _ = group_legs([parse_leg(row("Buy", "Call", 1740)), parse_leg(row("Sell", "Call", 1800, code="INFTEC"))])
     assert not spreads and len(naked) == 1
+
+
+def test_broken_wing_netted_short_makes_two_spreads_and_nothing_uncovered():
+    """The broker shows two short lots at one strike as one line; each lot pairs
+    with the nearest long: bear call 1800/1840 first, then bull call 1740/1800."""
+    legs = [parse_leg(row("Buy", "Call", 1740, qty=600, price=45.5)),
+            parse_leg(row("Sell", "Call", 1800, qty=1200, price=19.0)),
+            parse_leg(row("Buy", "Call", 1840, qty=600, price=8.0))]
+    spreads, naked, lone = group_legs(legs)
+    assert not naked and not lone
+    got = sorted((sp.kind, sp.long.strike, sp.short.strike, sp.qty, sp.short.qty) for sp in spreads)
+    assert got == [("bear call", 1840.0, 1800.0, 600, -600), ("bull call", 1740.0, 1800.0, 600, -600)]
+    assert len({sp.key for sp in spreads}) == 2
 
 
 # ─── payoff ──────────────────────────────────────────────────────────────────
