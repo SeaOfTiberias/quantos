@@ -33,7 +33,7 @@ from typing import Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 CLOSE_CHECK_AT = (15, 20)
-PRICES_EVERY_S, POSITIONS_EVERY_S = 30, 60
+PRICES_EVERY_S, POSITIONS_EVERY_S = 60, 120   # ICICI caps calls per day: this runs beside the spread watcher
 ALERT_AFTER_FAIL_S = 180          # one dropped ICICI call is routine: warn only when it lasts
 LOG_EVERY_S = 300
 

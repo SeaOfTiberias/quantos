@@ -68,7 +68,7 @@ HEARTBEAT_PATH = QUANTOS_DIR / "spread_watcher_heartbeat.json"   # read by GET /
 ALERTS_PATH = QUANTOS_DIR / "spread_watcher_alerts.jsonl"
 CONFIG_PATH = Path("agent/config.yaml")
 POSITIONS_EVERY_S = 60
-PRICES_EVERY_S = 20
+PRICES_EVERY_S = 30   # ICICI caps calls per day (hit at 14:00 IST on 2026-12-10 at 20 s with 2 spreads + the alert script)
 NAKED_REMIND_EVERY_S = 1800
 SESSION_START, SESSION_END = (9, 15), (15, 31)
 
@@ -348,10 +348,24 @@ class SpreadWatcher:
 
     def price_spreads(self) -> None:
         today, now = now_ist().date(), now_ist().time()
+        spots: dict = {}     # one call per stock and per leg each pass: a butterfly's two spreads share
+        legq: dict = {}      # the stock and the short strike, and ICICI caps calls per day
+
+        def spot_of(code):
+            if code not in spots:
+                spots[code] = stock_price(self.client, code)
+            return spots[code]
+
+        def quote_of(leg):
+            k = (leg.stock_code, leg.expiry, leg.right, leg.strike)
+            if k not in legq:
+                legq[k] = option_quote(self.client, leg)
+            return legq[k]
+
         for key, sp in self.spreads.items():
             st = self.states[key]
-            spot = stock_price(self.client, sp.long.stock_code)
-            ql, qs = option_quote(self.client, sp.long), option_quote(self.client, sp.short)
+            spot = spot_of(sp.long.stock_code)
+            ql, qs = quote_of(sp.long), quote_of(sp.short)
             quoted = ql[0] > 0 and qs[1] > 0
             value = (ql[0] - qs[1]) if quoted else (ql[2] - qs[2])
             self.views.setdefault(key, {}).update(long_quote=list(ql), short_quote=list(qs), quoted=quoted,

@@ -204,11 +204,13 @@ def test_state_roundtrip():
 class FakeBreeze:
     def __init__(self, rows, spot, quotes):
         self.rows, self.spot, self.quotes = rows, spot, quotes
+        self.calls = 0
 
     def get_portfolio_positions(self):
         return {"Status": 200, "Success": self.rows or None, "Error": None if self.rows else "No Positions available."}
 
     def get_quotes(self, stock_code, exchange_code, expiry_date, product_type, right, strike_price):
+        self.calls += 1
         if exchange_code == "NSE":
             return {"Status": 200, "Success": [{"exchange_code": "NSE", "ltp": self.spot}]}
         bid, ask = self.quotes[float(strike_price)]
@@ -258,3 +260,23 @@ def test_watcher_end_to_end(tmp_path, monkeypatch):
     fresh.client = FakeBreeze([], 1790.0, {})
     fresh.refresh_positions()
     assert sent[-1].startswith("✅ TECMAH") and not fresh.states
+
+
+def test_butterfly_pass_quotes_shared_stock_and_leg_once(tmp_path, monkeypatch):
+    """Two spreads on one stock sharing the short strike: 1 stock call + 3 leg calls a pass, not 6
+    (ICICI caps calls per day)."""
+    import scripts.run_spread_watcher as w
+    monkeypatch.setattr(w, "STATE_PATH", tmp_path / "state.json")
+    monkeypatch.setattr(w, "LEVELS_PATH", tmp_path / "levels.json")
+    notifier = w.Notifier(enabled=False)
+    monkeypatch.setattr(notifier, "send", lambda m: None)
+    fake = FakeBreeze([row("Buy", "Call", 1740, price=45.5), row("Sell", "Call", 1800, qty=1200, price=19.2),
+                       row("Buy", "Call", 1840, price=8.0)],
+                      1790.0, {1740.0: (53.75, 54.55), 1800.0: (21.7, 21.95), 1840.0: (7.0, 7.2)})
+    watcher = w.SpreadWatcher(SpreadRules(), notifier)
+    watcher.client = fake
+    watcher.refresh_positions()
+    assert len(watcher.spreads) == 2
+    fake.calls = 0
+    watcher.price_spreads()
+    assert fake.calls == 4
