@@ -58,6 +58,7 @@ OUTPUTS = {
     "quantos-ledger-score.service": "ledger/scores.json",
     "quantos-evening-brief.service": "brief/brief_latest.json",
     "quantos-atr-vwap-forward.service": "atr_vwap_forward_latest.json",
+    "quantos-st-rsi-paper.service": "st_rsi_paper_latest.json",
 }
 
 

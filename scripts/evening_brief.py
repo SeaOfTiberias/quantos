@@ -55,6 +55,16 @@ def atr_vwap_lines(session: str, path: Path = ATR_VWAP_LOG) -> list[str]:
         return ["", f"ATR-VWAP forward log: {type(e).__name__}: {str(e)[:100]}"]
 
 
+def st_rsi_lines(session: str) -> list[str]:
+    try:
+        from core.ops import st_rsi_paper as sp
+        d = QUANTOS / "st_rsi_paper"
+        st = d / f"state_{session}.json"
+        return sp.brief_lines(sp.read_journal(d / "trades.jsonl"), json.loads(st.read_text()) if st.exists() else None, session)
+    except Exception as e:                                                 # noqa: BLE001
+        return ["", f"ST-RSI NIFTY paper: {type(e).__name__}: {str(e)[:100]}"]
+
+
 def next_weekday(d: date) -> date:
     from scripts.call_plans import next_weekday as nw
     return nw(d)
@@ -161,6 +171,7 @@ def build(st: Store, top: int, now: datetime, state_path: Path = CALL_PLANS, dar
                 index=index_cards(as_of, ib), breadth=eb.breadth(rows),
                 candidates=[candidate(c, st, as_of, last, cal) for c in calls],
                 atr_vwap=atr_vwap_lines(last.isoformat()),
+                st_rsi=st_rsi_lines(last.isoformat()),
                 warnings=warn, seconds=round(time.time() - t0), status="map v3 UNTESTED: markers, never signals")
 
 

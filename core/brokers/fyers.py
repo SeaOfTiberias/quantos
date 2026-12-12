@@ -27,6 +27,7 @@ _QUOTES_CHUNK = 50
 # Fyers timeframe string mapping
 _TF_MAP = {
     "1m": "1",
+    "3m": "3",
     "5m": "5",
     "15m": "15",
     "1h": "60",

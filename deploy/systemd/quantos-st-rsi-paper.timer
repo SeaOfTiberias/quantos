@@ -1,0 +1,12 @@
+[Unit]
+Description=Fires the ST-RSI NIFTY forward paper job every 3 minutes, 09:18-15:21 IST
+
+[Timer]
+# The VM clock is UTC. 3-minute bars close at IST minutes divisible by 3; IST = UTC + 5:30, so the same UTC
+# minutes. Fires 25 s after each close: 03:48:25 UTC = 09:18:25 IST .. 09:51:25 UTC = 15:21:25 IST.
+OnCalendar=Mon..Fri *-*-* 03:48/3:25
+OnCalendar=Mon..Fri *-*-* 04..09:00/3:25
+Persistent=false
+
+[Install]
+WantedBy=timers.target

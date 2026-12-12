@@ -1,0 +1,18 @@
+# ST-RSI NIFTY forward paper (docs/ST_RSI_ROUND_C_RESULTS_2026-12-12.md): the round-C pick (3m close > Supertrend(10,2),
+# RSI(14) > 70, close > D-1 high; 0.25 ATR index stop; one trade a day; current-week ATM CE), paper fills on live
+# Fyers bid/ask. Writes ~/.quantos/st_rsi_paper/. Fyers data only: no order, no model. Enable once:
+#   sudo systemctl enable --now quantos-st-rsi-paper.timer
+
+[Unit]
+Description=QuantOS ST-RSI NIFTY forward paper (paper record, never an order)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/st_rsi_paper.py
+Environment=HOME=/home/ubuntu
+TimeoutStartSec=2min
+ExecCondition=/bin/sh -c '[ "$(TZ=Asia/Kolkata date +%%u)" -le 5 ] && [ "$(TZ=Asia/Kolkata date +%%H%%M)" -ge 0918 ] && [ "$(TZ=Asia/Kolkata date +%%H%%M)" -le 1521 ]'
