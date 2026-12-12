@@ -1,0 +1,85 @@
+ST-RSI-R1-BB-v2 data check, window 2019-02-12 .. 2026-11-30. No option P&L.
+
+== NIFTY ==
+5m bars 146507, first 2019-01-01 09:15:00, last 2026-11-30 15:25:00
+Sessions by year: kept | expiry day | short session | no D-1 bhavcopy | no D-1 R1/ATR | no 15:10 bar
+  2019: 168 | 46 | 1 | 0 | 0 | 0
+  2020: 198 | 53 | 1 | 0 | 0 | 0
+  2021: 193 | 52 | 2 | 1 | 0 | 0
+  2022: 195 | 52 | 1 | 0 | 0 | 0
+  2023: 193 | 52 | 1 | 0 | 0 | 0
+  2024: 194 | 52 | 3 | 0 | 0 | 0
+  2025: 195 | 53 | 1 | 0 | 0 | 0
+  2026: 177 | 47 | 1 | 0 | 0 | 0
+  all : 1513 | 407 | 11 | 1 | 0 | 0
+Indicator NaNs in window: st_dir 0, rsi 0, bbu 0; uptrend share 53.1%; RSI>70 share 8.2%
+-- signal frozen 09:30-13:30 closes, expiry days skipped: sessions with a signal 521 of 1513 (34.4%)
+   held to 15:15, entry at signal close: n 521, mean +2.61 bps, PF 1.11, t +0.82
+   held to 15:15, entry at next open   : n 521, mean +2.55 bps, PF 1.11, t +0.80
+   2024-26 (next open): n 185, mean +0.54 bps, PF 1.03, t +0.14
+   by year (next open): 2019 n44 +15.3; 2020 n86 -11.0; 2021 n75 +1.2; 2022 n67 +12.8; 2023 n64 +8.6; 2024 n59 -0.2; 2025 n69 +3.0; 2026 n57 -1.6
+   signal close time: 09:30-10:00 360, 10:xx 59, 11:xx 36, 12:xx 51, 13:xx 15
+-- signal frozen 09:30-13:30 closes, expiry days kept: sessions with a signal 649 of 1920 (33.8%)
+   held to 15:15, entry at signal close: n 649, mean +2.56 bps, PF 1.12, t +0.94
+   held to 15:15, entry at next open   : n 649, mean +2.50 bps, PF 1.11, t +0.92
+   2024-26 (next open): n 225, mean +2.23 bps, PF 1.12, t +0.63
+-- signal 09:20-13:30 closes (incl. 09:15 bar), expiry days skipped: sessions with a signal 550 of 1513 (36.4%)
+   held to 15:15, entry at signal close: n 550, mean +2.62 bps, PF 1.11, t +0.84
+   held to 15:15, entry at next open   : n 550, mean +2.59 bps, PF 1.11, t +0.83
+   2024-26 (next open): n 194, mean +0.27 bps, PF 1.01, t +0.07
+-- signal 09:20-13:30 closes (incl. 09:15 bar), expiry days kept: sessions with a signal 684 of 1920 (35.6%)
+   held to 15:15, entry at signal close: n 684, mean +2.10 bps, PF 1.09, t +0.77
+   held to 15:15, entry at next open   : n 684, mean +2.07 bps, PF 1.09, t +0.76
+   2024-26 (next open): n 236, mean +1.99 bps, PF 1.10, t +0.57
+-- signal 09:20-15:10 closes (all day), expiry days skipped: sessions with a signal 624 of 1513 (41.2%)
+   held to 15:15, entry at signal close: n 624, mean +2.27 bps, PF 1.10, t +0.82
+   held to 15:15, entry at next open   : n 624, mean +2.25 bps, PF 1.10, t +0.81
+   2024-26 (next open): n 218, mean -0.21 bps, PF 0.99, t -0.06
+-- signal 09:20-15:10 closes (all day), expiry days kept: sessions with a signal 779 of 1920 (40.6%)
+   held to 15:15, entry at signal close: n 779, mean +2.25 bps, PF 1.11, t +0.94
+   held to 15:15, entry at next open   : n 779, mean +2.23 bps, PF 1.10, t +0.93
+   2024-26 (next open): n 271, mean +2.00 bps, PF 1.11, t +0.64
+
+== BANKNIFTY ==
+5m bars 146497, first 2019-01-01 09:15:00, last 2026-11-30 15:25:00
+Sessions by year: kept | expiry day | short session | no D-1 bhavcopy | no D-1 R1/ATR | no 15:10 bar
+  2019: 168 | 46 | 1 | 0 | 0 | 0
+  2020: 198 | 53 | 1 | 0 | 0 | 0
+  2021: 193 | 52 | 2 | 1 | 0 | 0
+  2022: 195 | 52 | 1 | 0 | 0 | 0
+  2023: 193 | 52 | 1 | 0 | 0 | 0
+  2024: 198 | 48 | 3 | 0 | 0 | 0
+  2025: 236 | 12 | 1 | 0 | 0 | 0
+  2026: 213 | 11 | 1 | 0 | 0 | 0
+  all : 1594 | 326 | 11 | 1 | 0 | 0
+Indicator NaNs in window: st_dir 0, rsi 0, bbu 0; uptrend share 51.9%; RSI>70 share 7.4%
+-- signal frozen 09:30-13:30 closes, expiry days skipped: sessions with a signal 515 of 1594 (32.3%)
+   held to 15:15, entry at signal close: n 515, mean +6.72 bps, PF 1.22, t +1.48
+   held to 15:15, entry at next open   : n 515, mean +6.69 bps, PF 1.22, t +1.47
+   2024-26 (next open): n 209, mean +3.83 bps, PF 1.17, t +0.84
+   by year (next open): 2019 n51 +29.1; 2020 n65 +6.6; 2021 n66 -4.3; 2022 n69 +6.6; 2023 n55 +10.1; 2024 n59 -7.8; 2025 n79 +8.2; 2026 n71 +8.6
+   signal close time: 09:30-10:00 332, 10:xx 74, 11:xx 48, 12:xx 36, 13:xx 25
+-- signal frozen 09:30-13:30 closes, expiry days kept: sessions with a signal 613 of 1920 (31.9%)
+   held to 15:15, entry at signal close: n 613, mean +2.43 bps, PF 1.08, t +0.60
+   held to 15:15, entry at next open   : n 613, mean +2.39 bps, PF 1.07, t +0.59
+   2024-26 (next open): n 223, mean +3.52 bps, PF 1.15, t +0.80
+-- signal 09:20-13:30 closes (incl. 09:15 bar), expiry days skipped: sessions with a signal 539 of 1594 (33.8%)
+   held to 15:15, entry at signal close: n 539, mean +6.23 bps, PF 1.20, t +1.36
+   held to 15:15, entry at next open   : n 539, mean +6.24 bps, PF 1.20, t +1.37
+   2024-26 (next open): n 216, mean +3.34 bps, PF 1.14, t +0.72
+-- signal 09:20-13:30 closes (incl. 09:15 bar), expiry days kept: sessions with a signal 640 of 1920 (33.3%)
+   held to 15:15, entry at signal close: n 640, mean +2.09 bps, PF 1.06, t +0.51
+   held to 15:15, entry at next open   : n 640, mean +2.09 bps, PF 1.06, t +0.51
+   2024-26 (next open): n 231, mean +2.89 bps, PF 1.12, t +0.65
+-- signal 09:20-15:10 closes (all day), expiry days skipped: sessions with a signal 617 of 1594 (38.7%)
+   held to 15:15, entry at signal close: n 617, mean +5.90 bps, PF 1.20, t +1.47
+   held to 15:15, entry at next open   : n 617, mean +5.91 bps, PF 1.20, t +1.47
+   2024-26 (next open): n 244, mean +2.43 bps, PF 1.11, t +0.58
+-- signal 09:20-15:10 closes (all day), expiry days kept: sessions with a signal 737 of 1920 (38.4%)
+   held to 15:15, entry at signal close: n 737, mean +2.68 bps, PF 1.09, t +0.75
+   held to 15:15, entry at next open   : n 737, mean +2.68 bps, PF 1.09, t +0.75
+   2024-26 (next open): n 262, mean +1.60 bps, PF 1.07, t +0.40
+
+User's audit (outside the repo), 2019-2026 gross, to compare:
+  NIFTY +4.93 bps (with 09:15 bar) -> +7.10 (09:30-13:30); BANKNIFTY +9.03 -> +10.32;
+  2024-2026 +3.6 to +4.0 bps; 18-year n 1,703 / 1,705.
