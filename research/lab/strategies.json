@@ -2,6 +2,62 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "family": "Intraday direction (index)",
+   "tested": "2026-12-12",
+   "docs": [
+    "docs/ST_RSI_ROUND_C_PREREG_2026-12-12.md",
+    "docs/ST_RSI_ROUND_C_RESULTS_2026-12-12.md"
+   ],
+   "pnl_unit": "bps",
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Trades or results were written by the run itself; not independently re-run yet."
+   },
+   "id": "st_rsi_c_pick",
+   "name": "ST-RSI round C pick (NIFTY: 3m close > ST(10,2) & RSI>70 & close > D-1 high, + 0.25 ATR stop; current-week ATM CE)",
+   "status": "PAPER",
+   "rationale": "User's Quantman rule plus the trend-day filter (signal close above D-1 high) and an index stop, picked on 2019-23 from a 48-config grid.",
+   "test": "Tuning round, N 319: pick on 2019-23 (PF > 1.15, Sharpe > 0.60, >= 60 trades), then gate: index-path placebo 95th pct, DSR > 0.50, 2024-26 net > 0. Real Breeze 1-min option prices, 2026 charges + p75 spreads.",
+   "result": "NIFTY PASS (tuned): disc. PF 1.82, Sharpe 1.64, DSR 0.94, beats placebo; 2024-26 +0.92 bps of index per option (PF 1.20, n 294). BANKNIFTY same config FAIL (DSR 0.13, 2024-26 +0.07).",
+   "why": "Trend-day filter (above D-1 high) is the one change that holds after 2023; expiry-day trades are the weakest bucket. Edge is thin (~Rs 150/trade/lot since 2024); forward paper is the holdout. Paper job not built yet.",
+   "metrics": {
+    "Disc. n": "539",
+    "Disc. PF": "1.82",
+    "2024-26 net": "+0.92 bps",
+    "2024-26 PF": "1.20",
+    "DSR": "0.94"
+   },
+   "trades": "st_rsi_c_pick",
+   "trades_note": "Both indices (NIFTY passes, BANKNIFTY fails): real Breeze option prices, net bps of index per option, 2026 charges + p75 spreads."
+  },
+  {
+   "family": "Intraday direction (index)",
+   "tested": "2026-12-12",
+   "docs": [
+    "docs/ST_RSI_ROUND_C_PREREG_2026-12-12.md",
+    "docs/ST_RSI_ROUND_C_RESULTS_2026-12-12.md"
+   ],
+   "pnl_unit": "bps",
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Trades or results were written by the run itself; not independently re-run yet."
+   },
+   "id": "st_rsi_c_q0",
+   "name": "ST-RSI Q0: the Quantman rule as written (3m close > ST(10,2) & RSI>70, exit close < ST, current-week ATM CE)",
+   "status": "FAIL",
+   "rationale": "Replication of the user's Quantman strategy on real expired-option prices (ICICI Breeze).",
+   "test": "Confirmation, one trial per index: disc. PF > 1.15, Sharpe > 0.60, placebo, DSR > 0.50 (N 319), 2024-26 net > 0.",
+   "result": "NIFTY: disc. PF 1.39, Sharpe 1.11, DSR 0.52, placebo PASS, but 2024-26 -0.11 bps. BANKNIFTY: PF 1.26, DSR 0.04, 2024-26 -0.31. Flat since 2024, like the Quantman curve.",
+   "why": "Real 2019-23 edge that has faded; 0-DTE trades are the weakest. Profit rests on ~10 trend days.",
+   "metrics": {
+    "NIFTY disc. PF": "1.39",
+    "NIFTY 2024-26": "-0.11 bps",
+    "BN 2024-26": "-0.31 bps"
+   },
+   "trades": "st_rsi_c_q0",
+   "trades_note": "Both indices: real Breeze option prices, net bps of index per option, 2026 charges + p75 spreads."
+  },
+  {
    "id": "st_rsi_r1_bb_v2",
    "name": "ST-RSI-R1-BB-v2 (Supertrend up + RSI>70 + close > R1 and BB(20,1); monthly calls)",
    "family": "Intraday direction (index)",

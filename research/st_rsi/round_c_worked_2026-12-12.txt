@@ -1,0 +1,53 @@
+ST-RSI round C worked trades (Q0 and Q0+stop), real Breeze option prices. Times IST.
+
+== NIFTY 2022-08-10 (Wed) == expiry 2022-08-11 (1 DTE); D-1 ATR 205.6
+   signal bar 14:12 close 17531.2: Supertrend up, RSI 70.8 -> CE 17550 bought at the 14:15 minute open 80.00
+   Q0 exit: eod -> option 15:15 open 73.55; index 17531.2 -> 17537.7 (+3.7 bps); option -6.45 pts, cost 0.42, net -6.87 pts = -3.92 bps of index = Rs -447/lot (2026 lot)
+   Q0+stop: eod at 15:15, option 73.55, net -3.92 bps
+
+== NIFTY 2022-08-18 (Thu) == expiry 2022-08-18 (0 DTE); D-1 ATR 186.6
+   signal bar 14:39 close 17939.9: Supertrend up, RSI 71.7 -> CE 17950 bought at the 14:42 minute open 11.95
+   Q0 exit: eod -> option 15:15 open 8.50; index 17939.9 -> 17957.3 (+9.7 bps); option -3.45 pts, cost 0.13, net -3.58 pts = -1.99 bps of index = Rs -233/lot (2026 lot)
+   Q0+stop: eod at 15:15, option 8.50, net -1.99 bps
+
+== NIFTY 2023-07-11 (Tue) == expiry 2023-07-13 (2 DTE); D-1 ATR 139.8
+   signal bar 09:15 close 19428.6: Supertrend up, RSI 73.4 -> CE 19450 bought at the 09:18 minute open 54.35
+   Q0 exit: st -> option 12:15 open 88.85; index 19428.6 -> 19493.3 (+33.3 bps); option +34.50 pts, cost 0.42, net +34.08 pts = +17.54 bps of index = Rs +2,215/lot (2026 lot)
+   Q0+stop: st at 12:15, option 88.85, net +17.54 bps
+
+== NIFTY 2024-09-12 (Thu) == expiry 2024-09-12 (0 DTE); D-1 ATR 205.3
+   signal bar 09:15 close 25030.9: Supertrend up, RSI 72.6 -> CE 25050 bought at the 09:18 minute open 41.60
+   Q0 exit: st -> option 10:00 open 34.60; index 25030.9 -> 24992.4 (-15.4 bps); option -7.00 pts, cost 0.24, net -7.24 pts = -2.89 bps of index = Rs -470/lot (2026 lot)
+   Q0+stop: st at 10:00, option 34.60, net -2.89 bps
+
+== NIFTY 2025-08-20 (Wed) == expiry 2025-08-21 (1 DTE); D-1 ATR 211.8
+   signal bar 12:36 close 25047.5: Supertrend up, RSI 70.6 -> CE 25050 bought at the 12:39 minute open 65.20
+   Q0 exit: st -> option 13:24 open 53.55; index 25047.5 -> 25040.0 (-3.0 bps); option -11.65 pts, cost 0.32, net -11.97 pts = -4.78 bps of index = Rs -778/lot (2026 lot)
+   Q0+stop: st at 13:24, option 53.55, net -4.78 bps
+
+== BANKNIFTY 2020-10-05 (Mon) == expiry 2020-10-08 (3 DTE); D-1 ATR 604.3
+   signal bar 09:15 close 22616.4: Supertrend up, RSI 84.3 -> CE 22600 bought at the 09:18 minute open 388.45
+   Q0 exit: st -> option 10:24 open 376.35; index 22616.4 -> 22627.5 (+4.9 bps); option -12.10 pts, cost 2.43, net -14.53 pts = -6.42 bps of index = Rs -436/lot (2026 lot)
+   Q0+stop: st at 10:24, option 376.35, net -6.42 bps
+
+== BANKNIFTY 2024-11-29 (Fri) == expiry 2024-12-24 (25 DTE); D-1 ATR 770.2
+   signal bar 09:27 close 52131.1: Supertrend up, RSI 70.4 -> CE 52100 bought at the 09:30 minute open 1062.20
+   Q0 exit: st -> option 10:09 open 969.05; index 52131.1 -> 51952.5 (-34.3 bps); option -93.15 pts, cost 6.40, net -99.55 pts = -19.10 bps of index = Rs -2,986/lot (2026 lot)
+   Q0+stop: stop at 10:07, option 965.75, net -19.73 bps
+
+== BANKNIFTY 2025-01-20 (Mon) == expiry 2025-01-30 (10 DTE); D-1 ATR 769.2
+   signal bar 09:15 close 48728.7: Supertrend up, RSI 73.4 -> CE 48700 bought at the 09:18 minute open 716.10
+   Q0 exit: st -> option 13:42 open 1251.00; index 48728.7 -> 49481.2 (+154.4 bps); option +534.90 pts, cost 6.66, net +528.24 pts = +108.41 bps of index = Rs +15,847/lot (2026 lot)
+   Q0+stop: st at 13:42, option 1251.00, net +108.41 bps
+
+== BANKNIFTY 2026-06-22 (Mon) == expiry 2026-06-30 (8 DTE); D-1 ATR 816.5
+   signal bar 11:30 close 57934.4: Supertrend up, RSI 73.5 -> CE 57900 bought at the 11:33 minute open 529.90
+   Q0 exit: st -> option 11:57 open 508.80; index 57934.4 -> 57888.8 (-7.9 bps); option -21.10 pts, cost 3.29, net -24.39 pts = -4.21 bps of index = Rs -732/lot (2026 lot)
+   Q0+stop: st at 11:57, option 508.80, net -4.21 bps
+
+== BANKNIFTY 2026-06-25 (Thu) == expiry 2026-06-30 (5 DTE); D-1 ATR 815.4
+   signal bar 09:15 close 58391.0: Supertrend up, RSI 74.9 -> CE 58400 bought at the 09:18 minute open 305.20
+   Q0 exit: st -> option 12:27 open 423.80; index 58391.0 -> 58612.9 (+38.0 bps); option +118.60 pts, cost 2.41, net +116.19 pts = +19.90 bps of index = Rs +3,486/lot (2026 lot)
+   Q0+stop: st at 12:27, option 423.80, net +19.90 bps
+
+Missing: {'NIFTY': {'no option data': 76, 'minute missing': 12}, 'BANKNIFTY': {'no option data': 124}}
