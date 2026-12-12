@@ -9,14 +9,15 @@
    "status": "PENDING",
    "rationale": "User's 18-year spot audit: the long signal earned +7 / +10 bps gross with Supertrend-flip exits, below futures costs since 2024; routed through monthly calls (STT on premium only).",
    "test": "Confirmation round, N 269: 1-strike-ITM vs ~1%-premium monthly call per index. Gate per cell: 2019-23 PF > 1.15, Sharpe > 0.60, net above the time-matched placebo 95th pct, DSR > 0.50; 2024-26 net > 0. Graded pricing (user): entry at D-1 settlement IV - 1.5 vol pts, exit at IV.",
-   "result": "Graded PASS on all 4 cells (NIFTY pct1, BANKNIFTY pct1 advance to forward paper), but the entry-IV assumption adds +24 to +31 bps per trade against +4 to +9 from the index. Neutral pricing: G1-G4 pass, DSR fails (0.13-0.50); 2024-26 NIFTY ~+0.5 bps, BANKNIFTY ~+7 bps. B2's exit-side penalty: all negative.",
+   "result": "Graded PASS on all 4 cells (NIFTY pct1, BANKNIFTY pct1 advance to forward paper), but the entry-IV assumption adds +24 to +31 bps per trade against +4 to +9 from the index. Neutral pricing: G1-G4 pass, DSR fails (0.13-0.50); 2024-26 NIFTY ~+0.5 bps, BANKNIFTY ~+7 bps. B2's exit-side penalty: all negative. Real IV from the recorded VM chains (17 sessions, Oct-Dec 2026): entry->15:15 IV falls 0.2-0.35 vol pts (more on up-moves), the opposite of the graded +1.5. Re-priced with that path: NIFTY 2024-26 about -5 bps, BANKNIFTY about +3 bps (PF ~1.18).",
    "why": "The rule picks better days than random (beats the time-matched placebo by ~3-4.5 bps) but not better times within its own days. The real result depends on the intraday IV path, which only live quotes measure. Forward paper not built yet; the IV change on signal days is to be read from the recorded VM chains first.",
    "metrics": {
     "Disc. trades NIFTY/BN": "336 / 306",
     "Graded 2024-26 (pct1)": "+27.1 / +35.4 bps",
     "Flat-IV 2024-26 (pct1)": "+0.6 / +6.7 bps",
     "Flat-IV DSR (pct1)": "0.17 / 0.45",
-    "Spot 2024-26 gross": "+1.2 / +6.4 bps"
+    "Spot 2024-26 gross": "+1.2 / +6.4 bps",
+    "Measured-IV 2024-26 (pct1)": "-5.2 / +2.9 bps"
    },
    "docs": [
     "docs/ST_RSI_R1_BB_V2_PREREG_2026-12-12.md",

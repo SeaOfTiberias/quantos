@@ -229,3 +229,48 @@ The rest of the gap probably comes from trade counts (ours 740/709 against the a
 3. **No re-tune on 2019–26.** If paper fails, the next round is drawn from the diagnostics above (day selection, BANKNIFTY only), as a new pre-registration.
 
 **Not done in this run:** prereg diagnostic 6 (realised IV change from the recorded chains), which is item 1 above. Trades without a price were placebo trades only (no ITM or 1% strike in the cached strike range); every real trade was priced.
+
+---
+
+## Diagnostic 6: the real IV path from the recorded chains (added 2026-12-12, after the verdict; reported, not graded)
+
+**Source:** the VM's minute option chains, 17 usable sessions from 2026-10-01 to 2026-12-11. Script: `research/st_rsi/chain_iv.py`; output: `research/st_rsi/chain_iv_2026-12-12.txt`. IV is computed from bid/ask mids, with the forward from put-call parity.
+- **BANKNIFTY** uses the rule's own monthly.
+- **NIFTY** uses the farther recorded weekly (7–13 DTE) as a proxy, because the recorder keeps no NIFTY monthly.
+
+### What the real IV did
+
+| | Graded assumption | Measured |
+|---|---|---|
+| D−1 settlement → IV at 09:30 (BANKNIFTY, 5 sessions) | −1.5 | **+0.45** vol pts (open above settlement) |
+| Entry → 15:15, entries every 5 min 09:30–13:30 (NIFTY, 797 entries) | +1.5 | **−0.34** (−0.47 when the index rose) |
+| Entry → 15:15 (BANKNIFTY, 782 entries) | +1.5 | **−0.21** (−0.26 when the index rose) |
+| The rule's own trades on recorded days (6 priced) | +1.5 | −0.36 to +0.51, typically −0.1 to −0.4 |
+
+- **Fitted lines (IV change in vol points against the index move in %):**
+  - NIFTY: −0.33 − 0.16 × move.
+  - BANKNIFTY: −0.21 − 0.08 × move.
+- **What it means:** IV drifts down during the session and falls more when the index rises. That is the usual spot–vol relationship, and it works against a long call on an up-move. The graded pricing assumed the opposite sign.
+
+### The 2019–26 trades re-priced with the measured path
+Entry is priced at the D−1 settlement IV, and the exit at that IV plus the fitted change. This is an estimate, not a gate.
+
+| Cell | Discovery net | PF | Sharpe | 2024–26 net | PF |
+|---|---|---|---|---|---|
+| NIFTY itm | +0.06 | 1.00 | +0.01 | **−4.96** | 0.69 |
+| NIFTY pct1 | −0.63 | 0.97 | −0.09 | **−5.23** | 0.68 |
+| BANKNIFTY itm | +7.04 | 1.27 | +0.59 | **+3.31** | 1.19 |
+| BANKNIFTY pct1 | +7.35 | 1.28 | +0.60 | **+2.87** | 1.17 |
+
+### Limits
+- The data covers 17 sessions in one regime (Oct–Dec 2026), and applying the fit back to 2019 is an extrapolation.
+- NIFTY is a weekly proxy.
+- The 09:30 gap read has 5 sessions.
+- Even so, the sign is consistent on almost every day. Fourteen of 17 day-level means are negative for each index, and **none is close to +1.5**.
+
+### Reading
+- **The graded PASS is not supported by the measured IV path.**
+- **NIFTY is expected to lose on options** (about −5 bps per unit of delta in 2024–26).
+- **BANKNIFTY keeps a thin positive estimate** (about +3 bps in 2024–26, PF about 1.18). That is a marginal edge, below what real capital needs.
+
+The pre-registered consequence stands: forward paper for NIFTY pct1 and BANKNIFTY pct1 on live quotes, which is where this gets decided. The expectation going in is NIFTY negative and BANKNIFTY marginal.
