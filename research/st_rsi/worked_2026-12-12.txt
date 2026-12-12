@@ -1,0 +1,183 @@
+ST-RSI-R1-BB-v2 worked days (5 per index, seed 20261212). Times IST; bar = start time.
+Graded pricing: entry at D-1 settlement IV - 1.5 vol pts, exit at that IV. Option P&L in bps of delta notional.
+
+== NIFTY 2020-09-28 ==
+D-1 H/L/C -> R1 11120.7; D-1 ATR(14) 182.2; stop 0.25 ATR = 45.5 pts, trail arms at +109.3
+Signal bar 09:30 (close 09:35): close 11149.6 > R1 11120.7, > BB upper 11095.3; RSI 78.1; Supertrend up
+Entry 09:35 open 11149.8; exit 15:15 11228.0 (eod); spot gross +70.1 bps; MFE 0.48 ATR, MAE -0.05 ATR
+   09:35 O 11149.8 H 11167.8 L 11145.1 C 11166.6 | stop 11104.3 | ST up
+   09:40 O 11167.6 H 11178.0 L 11154.9 C 11157.3 | stop 11104.3 | ST up
+   09:45 O 11157.7 H 11168.5 L 11141.5 C 11158.0 | stop 11104.3 | ST up
+   09:50 O 11156.5 H 11163.2 L 11151.2 C 11161.5 | stop 11104.3 | ST up
+   09:55 O 11161.2 H 11163.5 L 11151.7 C 11157.2 | stop 11104.3 | ST up
+   10:00 O 11156.8 H 11171.7 L 11155.2 C 11156.8 | stop 11104.3 | ST up
+   10:05 O 11156.2 H 11170.3 L 11154.1 C 11168.7 | stop 11104.3 | ST up
+   10:10 O 11169.0 H 11175.4 L 11155.2 C 11161.7 | stop 11104.3 | ST up
+   ...
+   15:05 O 11228.8 H 11237.9 L 11226.7 C 11237.8 | stop 11104.3 | ST up
+   15:10 O 11236.8 H 11237.2 L 11227.5 C 11228.0 | stop 11104.3 | ST up
+   itm: CE 11100 exp 2020-10-29 (31d), D-1 IV 19.3% (entry 17.8%), delta 0.55; premium 259.9 (2.33% of index) -> 323.1; gross +103.2 = delta +70.2 + IV +31.0 + gamma/theta +2.0; charges 1.5, spread 1.4; net +100.2
+   pct1: CE 11400 exp 2020-10-29 (31d), D-1 IV 17.8% (entry 16.3%), delta 0.33; premium 114.6 (1.03% of index) -> 161.0; gross +124.5 = delta +70.2 + IV +50.7 + gamma/theta +3.6; charges 1.2, spread 1.1; net +122.2
+
+== NIFTY 2021-05-31 ==
+D-1 H/L/C -> R1 15485.1; D-1 ATR(14) 183.6; stop 0.25 ATR = 45.9 pts, trail arms at +110.2
+Signal bar 12:30 (close 12:35): close 15555.5 > R1 15485.1, > BB upper 15539.3; RSI 72.4; Supertrend up
+Entry 12:35 open 15555.8; exit 13:55 15531.5 (flip); spot gross -15.6 bps; MFE 0.10 ATR, MAE -0.16 ATR
+   12:35 O 15555.8 H 15561.2 L 15550.2 C 15556.2 | stop 15509.9 | ST up
+   12:40 O 15556.5 H 15556.8 L 15549.5 C 15551.8 | stop 15509.9 | ST up
+   12:45 O 15552.3 H 15570.2 L 15551.7 C 15568.5 | stop 15509.9 | ST up
+   12:50 O 15568.2 H 15568.7 L 15558.9 C 15559.2 | stop 15509.9 | ST up
+   12:55 O 15558.9 H 15567.5 L 15549.8 C 15566.5 | stop 15509.9 | ST up
+   13:00 O 15566.3 H 15573.5 L 15565.0 C 15571.3 | stop 15509.9 | ST up
+   13:05 O 15571.2 H 15571.5 L 15561.7 C 15563.3 | stop 15509.9 | ST up
+   13:10 O 15563.8 H 15567.3 L 15556.6 C 15557.1 | stop 15509.9 | ST up
+   ...
+   13:45 O 15539.3 H 15546.9 L 15534.0 C 15537.7 | stop 15509.9 | ST up
+   13:50 O 15537.5 H 15540.9 L 15525.6 C 15531.0 | stop 15509.9 | ST DOWN
+   itm: CE 15500 exp 2021-06-24 (24d), D-1 IV 14.9% (entry 13.4%), delta 0.55; premium 246.8 (1.59% of index) -> 257.1; gross +11.9 = delta -15.6 + IV +27.6 + gamma/theta -0.0; charges 0.9, spread 0.9; net +10.1
+   pct1: CE 15650 exp 2021-06-24 (24d), D-1 IV 14.2% (entry 12.7%), delta 0.44; premium 164.1 (1.05% of index) -> 176.8; gross +18.7 = delta -15.6 + IV +34.3 + gamma/theta -0.0; charges 0.8, spread 0.7; net +17.1
+
+== NIFTY 2021-07-12 ==
+D-1 H/L/C -> R1 15740.9; D-1 ATR(14) 141.9; stop 0.25 ATR = 35.5 pts, trail arms at +85.1
+Signal bar 09:25 (close 09:30): close 15772.4 > R1 15740.9, > BB upper 15731.3; RSI 75.6; Supertrend up
+Entry 09:30 open 15772.4; exit 13:10 15750.7 (flip); spot gross -13.8 bps; MFE 0.12 ATR, MAE -0.16 ATR
+   09:30 O 15772.4 H 15781.0 L 15768.2 C 15776.7 | stop 15736.9 | ST up
+   09:35 O 15776.3 H 15777.3 L 15751.5 C 15754.7 | stop 15736.9 | ST up
+   09:40 O 15755.8 H 15758.5 L 15749.5 C 15756.3 | stop 15736.9 | ST up
+   09:45 O 15756.2 H 15767.2 L 15755.3 C 15764.5 | stop 15736.9 | ST up
+   09:50 O 15764.9 H 15771.3 L 15760.6 C 15768.8 | stop 15736.9 | ST up
+   09:55 O 15768.8 H 15777.7 L 15767.0 C 15768.6 | stop 15736.9 | ST up
+   10:00 O 15768.2 H 15768.2 L 15756.6 C 15758.0 | stop 15736.9 | ST up
+   10:05 O 15758.4 H 15769.3 L 15757.7 C 15765.3 | stop 15736.9 | ST up
+   ...
+   13:00 O 15768.0 H 15768.8 L 15759.6 C 15761.8 | stop 15736.9 | ST up
+   13:05 O 15762.1 H 15764.8 L 15749.6 C 15750.5 | stop 15736.9 | ST DOWN
+   itm: CE 15750 exp 2021-07-29 (17d), D-1 IV 11.9% (entry 10.4%), delta 0.56; premium 167.8 (1.06% of index) -> 175.7; gross +8.9 = delta -13.8 + IV +23.1 + gamma/theta -0.4; charges 0.6, spread 0.6; net +7.8
+   pct1: CE 15750 exp 2021-07-29 (17d), D-1 IV 11.9% (entry 10.4%), delta 0.56; premium 167.8 (1.06% of index) -> 175.7; gross +8.9 = delta -13.8 + IV +23.1 + gamma/theta -0.4; charges 0.6, spread 0.6; net +7.8
+
+== NIFTY 2021-12-13 ==
+D-1 H/L/C -> R1 17553.9; D-1 ATR(14) 265.5; stop 0.25 ATR = 66.4 pts, trail arms at +159.3
+Signal bar 09:25 (close 09:30): close 17633.3 > R1 17553.9, > BB upper 17561.6; RSI 80.2; Supertrend up
+Entry 09:30 open 17633.7; exit 11:12 17567.3 (stop); spot gross -37.6 bps; MFE 0.02 ATR, MAE -0.25 ATR
+   09:30 O 17633.7 H 17635.1 L 17617.7 C 17622.1 | stop 17567.3 | ST up
+   09:35 O 17621.9 H 17627.4 L 17612.7 C 17626.8 | stop 17567.3 | ST up
+   09:40 O 17626.7 H 17631.0 L 17616.4 C 17626.1 | stop 17567.3 | ST up
+   09:45 O 17625.9 H 17628.4 L 17607.1 C 17616.6 | stop 17567.3 | ST up
+   09:50 O 17616.3 H 17637.8 L 17611.7 C 17633.9 | stop 17567.3 | ST up
+   09:55 O 17633.9 H 17639.2 L 17627.7 C 17632.3 | stop 17567.3 | ST up
+   10:00 O 17632.7 H 17634.6 L 17623.4 C 17626.6 | stop 17567.3 | ST up
+   10:05 O 17626.7 H 17633.3 L 17624.0 C 17627.4 | stop 17567.3 | ST up
+   ...
+   11:00 O 17587.9 H 17591.0 L 17582.2 C 17584.9 | stop 17567.3 | ST up
+   11:05 O 17584.1 H 17591.7 L 17581.6 C 17582.4 | stop 17567.3 | ST up
+   itm: CE 17650 exp 2021-12-30 (17d), D-1 IV 13.4% (entry 11.9%), delta 0.54; premium 205.4 (1.16% of index) -> 193.6; gross -12.3 = delta -37.8 + IV +23.9 + gamma/theta +1.6; charges 0.6, spread 0.6; net -13.5
+   pct1: CE 17700 exp 2021-12-30 (17d), D-1 IV 13.3% (entry 11.8%), delta 0.50; premium 178.7 (1.01% of index) -> 169.6; gross -10.3 = delta -37.8 + IV +25.7 + gamma/theta +1.8; charges 0.6, spread 0.6; net -11.5
+
+== NIFTY 2022-04-04 ==
+D-1 H/L/C -> R1 17787.1; D-1 ATR(14) 280.8; stop 0.25 ATR = 70.2 pts, trail arms at +168.5
+Signal bar 09:25 (close 09:30): close 17903.2 > R1 17787.1, > BB upper 17756.1; RSI 93.4; Supertrend up
+Entry 09:30 open 17902.1; exit 10:52 18008.4 (trail); spot gross +59.4 bps; MFE 0.76 ATR, MAE 0.00 ATR
+   09:30 O 17902.1 H 17947.2 L 17902.1 C 17936.3 | stop 17831.9 | ST up
+   09:35 O 17933.9 H 17971.9 L 17933.9 C 17955.2 | stop 17831.9 | ST up
+   09:40 O 17952.7 H 17980.0 L 17942.4 C 17975.8 | stop 17831.9 | ST up
+   09:45 O 17977.4 H 17983.1 L 17963.8 C 17972.4 | stop 17831.9 | ST up
+   09:50 O 17971.4 H 17996.5 L 17968.2 C 17993.3 | stop 17831.9 | ST up
+   09:55 O 17992.0 H 17995.8 L 17983.8 C 17985.6 | stop 17831.9 | ST up
+   10:00 O 17985.0 H 18027.4 L 17981.9 C 18025.3 | stop 17831.9 | ST up
+   10:05 O 18027.2 H 18086.7 L 18026.4 C 18086.3 | stop 17831.9 | ST up, stop -> 17994.4
+   ...
+   10:40 O 18049.4 H 18049.4 L 18029.1 C 18030.2 | stop 18008.4 | ST up
+   10:45 O 18030.8 H 18044.0 L 18023.6 C 18042.3 | stop 18008.4 | ST up
+   itm: CE 17900 exp 2022-04-28 (24d), D-1 IV 16.6% (entry 15.1%), delta 0.52; premium 291.2 (1.63% of index) -> 377.0; gross +91.6 = delta +59.5 + IV +29.1 + gamma/theta +3.1; charges 1.2, spread 1.1; net +89.4
+   pct1: CE 18150 exp 2022-04-28 (24d), D-1 IV 15.8% (entry 14.3%), delta 0.38; premium 169.3 (0.95% of index) -> 239.8; gross +104.7 = delta +59.5 + IV +40.8 + gamma/theta +4.4; charges 1.0, spread 0.9; net +102.8
+
+== BANKNIFTY 2019-04-16 ==
+D-1 H/L/C -> R1 30194.9; D-1 ATR(14) 377.2; stop 0.25 ATR = 94.3 pts, trail arms at +226.3
+Signal bar 09:25 (close 09:30): close 30311.6 > R1 30194.9, > BB upper 30215.7; RSI 74.4; Supertrend up
+Entry 09:30 open 30313.4; exit 15:15 30506.7 (eod); spot gross +63.8 bps; MFE 0.74 ATR, MAE -0.01 ATR
+   09:30 O 30313.4 H 30328.3 L 30309.1 C 30321.9 | stop 30219.1 | ST up
+   09:35 O 30320.9 H 30338.3 L 30312.2 C 30321.3 | stop 30219.1 | ST up
+   09:40 O 30324.1 H 30338.8 L 30319.2 C 30332.8 | stop 30219.1 | ST up
+   09:45 O 30332.2 H 30344.2 L 30327.1 C 30340.6 | stop 30219.1 | ST up
+   09:50 O 30338.2 H 30397.2 L 30338.2 C 30392.0 | stop 30219.1 | ST up
+   09:55 O 30390.2 H 30395.2 L 30367.9 C 30379.3 | stop 30219.1 | ST up
+   10:00 O 30378.3 H 30381.8 L 30365.1 C 30373.4 | stop 30219.1 | ST up
+   10:05 O 30374.8 H 30380.5 L 30357.1 C 30361.1 | stop 30219.1 | ST up
+   ...
+   15:05 O 30510.3 H 30527.9 L 30494.0 C 30523.0 | stop 30452.2 | ST up
+   15:10 O 30523.1 H 30525.3 L 30495.3 C 30506.7 | stop 30452.2 | ST up
+   itm: CE 30300 exp 2019-04-25 (9d), D-1 IV 15.2% (entry 13.7%), delta 0.57; premium 323.9 (1.07% of index) -> 468.6; gross +83.4 = delta +64.0 + IV +15.0 + gamma/theta +4.5; charges 0.8, spread 0.7; net +81.9
+   pct1: CE 30300 exp 2019-04-25 (9d), D-1 IV 15.2% (entry 13.7%), delta 0.57; premium 323.9 (1.07% of index) -> 468.6; gross +83.4 = delta +64.0 + IV +15.0 + gamma/theta +4.5; charges 0.8, spread 0.7; net +81.9
+
+== BANKNIFTY 2019-11-19 ==
+D-1 H/L/C -> R1 31173.1; D-1 ATR(14) 537.7; stop 0.25 ATR = 134.4 pts, trail arms at +322.6
+Signal bar 11:35 (close 11:40): close 31226.8 > R1 31173.1, > BB upper 31174.5; RSI 72.4; Supertrend up
+Entry 11:40 open 31229.5; exit 13:00 31145.0 (flip); spot gross -27.1 bps; MFE 0.09 ATR, MAE -0.18 ATR
+   11:40 O 31229.5 H 31238.6 L 31208.6 C 31211.4 | stop 31095.1 | ST up
+   11:45 O 31211.5 H 31263.0 L 31211.5 C 31255.2 | stop 31095.1 | ST up
+   11:50 O 31254.2 H 31278.9 L 31245.5 C 31256.4 | stop 31095.1 | ST up
+   11:55 O 31258.1 H 31258.7 L 31218.1 C 31229.7 | stop 31095.1 | ST up
+   12:00 O 31229.1 H 31262.4 L 31224.2 C 31225.2 | stop 31095.1 | ST up
+   12:05 O 31226.6 H 31249.3 L 31219.5 C 31247.3 | stop 31095.1 | ST up
+   12:10 O 31246.7 H 31248.7 L 31211.3 C 31215.7 | stop 31095.1 | ST up
+   12:15 O 31217.3 H 31241.6 L 31215.8 C 31220.4 | stop 31095.1 | ST up
+   ...
+   12:50 O 31234.9 H 31235.8 L 31133.9 C 31157.4 | stop 31095.1 | ST up
+   12:55 O 31156.5 H 31171.2 L 31137.9 C 31145.2 | stop 31095.1 | ST DOWN
+   itm: CE 31100 exp 2019-11-28 (9d), D-1 IV 20.7% (entry 19.2%), delta 0.56; premium 452.7 (1.45% of index) -> 434.7; gross -10.2 = delta -27.1 + IV +16.6 + gamma/theta +0.2; charges 0.8, spread 0.8; net -11.8
+   pct1: CE 31400 exp 2019-11-28 (9d), D-1 IV 20.3% (entry 18.8%), delta 0.44; premium 298.0 (0.95% of index) -> 290.0; gross -5.8 = delta -27.1 + IV +20.9 + gamma/theta +0.3; charges 0.7, spread 0.7; net -7.2
+
+== BANKNIFTY 2025-09-18 ==
+D-1 H/L/C -> R1 55632.2; D-1 ATR(14) 443.9; stop 0.25 ATR = 111.0 pts, trail arms at +266.3
+Signal bar 09:25 (close 09:30): close 55721.1 > R1 55632.2, > BB upper 55590.4; RSI 80.0; Supertrend up
+Entry 09:30 open 55721.7; exit 12:40 55696.1 (flip); spot gross -4.6 bps; MFE 0.25 ATR, MAE -0.13 ATR
+   09:30 O 55721.7 H 55732.2 L 55707.8 C 55711.7 | stop 55610.7 | ST up
+   09:35 O 55718.4 H 55723.7 L 55681.6 C 55684.8 | stop 55610.7 | ST up
+   09:40 O 55686.6 H 55723.7 L 55680.8 C 55719.3 | stop 55610.7 | ST up
+   09:45 O 55718.9 H 55739.2 L 55703.6 C 55732.2 | stop 55610.7 | ST up
+   09:50 O 55735.2 H 55742.0 L 55716.1 C 55740.7 | stop 55610.7 | ST up
+   09:55 O 55742.2 H 55756.7 L 55727.8 C 55748.9 | stop 55610.7 | ST up
+   10:00 O 55748.2 H 55804.6 L 55720.4 C 55791.0 | stop 55610.7 | ST up
+   10:05 O 55792.0 H 55833.2 L 55785.6 C 55810.8 | stop 55610.7 | ST up
+   ...
+   12:30 O 55749.3 H 55754.1 L 55719.5 C 55729.8 | stop 55610.7 | ST up
+   12:35 O 55729.2 H 55739.5 L 55665.7 C 55691.2 | stop 55610.7 | ST DOWN
+   itm: CE 55800 exp 2025-09-30 (12d), D-1 IV 9.7% (entry 8.2%), delta 0.57; premium 410.9 (0.74% of index) -> 455.0; gross +13.9 = delta -4.6 + IV +19.0 + gamma/theta -0.5; charges 0.4, spread 0.4; net +13.0
+   pct1: CE 55600 exp 2025-09-30 (12d), D-1 IV 9.9% (entry 8.4%), delta 0.66; premium 539.9 (0.97% of index) -> 578.7; gross +10.6 = delta -4.6 + IV +15.7 + gamma/theta -0.4; charges 0.5, spread 0.5; net +9.6
+
+== BANKNIFTY 2026-09-04 ==
+D-1 H/L/C -> R1 57629.3; D-1 ATR(14) 564.4; stop 0.25 ATR = 141.1 pts, trail arms at +338.7
+Signal bar 11:35 (close 11:40): close 57656.3 > R1 57629.3, > BB upper 57568.3; RSI 76.2; Supertrend up
+Entry 11:40 open 57660.2; exit 12:57 57519.1 (stop); spot gross -24.5 bps; MFE 0.00 ATR, MAE -0.26 ATR
+   11:40 O 57660.2 H 57661.9 L 57559.6 C 57561.9 | stop 57519.1 | ST up
+   11:45 O 57561.9 H 57593.7 L 57553.2 C 57581.2 | stop 57519.1 | ST up
+   11:50 O 57579.9 H 57616.8 L 57579.9 C 57602.1 | stop 57519.1 | ST up
+   11:55 O 57602.1 H 57615.2 L 57587.0 C 57598.1 | stop 57519.1 | ST up
+   12:00 O 57600.5 H 57603.3 L 57545.3 C 57552.5 | stop 57519.1 | ST up
+   12:05 O 57551.8 H 57580.8 L 57541.3 C 57574.9 | stop 57519.1 | ST up
+   12:10 O 57577.5 H 57581.6 L 57542.1 C 57555.3 | stop 57519.1 | ST up
+   12:15 O 57555.2 H 57573.4 L 57534.2 C 57559.9 | stop 57519.1 | ST up
+   ...
+   12:45 O 57551.2 H 57554.2 L 57527.5 C 57550.1 | stop 57519.1 | ST up
+   12:50 O 57551.8 H 57556.3 L 57537.3 C 57553.1 | stop 57519.1 | ST up
+   itm: CE 57900 exp 2026-09-29 (25d), D-1 IV 11.0% (entry 9.5%), delta 0.53; premium 625.0 (1.08% of index) -> 642.5; gross +5.7 = delta -24.6 + IV +29.6 + gamma/theta +0.7; charges 0.6, spread 0.7; net +4.4
+   pct1: CE 58000 exp 2026-09-29 (25d), D-1 IV 10.9% (entry 9.4%), delta 0.50; premium 570.9 (0.99% of index) -> 592.1; gross +7.3 = delta -24.6 + IV +31.2 + gamma/theta +0.8; charges 0.6, spread 0.6; net +6.0
+
+== BANKNIFTY 2026-11-17 ==
+D-1 H/L/C -> R1 61788.1; D-1 ATR(14) 863.1; stop 0.25 ATR = 215.8 pts, trail arms at +517.8
+Signal bar 09:35 (close 09:40): close 61839.2 > R1 61788.1, > BB upper 61672.2; RSI 73.6; Supertrend up
+Entry 09:40 open 61844.8; exit 13:07 62143.5 (trail); spot gross +48.3 bps; MFE 0.69 ATR, MAE -0.03 ATR
+   09:40 O 61844.8 H 61885.8 L 61816.2 C 61870.5 | stop 61629.0 | ST up
+   09:45 O 61880.3 H 61945.4 L 61870.6 C 61932.4 | stop 61629.0 | ST up
+   09:50 O 61938.9 H 61986.4 L 61924.7 C 61976.9 | stop 61629.0 | ST up
+   09:55 O 61979.1 H 62015.4 L 61948.2 C 61995.2 | stop 61629.0 | ST up
+   10:00 O 61991.2 H 62111.9 L 61984.8 C 62095.1 | stop 61629.0 | ST up
+   10:05 O 62097.2 H 62222.1 L 62083.7 C 62127.6 | stop 61629.0 | ST up
+   10:10 O 62129.8 H 62214.2 L 62127.7 C 62201.0 | stop 61629.0 | ST up
+   10:15 O 62204.7 H 62324.6 L 62203.2 C 62264.8 | stop 61629.0 | ST up
+   ...
+   12:55 O 62309.8 H 62317.6 L 62277.4 C 62310.4 | stop 62143.5 | ST up
+   13:00 O 62313.1 H 62316.7 L 62242.8 C 62253.8 | stop 62143.5 | ST up
+   itm: CE 61600 exp 2026-11-23 (6d), D-1 IV 16.1% (entry 14.6%), delta 0.54; premium 524.8 (0.85% of index) -> 740.6; gross +64.6 = delta +48.2 + IV +13.5 + gamma/theta +2.9; charges 0.6, spread 0.6; net +63.4
+   pct1: CE 61400 exp 2026-11-23 (6d), D-1 IV 15.9% (entry 14.4%), delta 0.61; premium 633.4 (1.02% of index) -> 866.3; gross +61.9 = delta +48.2 + IV +11.2 + gamma/theta +2.5; charges 0.7, spread 0.6; net +60.6
+
