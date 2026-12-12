@@ -3,6 +3,60 @@
  "strategies": [
   {
    "family": "Intraday direction (index)",
+   "tested": "2026-12-13",
+   "docs": [
+    "docs/ST_RSI_ROUND_D_PREREG_2026-12-12.md",
+    "docs/ST_RSI_ROUND_D_RESULTS_2026-12-12.md"
+   ],
+   "pnl_unit": "bps",
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Trades or results were written by the run itself; not independently re-run yet."
+   },
+   "id": "st_rsi_d_puts",
+   "name": "ST-RSI put mirror (3m close < ST(10,2) & RSI<30, +/- close < D-1 low & stop; current-week ATM PE)",
+   "status": "FAIL",
+   "rationale": "User: does the long rule also work for buying puts? Exact mirror of Q0 and of the round-C pick.",
+   "test": "Confirmation (mirror, untuned), N 331: disc. PF > 1.15, Sharpe > 0.60, direction-aware placebo, DSR > 0.50; 2024-26 net > 0. Real Breeze option prices.",
+   "result": "All 4 cells FAIL: NIFTY P0 2024-26 -1.32 bps; BANKNIFTY P0 PF 1.09; NIFTY P1 no better than placebo; BANKNIFTY P1 Sharpe 0.54, 2024-26 -0.50.",
+   "why": "Profit rests on ~10 crash days (negative without them); up-drift, intraday mean reversion of down-moves and put skew. The edge is long-side.",
+   "metrics": {
+    "NIFTY P0 2024-26": "-1.32 bps",
+    "BN P1 2024-26": "-0.50 bps",
+    "Without top 10": "negative in all cells"
+   },
+   "trades": "st_rsi_d_puts",
+   "trades_note": "Puts, both indices, P0 and P1: real Breeze prices, net bps of index per option."
+  },
+  {
+   "family": "Intraday direction (index)",
+   "tested": "2026-12-13",
+   "docs": [
+    "docs/ST_RSI_ROUND_D_PREREG_2026-12-12.md",
+    "docs/ST_RSI_ROUND_D_RESULTS_2026-12-12.md"
+   ],
+   "pnl_unit": "bps",
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Trades or results were written by the run itself; not independently re-run yet."
+   },
+   "id": "st_rsi_d_bn",
+   "name": "ST-RSI BANKNIFTY pick (calls, close > D-1 high, stop, re-entry max 2, first entry 10:00)",
+   "status": "PENDING",
+   "rationale": "Round-C BANKNIFTY fail; user asked for re-entry and a 10:00 first entry.",
+   "test": "Tuning round, 8 configs, N 331; pick on 2019-23 then G1-G5.",
+   "result": "Formal PASS (tuned): disc. PF 2.04, Sharpe 1.74, DSR 0.84, beats placebo; but 2024-26 +0.15 bps (PF 1.02): 2024 0.00, 2025 -1.25, 2026 +1.86.",
+   "why": "Both changes help in discovery; neither lifts 2024-26 materially. Expected value on paper about zero; paper not started (user to decide).",
+   "metrics": {
+    "Disc. PF": "2.04",
+    "2024-26": "+0.15 bps",
+    "DSR": "0.84"
+   },
+   "trades": "st_rsi_d_bn",
+   "trades_note": "BANKNIFTY pick, calls: real Breeze prices, net bps of index per option."
+  },
+  {
+   "family": "Intraday direction (index)",
    "tested": "2026-12-12",
    "docs": [
     "docs/ST_RSI_ROUND_C_PREREG_2026-12-12.md",
