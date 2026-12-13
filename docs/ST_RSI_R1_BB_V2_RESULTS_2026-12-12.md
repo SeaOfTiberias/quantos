@@ -274,3 +274,18 @@ Entry is priced at the D−1 settlement IV, and the exit at that IV plus the fit
 - **BANKNIFTY keeps a thin positive estimate** (about +3 bps in 2024–26, PF about 1.18). That is a marginal edge, below what real capital needs.
 
 The pre-registered consequence stands: forward paper for NIFTY pct1 and BANKNIFTY pct1 on live quotes, which is where this gets decided. The expectation going in is NIFTY negative and BANKNIFTY marginal.
+
+## Diagnostic 7: TradingView replication, BANKNIFTY (user's Pine script and trade list, 2026-12-13)
+
+The user's TradingView strategy (same rules, traded on the spot index, 75 qty, commission 0.0175% per side, process_orders_on_close) ran 13 Nov 2025 to 11 Dec 2026: 86 trades, net Rs 1,18,524. Compared with this engine up to 30 Nov 2026, the end of our data:
+
+- **Signals:** this engine fires on all 83 TradingView trade days in range, 79 of them at the same bar. It also fires on 2 days TradingView skips (2025-11-19, 2026-11-12). On both days the close was only a few points above R1, and TradingView takes R1 from official daily bars, not 5m bars.
+- **Spot P&L on the 83 shared days:** TradingView gross +6.70 bps per trade; this engine's exit walk +7.98 bps.
+- **The gap comes from:**
+  - one stop missed by 0.7 points (2026-06-09: TradingView stopped at -223 pts, this engine held to +483);
+  - TradingView's 15:15 exit filling at the 15:15 bar's close, 15:20, five minutes after ours.
+- **Prereg rules that differ from the Pine script:**
+  - the 09:25 bar (close 09:30) may signal;
+  - expiry days are skipped (1 in range, 2026-10-27).
+- The TradingView result matches the spot reference table above (BANKNIFTY 2024-26 gross +6.39 bps, net +2.89 at 3.5 bps). It is a spot/futures-like result. The options grading differs because premium decay, IV and spread cost more than the 3.5 bps the Pine commission charges.
+- The TradingView equity was Rs -1.46 lakh on 21 Oct 2026. Seven November trades took it positive.
