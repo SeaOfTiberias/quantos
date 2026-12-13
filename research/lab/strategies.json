@@ -5,6 +5,60 @@
    "family": "Intraday direction (index)",
    "tested": "2026-12-13",
    "docs": [
+    "docs/ST_RSI_ROUND_F_PREREG_2026-12-13.md",
+    "docs/ST_RSI_ROUND_F_RESULTS_2026-12-13.md"
+   ],
+   "pnl_unit": "bps",
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Trades or results were written by the run itself; not independently re-run yet."
+   },
+   "id": "st_rsi_f_ce",
+   "name": "ST-RSI Quantman 4-condition (3m close > ST(10,2), RSI>70, close > D-1 R1, close > BB(20,2)); buy current-week ATM CE; A 1/day, B up to 3",
+   "status": "PAPER",
+   "rationale": "User's Quantman screenshot: entry uses all four conditions (rounds C/D tested two).",
+   "test": "Confirmation, no tuning, N 347: disc. PF > 1.15, Sharpe > 0.60, placebo 95th, DSR > 0.50, 2024-26 net > 0. Real Breeze option prices, 2026 charges + p75 spread.",
+   "result": "PASS: NIFTY A (PF 1.91, Sh 1.63, DSR 0.94, 2024-26 +1.33 bps), NIFTY B, BANKNIFTY B (DSR 0.97, 2024-26 +1.30). FAIL: BANKNIFTY A (DSR 0.25 only).",
+   "why": "Index move after signal +3.4..+4.5 bps in 2024-26 (model-free); survives 2x spread. Edge thin per trade (~Rs 50-70k per lot over 2024-26). Holdout = forward paper.",
+   "metrics": {
+    "NIFTY A 2024-26": "+1.33 bps",
+    "BN B 2024-26": "+1.30 bps",
+    "2x spread NIFTY A": "+1.20 bps"
+   },
+   "trades": "st_rsi_f_ce",
+   "trades_note": "Buy CE, both indices, A and B: real Breeze prices, net bps of index per option."
+  },
+  {
+   "family": "Intraday direction (index)",
+   "tested": "2026-12-13",
+   "docs": [
+    "docs/ST_RSI_ROUND_F_PREREG_2026-12-13.md",
+    "docs/ST_RSI_ROUND_F_RESULTS_2026-12-13.md"
+   ],
+   "pnl_unit": "bps",
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Trades or results were written by the run itself; not independently re-run yet."
+   },
+   "id": "st_rsi_f_pe",
+   "name": "ST-RSI Quantman 4-condition; SELL current-week ATM PE instead of buying the CE; A 1/day, B up to 3",
+   "status": "PAPER",
+   "rationale": "User: what if we sell a put instead of buying a call? (amendment 1, before any data).",
+   "test": "Confirmation, no tuning, N 347; same gates; sale leg pays STT.",
+   "result": "PASS all 4: NIFTY A 2024-26 +1.38 (PF 1.36), NIFTY B +1.33, BANKNIFTY A +1.58 (DSR 0.59), BANKNIFTY B +1.49 (DSR 1.00). Higher win rate (51-57%), less top-10 concentration.",
+   "why": "Theta and IV fall work for the seller; positive every year 2019-2026 in all 4 cells. Margin ~Rs 1.9 lakh/lot (assumed 12%): ~0.12% per trade on margin in 2024-26.",
+   "metrics": {
+    "NIFTY A 2024-26": "+1.38 bps",
+    "BN B DSR": "0.998",
+    "2024-26 on margin": "~+0.12%/trade"
+   },
+   "trades": "st_rsi_f_pe",
+   "trades_note": "Sell PE, both indices, A and B: real Breeze prices, net bps of index per option."
+  },
+  {
+   "family": "Intraday direction (index)",
+   "tested": "2026-12-13",
+   "docs": [
     "docs/ST_RSI_ROUND_D_PREREG_2026-12-12.md",
     "docs/ST_RSI_ROUND_D_RESULTS_2026-12-12.md"
    ],
