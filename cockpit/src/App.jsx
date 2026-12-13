@@ -78,23 +78,6 @@ function describeBreakout(e) {
   return e.breakout_state;
 }
 
-function buildMorningShortlist(entries) {
-  return rankByBucketThenMomentum(entries)
-    .slice(0, 5)
-    .map((e, i) => ({
-      rank: i + 1,
-      symbol: e.symbol,
-      score: `${e.momentum_pct.toFixed(1)}%`,
-      // Same breakout_state the tables show, not the raw Darvas base_status:
-      // this panel sits on the same page, and two labels disagreeing about the
-      // same stock is worse than either label alone.
-      rationale: [
-        e.bucket.replace(/_/g, " "),
-        describeBreakout(e),
-      ].filter(Boolean).join(" · "),
-    }));
-}
-
 // Nifty 500 isn't pre-screened like Alpha 50 / Momentum 30 (see
 // scripts/run_momentum_shortlist.py's DEFAULT_UNIVERSE_FILES comment), so
 // its panel truncates to the top N by the same bucket-then-momentum rank
@@ -167,7 +150,6 @@ function useShortlistBrief(universe) {
 }
 
 const fmt = (n, dp = 2) => n?.toLocaleString("en-IN", { minimumFractionDigits: dp, maximumFractionDigits: dp }) ?? "—";
-const fmtINR = n => n != null ? `₹${fmt(n, 0)}` : "—";
 
 // Shortlist symbols are bare NSE tickers (e.g. "APOLLOHOSP", no exchange
 // suffix — see core/discovery/momentum_shortlist.py), which is exactly the
@@ -180,14 +162,6 @@ const fmtAge = s => {
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m ago`;
 };
-
-const statusBadge = s => ({
-  PENDING_CONFIRMATION: { label: "Pending", color: C.gold },
-  CONFIRMED: { label: "Confirmed", color: C.green },
-  REJECTED_LOW_CONFLUENCE: { label: "Rejected", color: C.muted },
-  BLOCKED_EVENT_RISK: { label: "Blocked", color: C.red },
-  SKIPPED: { label: "Skipped", color: C.muted },
-})[s] ?? { label: s, color: C.muted };
 
 // ─── Sub-components ────────────────────────────────────────────────────────
 
@@ -332,139 +306,6 @@ function MarketSnapshotPanel({ snapshot, error, shortlistFreshness }) {
 // Scholes math and POST /options/greeks/panel are real and tested — this
 // panel just has no positions to feed them. Honest empty state rather than
 // fabricated numbers.
-function GreeksPanel() {
-  return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <Label color={C.purple}>Portfolio Greeks</Label>
-      <div style={{
-        marginTop: 4, padding: "14px 12px", borderRadius: 6,
-        background: C.bg, border: `1px solid ${C.border}`,
-        fontSize: 12, color: C.muted, textAlign: "center",
-      }}>
-        No options positions tracked yet — live options execution isn't wired
-        to the cloud sync path.
-      </div>
-    </Card>
-  );
-}
-
-function SignalFeed({ signals, error }) {
-  return (
-    <Card>
-      <Label color={C.accent}>Signal Feed</Label>
-      {signals.length === 0 ? (
-        <div style={{ fontSize: 12, color: C.muted, marginTop: 10 }}>
-          {error ? "Could not reach cloud API." : "No signals yet today."}
-        </div>
-      ) : (
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-        {signals.map(sig => {
-          const badge = statusBadge(sig.status);
-          return (
-            <div key={sig.signal_id} style={{
-              display: "flex", alignItems: "center", gap: 10,
-              padding: "10px 12px", background: C.bg, borderRadius: 6,
-              border: `1px solid ${C.border}`,
-            }}>
-              <div style={{
-                width: 32, height: 32, borderRadius: "50%", display: "flex",
-                alignItems: "center", justifyContent: "center", fontWeight: 700,
-                fontSize: 11, flexShrink: 0,
-                background: sig.action === "BUY" ? `${C.green}20` : `${C.red}20`,
-                color: sig.action === "BUY" ? C.green : C.red,
-                border: `1px solid ${sig.action === "BUY" ? C.green : C.red}50`,
-              }}>{sig.action}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14 }}>
-                  <a
-                    className="qs-symbol-link"
-                    href={tradingViewUrl(sig.symbol)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ fontWeight: 700 }}
-                  >
-                    {sig.symbol}
-                  </a>
-                  <span style={{ fontWeight: 400, color: C.muted, fontSize: 12, marginLeft: 8 }}>
-                    @ {fmtINR(sig.price)}
-                  </span>
-                </div>
-                <div style={{ fontSize: 11, color: C.muted, marginTop: 1 }}>
-                  Confluence {sig.confluence_score}
-                  {sig.confidence_score != null && ` · Claude ${sig.confidence_score}`}
-                  {" · "}{sig.signal_id.slice(-8)}
-                </div>
-              </div>
-              <span style={{
-                fontSize: 10, padding: "3px 8px", borderRadius: 4, fontWeight: 600,
-                background: `${badge.color}20`, color: badge.color,
-                border: `1px solid ${badge.color}40`,
-              }}>{badge.label}</span>
-            </div>
-          );
-        })}
-      </div>
-      )}
-    </Card>
-  );
-}
-
-function ScreenerPanel({ candidates }) {
-  return (
-    <Card>
-      <Label color={C.gold}>Morning Shortlist</Label>
-      <div style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>
-        Top 5 from the Momentum Shortlist below — for discretionary review,
-        not a signal.
-      </div>
-      {candidates.length === 0 ? (
-        <div style={{ fontSize: 12, color: C.muted, marginTop: 10 }}>
-          Waiting for the daily momentum-shortlist run.
-        </div>
-      ) : (
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
-        {candidates.map(c => (
-          <div key={c.symbol} style={{
-            display: "flex", alignItems: "center", gap: 10,
-            padding: "8px 10px", background: C.bg, borderRadius: 6,
-            border: `1px solid ${C.border}`,
-          }}>
-            <div style={{
-              width: 22, height: 22, borderRadius: "50%",
-              background: `${C.gold}20`, border: `1px solid ${C.gold}50`,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 10, fontWeight: 700, color: C.gold, flexShrink: 0,
-            }}>{c.rank}</div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <a
-                className="qs-symbol-link"
-                href={tradingViewUrl(c.symbol)}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ fontWeight: 700 }}
-              >
-                {c.symbol}
-              </a>
-              <span style={{ marginLeft: 8, fontSize: 11, color: C.muted }}>{c.rationale}</span>
-            </div>
-            <div style={{
-              fontSize: 12, fontWeight: 700, color: C.gold,
-              background: `${C.gold}15`, padding: "2px 8px", borderRadius: 4,
-              border: `1px solid ${C.gold}30`,
-            }}>{c.score}</div>
-          </div>
-        ))}
-      </div>
-      )}
-    </Card>
-  );
-}
-
-// Replaces the raw Darvas base_status in the table (2026-08-11). base_status
-// collapses "broke out days ago", "above the ceiling without a volume surge"
-// and "still inside the box" all into WATCHING; breakout_state (see
-// core/discovery/momentum_shortlist.py) separates them. base_status is still
-// carried in the payload, just not shown.
 const breakoutMeta = {
   "FRESH":   { label: "FRESH",  color: C.green },
   "OUT":     { label: "OUT",    color: C.accent },
@@ -1787,14 +1628,9 @@ export default function QuantOSCockpit() {
   // Wall clock as state, so anything deriving an age stays pure.
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [marketSnapshot, setMarketSnapshot] = useState({ ...MOCK_MARKET_SNAPSHOT, error: false });
-  const [signals, setSignals] = useState({ list: [], error: false });
   const [shortlistAlpha50, setShortlistAlpha50] = useState({ entries: [], updatedAt: null, error: false });
   const [shortlistMomentum30, setShortlistMomentum30] = useState({ entries: [], updatedAt: null, error: false });
   const [shortlistNifty500, setShortlistNifty500] = useState({ entries: [], updatedAt: null, error: false });
-  const screener = useMemo(
-    () => buildMorningShortlist([...shortlistAlpha50.entries, ...shortlistMomentum30.entries]),
-    [shortlistAlpha50.entries, shortlistMomentum30.entries],
-  );
   const nifty500Top10 = useMemo(
     () => topByRank(shortlistNifty500.entries, 10),
     [shortlistNifty500.entries],
@@ -1871,26 +1707,6 @@ export default function QuantOSCockpit() {
   useMomentumShortlist("nifty200momentum30", setShortlistMomentum30);
   useMomentumShortlist("nifty500", setShortlistNifty500);
 
-  // Signal feed: recent signals across all sources (Pine + internal Stage B),
-  // see cloud/api/main.py's GET /signals. Polled since signals arrive at
-  // irregular times, not on a fixed schedule.
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch(`${CLOUD_API_URL}/signals?limit=20`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!cancelled) setSignals({ list: data.signals ?? [], error: false });
-      } catch {
-        if (!cancelled) setSignals(s => ({ ...s, error: true }));
-      }
-    };
-    load();
-    const id = setInterval(load, 15000);
-    return () => { cancelled = true; clearInterval(id); };
-  }, []);
-
   // Market snapshot — see cloud/api/market_snapshot_routes.py. Synced once a
   // day by scripts/run_momentum_shortlist.py, not by the mothballed agent
   // (that was /regime/status, now unused by the cockpit — see its module
@@ -1957,35 +1773,15 @@ export default function QuantOSCockpit() {
           </PanelBoundary>
         </div>
 
-        {/* Row 1: Market Snapshot · Greeks */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 16, marginBottom: 16,
-        }}>
+        {/* Row 1: Market Snapshot. Portfolio Greeks (a permanent placeholder), the Signal Feed (last real
+            signal 2026-09-21) and the Morning Shortlist (a copy of the top 5 below) were removed 2026-12-13. */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 16, marginBottom: 16 }}>
           <PanelBoundary name="Market Snapshot">
             <MarketSnapshotPanel
               snapshot={marketSnapshot}
               error={marketSnapshot.error}
               shortlistFreshness={shortlistFreshness}
             />
-          </PanelBoundary>
-          <PanelBoundary name="Greeks">
-            <GreeksPanel />
-          </PanelBoundary>
-        </div>
-
-        {/* Row 2: Signals · Morning Shortlist */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 16, marginBottom: 16,
-        }}>
-          <PanelBoundary name="Signal Feed">
-            <SignalFeed signals={signals.list} error={signals.error} />
-          </PanelBoundary>
-          <PanelBoundary name="Morning Shortlist">
-            <ScreenerPanel candidates={screener} />
           </PanelBoundary>
         </div>
 

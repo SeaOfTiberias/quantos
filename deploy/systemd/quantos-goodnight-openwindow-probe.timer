@@ -1,3 +1,5 @@
+# RETIRED 2026-12-13 (user: close jobs of failed/finished strategies): timer disabled on the VM
+# (sudo systemctl disable --now quantos-goodnight-openwindow-probe.timer). Code and data kept; re-enable only with the user's go-ahead.
 [Unit]
 Description=Fires the candidate 20 at-open window probe once daily, right after the real 09:15 IST candle closes
 

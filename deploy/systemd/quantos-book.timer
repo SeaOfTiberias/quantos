@@ -1,3 +1,5 @@
+# RETIRED 2026-12-13 (user: close jobs of failed/finished strategies): timer disabled on the VM
+# (sudo systemctl disable --now quantos-book.timer). Code and data kept; re-enable only with the user's go-ahead.
 [Unit]
 Description=Daily paper book after the L1 refresh, 21:30 IST weekdays
 

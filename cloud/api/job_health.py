@@ -83,10 +83,11 @@ TRACKED: tuple[Job, ...] = (
         True, "Mon-Fri 02:15 UTC, also fires on token refresh"),
     Job("paper-momentum", "Paper momentum", "quantos-paper-momentum",
         False, "daily 02:05 UTC, acts on quarter boundaries"),
-    Job("rotation-pilot", "Rotation pilot", "quantos-rotation-pilot",
-        False, "daily 02:10 UTC, acts on quarter boundaries"),
-    Job("orb-spread-probe", "ORB probe", "quantos-orb-spread-probe",
-        True, "3x per trading session, market hours only"),
+    # rotation-pilot (retired 2026-09-30) and orb-spread-probe (retired 2026-12-13) removed 2026-12-13.
+    Job("paper-momentum-v1", "Momentum v1 paper", "quantos-paper-momentum-v1",
+        True, "Mon-Fri 15:00 UTC = 20:30 IST (live from 1 Jan 2027)"),
+    Job("evening-brief", "Evening brief", "quantos-evening-brief",
+        True, "Mon-Fri 14:45 UTC = 20:15 IST"),
 )
 
 _PROPS = ("Id", "LastTriggerUSec", "NextElapseUSecRealtime", "Result", "ActiveState")
