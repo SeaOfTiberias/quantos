@@ -229,18 +229,27 @@ def exit_from(m: Market, spec: Spec, ex: np.ndarray, d: date, i: int):
     """(row, reason, index exit) after a signal at row i."""
     sq = _back(spec.square_off, m.tf)
     sgn = spec.legs[0].sign
-    stop = None
+    stop, why = None, "stop"
+    atr = m.dd.at[d, "p_atr"]
     if spec.index_stop_atr:
-        stop = m.c[i] - sgn * spec.index_stop_atr * m.dd.at[d, "p_atr"]
+        stop = m.c[i] - sgn * spec.index_stop_atr * atr
+    peak = 0.0                                     # best index move in favour since entry, from bar highs/lows
     for k in m.rows[d]:
         if k <= i:
             continue
         if stop is not None and ((sgn > 0 and m.l[k] <= stop) or (sgn < 0 and m.h[k] >= stop)):
-            return k, "stop", (min(m.o[k], stop) if sgn > 0 else max(m.o[k], stop))
+            return k, why, (min(m.o[k], stop) if sgn > 0 else max(m.o[k], stop))
         if ex[k]:
             return k, "exit", m.c[k]
         if m.t[k] == sq:
             return k, "square_off", m.c[k]
+        if spec.index_trail:                       # tightened after this bar: active from the next one
+            peak = max(peak, (m.h[k] - m.c[i]) if sgn > 0 else (m.c[i] - m.l[k]))
+            trig, keep = spec.index_trail
+            if peak >= trig * atr:
+                t = m.c[i] + sgn * keep * peak
+                if stop is None or (sgn > 0 and t > stop) or (sgn < 0 and t < stop):
+                    stop, why = t, "trail"
     k = m.rows[d][-1]
     return k, "square_off", m.c[k]
 
@@ -307,23 +316,34 @@ def leg_key(m: Market, s: Sig, leg: Leg):
 
 
 def _premium_path(bars: dict, leg: Leg, p0: float, m0: str, m_exit: str):
-    """First premium SL/TP touch strictly before the exit minute: (price, 'sl'|'tp', minute) or None."""
+    """First premium SL/TP touch strictly before the exit minute: (price, 'sl'|'tsl'|'tp', minute) or None.
+    With trail_pct (X, Y): after each minute, every full X% the premium has moved in favour (best high for a buy,
+    best low for a sell) moves the SL Y% of the entry premium in favour; it never loosens."""
     if not (leg.sl_pct or leg.tp_pct):
         return None
     sell = leg.action == "sell"
     sl = None if not leg.sl_pct else (p0 * (1 + leg.sl_pct / 100) if sell else p0 * (1 - leg.sl_pct / 100))
     tp = None if not leg.tp_pct else (p0 * (1 - leg.tp_pct / 100) if sell else p0 * (1 + leg.tp_pct / 100))
+    best, steps = p0, 0
     for mn in sorted(k for k in bars if m0 <= k < m_exit):
         _, o, h, l, c = bars[mn][:5]
         o, h, l = float(o), float(h), float(l)
+        tag = "tsl" if steps else "sl"
         if mn != m0 and sl is not None and ((not sell and o <= sl) or (sell and o >= sl)):
-            return o, "sl", mn
+            return o, tag, mn
         if sl is not None and ((not sell and l <= sl) or (sell and h >= sl)):
-            return sl, "sl", mn
+            return sl, tag, mn
         if mn != m0 and tp is not None and ((not sell and o >= tp) or (sell and o <= tp)):
             return o, "tp", mn
         if tp is not None and ((not sell and h >= tp) or (sell and l <= tp)):
             return tp, "tp", mn
+        if leg.trail_pct:
+            x, y = leg.trail_pct
+            best = min(best, l) if sell else max(best, h)
+            n = int(((p0 - best) if sell else (best - p0)) / p0 * 100 / x + 1e-9)
+            if n > steps:
+                steps = n
+                sl = p0 * (1 + (leg.sl_pct - n * y) / 100) if sell else p0 * (1 - (leg.sl_pct - n * y) / 100)
     return None
 
 
@@ -352,7 +372,7 @@ def price_option(m: Market, s: Sig, li: int, leg: Leg, opts: dict):
     if not bars:
         return None, ("no option data", key)
     t_in = m.close_dt(s.i)
-    t_out = m.ts[s.k] + timedelta(minutes=1) if s.reason == "stop" else m.close_dt(s.k)
+    t_out = m.ts[s.k] + timedelta(minutes=1) if s.reason in ("stop", "trail") else m.close_dt(s.k)
     p0, m0 = opt_open(bars, t_in)
     p1, m1 = opt_open(bars, t_out)
     if p0 is None or p1 is None:
@@ -385,7 +405,7 @@ def price_future(m: Market, s: Sig, li: int, leg: Leg, fut: dict):
     if s.reason == "square_off":
         bk = fut.get(m.ts[s.k])
         p1 = bk[3] if bk else None
-    elif s.reason == "stop":
+    elif s.reason in ("stop", "trail"):
         bk = fut.get(m.ts[s.k])
         target = p0 + (s.idx_out - m.c[s.i])
         p1 = None if bk is None else (min(bk[0], target) if leg.sign > 0 else max(bk[0], target))
@@ -395,7 +415,7 @@ def price_future(m: Market, s: Sig, li: int, leg: Leg, fut: dict):
     if p1 is None:
         return None, ("no futures bar", (m.name, s.d.isoformat(), "exit"))
     gross = (p1 - p0) if leg.action == "buy" else (p0 - p1)
-    slip = FUT_SLIP_IN + (FUT_SLIP_STOP if s.reason == "stop" else FUT_SLIP_OUT)
+    slip = FUT_SLIP_IN + (FUT_SLIP_STOP if s.reason in ("stop", "trail") else FUT_SLIP_OUT)
     cost = (futures_charges_bps(p0, m.name) + slip) / 1e4 * p0
     return LegFill(li, f"{m.name} FUT", p0, p1, s.reason, gross, cost, slip / 1e4 * p0, leg.lots), None
 

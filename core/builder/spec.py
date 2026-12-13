@@ -50,6 +50,7 @@ class Leg:
     lots: int = 1
     sl_pct: Optional[float] = None   # premium stop, % of entry premium (options)
     tp_pct: Optional[float] = None   # premium target, % of entry premium (options)
+    trail_pct: Optional[tuple] = None  # (X, Y): each X% the premium moves in favour, the SL moves Y% of entry premium (needs sl_pct)
 
     @property
     def sign(self) -> int:
@@ -75,6 +76,8 @@ class Spec:
     max_trades_per_day: int
     legs: tuple
     index_stop_atr: Optional[float] = None     # index stop at entry close -/+ mult x daily ATR (side of the first leg)
+    index_trail: Optional[tuple] = None        # (trigger_atr, keep): once the best index move since entry >= trigger x daily
+    #                                            ATR, the stop is entry + keep x that move (only tightens), from the next bar
     raw: dict = field(default_factory=dict, compare=False)
 
 
@@ -162,13 +165,17 @@ def parse(d: dict) -> Spec:
         for lg in d["legs"]:
             leg = Leg(action=lg["action"], kind=lg.get("kind", "option"), right=lg.get("right"),
                       strike_offset=int(lg.get("strike_offset", 0)), expiry=lg.get("expiry", "current"),
-                      lots=int(lg.get("lots", 1)), sl_pct=lg.get("sl_pct"), tp_pct=lg.get("tp_pct"))
+                      lots=int(lg.get("lots", 1)), sl_pct=lg.get("sl_pct"), tp_pct=lg.get("tp_pct"),
+                      trail_pct=tuple(float(x) for x in lg["trail_pct"]) if lg.get("trail_pct") else None)
+            if leg.trail_pct is not None and (len(leg.trail_pct) != 2 or not leg.sl_pct
+                                              or not all(0 < x <= 100 for x in leg.trail_pct)):
+                raise SpecError("trail_pct is [X, Y] with 0 < X, Y <= 100 and needs sl_pct")
             if leg.action not in ("buy", "sell") or leg.kind not in ("option", "future"):
                 raise SpecError(f"bad leg {lg}")
             if leg.kind == "option" and (leg.right not in ("CE", "PE") or leg.expiry not in EXPIRIES or abs(leg.strike_offset) > 10):
                 raise SpecError(f"bad option leg {lg}")
-            if leg.kind == "future" and (tf != 5 or leg.sl_pct or leg.tp_pct):
-                raise SpecError("futures legs need timeframe 5 and take no premium SL/TP")
+            if leg.kind == "future" and (tf != 5 or leg.sl_pct or leg.tp_pct or leg.trail_pct):
+                raise SpecError("futures legs need timeframe 5 and take no premium SL/TP/trail")
             if not 1 <= leg.lots <= 50:
                 raise SpecError("lots must be 1..50")
             legs.append(leg)
@@ -177,8 +184,17 @@ def parse(d: dict) -> Spec:
         isa = d.get("index_stop_atr")
         if isa is not None and not 0 < float(isa) <= 5:
             raise SpecError("index_stop_atr must be in (0, 5]")
+        itr = d.get("index_trail")
+        if itr is not None:
+            try:
+                itr = (float(itr["trigger_atr"]), float(itr["keep"]))
+            except (TypeError, KeyError, ValueError):
+                raise SpecError("index_trail is {trigger_atr, keep}") from None
+            if not (0 < itr[0] <= 5 and 0 < itr[1] < 1):
+                raise SpecError("index_trail: 0 < trigger_atr <= 5 and 0 < keep < 1")
         return Spec(name=str(d.get("name", "unnamed"))[:80], underlying=u, timeframe=tf, indicators=inds,
                     entry=d["entry"], exit=d["exit"], first=first, last=last, square_off=sq, days=days,
-                    max_trades_per_day=mt, legs=tuple(legs), index_stop_atr=float(isa) if isa is not None else None, raw=d)
+                    max_trades_per_day=mt, legs=tuple(legs), index_stop_atr=float(isa) if isa is not None else None,
+                    index_trail=itr, raw=d)
     except KeyError as e:
         raise SpecError(f"missing field {e}") from None
