@@ -4,7 +4,7 @@
 
 Run folder ~/.quantos/builder/runs/<run_id>/: spec.json, request.json ({"fetch": bool}), status.json, result.json.
 Trial registry ~/.quantos/builder/trials.jsonl: one line per distinct rule that completed (N for the deflated
-Sharpe = 347 ST-RSI trials + distinct builder rules). Research only: no order, no account data."""
+Sharpe = 443 ST-RSI trials + distinct builder rules). Research only: no order, no account data."""
 from __future__ import annotations
 
 import hashlib

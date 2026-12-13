@@ -93,7 +93,8 @@ function Conditions({ label, group, onChange, names, tint }) {
 
 function Legs({ spec, set }) {
   const legs = spec.legs || [];
-  const upd = (i, k, v) => { const x = clone(legs); x[i][k] = v; if (k === "kind" && v === "future") { delete x[i].right; delete x[i].sl_pct; delete x[i].tp_pct; } if (k === "kind" && v === "option") x[i].right = "CE"; set({ ...spec, legs: x }); };
+  const upd = (i, k, v) => { const x = clone(legs); x[i][k] = v; if (k === "kind" && v === "future") { delete x[i].right; delete x[i].sl_pct; delete x[i].tp_pct; delete x[i].trail_pct; }
+    if (x[i][k] === null) delete x[i][k]; if (k === "kind" && v === "option") x[i].right = "CE"; set({ ...spec, legs: x }); };
   return (
     <div style={{ marginTop: 14 }}>
       <div className="q-label">Legs (1 lot = NIFTY 65 / BANKNIFTY 30)</div>
@@ -107,6 +108,11 @@ function Legs({ spec, set }) {
             <select className="q-input" value={l.expiry || "current"} onChange={e => upd(i, "expiry", e.target.value)}><option value="current">current week</option><option value="next">next week</option><option value="monthly">monthly</option></select>
             <label className="q-muted" style={{ fontSize: 12 }}>SL %{" "}<input className="q-input" style={{ width: 58 }} type="number" value={l.sl_pct ?? ""} onChange={e => upd(i, "sl_pct", e.target.value === "" ? null : Number(e.target.value))} /></label>
             <label className="q-muted" style={{ fontSize: 12 }}>TP %{" "}<input className="q-input" style={{ width: 58 }} type="number" value={l.tp_pct ?? ""} onChange={e => upd(i, "tp_pct", e.target.value === "" ? null : Number(e.target.value))} /></label>
+            <label className="q-muted" style={{ fontSize: 12 }} title="Each X% the premium moves in your favour moves the SL Y% of the entry premium (needs SL %)">trail X/Y %{" "}
+              <input className="q-input" style={{ width: 50 }} type="number" value={l.trail_pct?.[0] ?? ""} placeholder="X"
+                     onChange={e => upd(i, "trail_pct", e.target.value === "" ? null : [Number(e.target.value), l.trail_pct?.[1] ?? 10])} />
+              <input className="q-input" style={{ width: 50 }} type="number" value={l.trail_pct?.[1] ?? ""} placeholder="Y"
+                     onChange={e => upd(i, "trail_pct", e.target.value === "" ? null : [l.trail_pct?.[0] ?? 20, Number(e.target.value)])} /></label>
           </>}
           <label className="q-muted" style={{ fontSize: 12 }}>lots{" "}<input className="q-input" style={{ width: 54 }} type="number" min={1} value={l.lots || 1} onChange={e => upd(i, "lots", Number(e.target.value))} /></label>
           <button className="q-btn ghost" disabled={legs.length < 2} onClick={() => set({ ...spec, legs: legs.filter((_, j) => j !== i) })}>✕</button>
@@ -150,6 +156,12 @@ function Form({ spec, set, meta }) {
           <label className="q-muted" style={{ fontSize: 12 }}>trades/day{" "}<input className="q-input" style={{ width: 54 }} type="number" min={1} max={5} value={spec.max_trades_per_day || 1} onChange={e => set({ ...spec, max_trades_per_day: Number(e.target.value) })} /></label>
           <label className="q-muted" style={{ fontSize: 12 }}>index stop × daily ATR{" "}<input className="q-input" style={{ width: 64 }} type="number" step={0.05} value={spec.index_stop_atr ?? ""} placeholder="off"
                  onChange={e => { const s = { ...spec }; if (e.target.value === "") delete s.index_stop_atr; else s.index_stop_atr = Number(e.target.value); set(s); }} /></label>
+          <label className="q-muted" style={{ fontSize: 12 }} title="Once the index has moved trigger x daily ATR in your favour, the stop locks keep x that move">index trail: trigger × ATR{" "}
+            <input className="q-input" style={{ width: 60 }} type="number" step={0.1} value={spec.index_trail?.trigger_atr ?? ""} placeholder="off"
+                   onChange={e => { const s = { ...spec }; if (e.target.value === "") delete s.index_trail; else s.index_trail = { keep: 0.5, ...s.index_trail, trigger_atr: Number(e.target.value) }; set(s); }} />
+            {" "}keep{" "}
+            <input className="q-input" style={{ width: 60 }} type="number" step={0.05} value={spec.index_trail?.keep ?? ""} disabled={!spec.index_trail}
+                   onChange={e => set({ ...spec, index_trail: { ...spec.index_trail, keep: Number(e.target.value) } })} /></label>
         </div>
         <Legs spec={spec} set={set} />
       </>}

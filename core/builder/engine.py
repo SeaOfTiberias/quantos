@@ -44,7 +44,7 @@ MIN_BARS = {3: 100, 5: 60}
 FUT_SLIP_IN, FUT_SLIP_OUT, FUT_SLIP_STOP = 1.0, 1.0, 2.0
 IS_END, SEEN_START = date(2023, 12, 31), date(2024, 1, 1)
 SEEDS, SEED0 = 200, 20261213
-BASE_TRIALS = 347          # ST-RSI rounds to round F (docs/ST_RSI_ROUND_F_PREREG_2026-12-13.md)
+BASE_TRIALS = 443          # ST-RSI rounds to round G (347 to round F + 96, docs/ST_RSI_ROUND_G_RESULTS_2026-12-13.md)
 
 
 # ---------------------------------------------------------------- indicators

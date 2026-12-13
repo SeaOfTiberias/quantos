@@ -31,7 +31,7 @@ def client(tmp_path, monkeypatch):
 def test_meta_lists_presets_and_trials(client):
     m = client.get("/lab/builder/meta").json()
     assert {p["id"] for p in m["presets"]} == {p["id"] for p in PRESETS}
-    assert m["trials"]["base"] == 347 and m["trials"]["builder_rules"] == 0
+    assert m["trials"]["base"] == 443 and m["trials"]["builder_rules"] == 0
     assert "supertrend" in m["indicator_types"] and "crosses_above" in m["ops"]
 
 
@@ -70,9 +70,9 @@ def test_trial_count_counts_distinct_rules(tmp_path, monkeypatch):
     spec = PRESETS[0]["spec"]
     h = R.J.spec_hash(spec)
     assert R.J.spec_hash(spec | {"name": "renamed"}) == h              # renaming is not a new rule
-    assert R.J.n_trials_for(h) == 348
+    assert R.J.n_trials_for(h) == 444
     (R.J.home() / "trials.jsonl").write_text(json.dumps({"hash": h}) + "\n", encoding="utf-8")
-    assert R.J.n_trials_for(h) == 348 and R.J.n_trials_for("other") == 349
+    assert R.J.n_trials_for(h) == 444 and R.J.n_trials_for("other") == 445
 
 
 def test_resume_fetch_or_skip(client):

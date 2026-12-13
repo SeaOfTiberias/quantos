@@ -2,6 +2,32 @@
  "_about": "Strategy Lab registry (cockpit #/lab). One entry per tested strategy, written from its results doc. status: FAIL | PAPER (running on paper under its own gate) | SHELVED (never run to a verdict) | CLOSED (stopped before a test, e.g. no data) | PENDING (pre-registered, not yet run). trades: a file id in research/lab/trades/ (scripts/lab_build_trades.py), or null when the old backtest never saved its trades (phase 2 adds them). pnl_unit tells the page how to read net P&L in that file.",
  "strategies": [
   {
+   "id": "st_rsi_g_trail",
+   "family": "Intraday direction (index)",
+   "tested": "2026-12-13",
+   "status": "FAIL",
+   "name": "ST-RSI round F + trailing exit (index profit-lock trail or premium SL trail), 8 round F cells",
+   "rationale": "User: 'did we try a trail exit?' Round F has none; 2026 gives back early gains.",
+   "test": "Tuning round, grid committed first (f9a1bcf): index trail trigger 0.3/0.6/1.0 x ATR, keep 0.5/0.75; premium SL 30/50% with trail 10/10, 20/10, 20/20. 96 trials, N 443. Pick = best 2019-23 Sharpe; 2024-26 seen.",
+   "result": "TUNED. 6 of 8 cells 'improve and hold up' by the rule, but by noise-sized amounts (Sharpe +0.03..+0.20, net per trade flat); picks scatter across 5 settings; trail-closed trades earn about the baseline exit. Only consistent pattern: 30% premium stop on NIFTY sell PE (+0.3..+0.6 bps 2024-26, none in 2019-23).",
+   "why": "The Supertrend exit already ends most trades before a trail matters. No trail goes to paper; round F unchanged.",
+   "metrics": {
+    "Trials": "96 (N 443)",
+    "Best Sharpe gain": "+0.20",
+    "Cells changed to paper": "0"
+   },
+   "docs": [
+    "docs/ST_RSI_ROUND_G_PREREG_2026-12-13.md",
+    "docs/ST_RSI_ROUND_G_RESULTS_2026-12-13.md"
+   ],
+   "trades": null,
+   "pnl_unit": "bps",
+   "verification": {
+    "status": "saved_at_run",
+    "detail": "Worked trades checked by hand; engine parity with rounds C/F 4/4."
+   }
+  },
+  {
    "family": "Intraday direction (index)",
    "tested": "2026-12-13",
    "docs": [
