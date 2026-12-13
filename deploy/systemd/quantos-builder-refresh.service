@@ -1,0 +1,18 @@
+# Strategy Builder nightly data refresh (scripts/builder_refresh.py, docs/BUILDER_PLAN_2026-12-13.md): NSE F&O bhavcopy
+# expiries, Fyers index 3m/5m + front-month futures 5m bars into ~/quantos/data_cache/builder/, then best-effort Breeze
+# option prices for the presets' missing contract-days. Read-only data: no order, no model. Enable once:
+#   sudo systemctl enable --now quantos-builder-refresh.timer
+
+[Unit]
+Description=QuantOS Strategy Builder nightly data refresh (bhavcopy expiries, Fyers bars, preset option prices)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/builder_refresh.py
+Environment=HOME=/home/ubuntu
+TimeoutStartSec=20min
+MemoryMax=600M

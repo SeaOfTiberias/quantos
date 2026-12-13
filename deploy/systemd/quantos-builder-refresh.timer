@@ -1,0 +1,11 @@
+[Unit]
+Description=Refreshes the Strategy Builder data every weekday at 19:45 IST
+
+[Timer]
+# The VM runs in Etc/UTC. 14:15 UTC = 19:45 IST: the F&O bhavcopy is usually out by then and the Fyers token
+# is still valid. A day whose bhavcopy is missing (holiday, late) is picked up the next night.
+OnCalendar=Mon..Fri *-*-* 14:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
