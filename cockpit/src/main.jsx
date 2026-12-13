@@ -1,19 +1,34 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import QuantOSCockpit from "./App.jsx";
+// After a deploy the previous build's hashed chunks are gone. A tab opened before it still asks for them,
+// the import fails and the link looked dead (user, 2026-12-13). Reload once to pick up the new build;
+// the 15-second guard stops a reload loop if the chunk is genuinely broken.
+function reloadForNewBuild() {
+  const last = Number(sessionStorage.getItem("quantos-chunk-reload") || 0);
+  if (Date.now() - last < 15000) return false;
+  sessionStorage.setItem("quantos-chunk-reload", String(Date.now()));
+  window.location.reload();
+  return true;
+}
+window.addEventListener("vite:preloadError", e => { if (reloadForNewBuild()) e.preventDefault(); });
+const page = load => lazy(() => load().catch(err => {
+  if (reloadForNewBuild()) return new Promise(() => {});        // the reload replaces this page
+  throw err;
+}));
 // Lazy: the reports page pulls in recharts; the dashboard shouldn't pay for it.
-const ReportsPage = lazy(() => import("./Reports.jsx"));
-const PicksPage = lazy(() => import("./trading/PicksPage.jsx"));
-const SpreadsPage = lazy(() => import("./trading/SpreadsPage.jsx"));
-const IdeasPage = lazy(() => import("./trading/IdeasPage.jsx"));
-const MapPage = lazy(() => import("./trading/MapPage.jsx"));
-const ScreenPage = lazy(() => import("./trading/ScreenPage.jsx"));
-const PlansPage = lazy(() => import("./trading/PlansPage.jsx"));
-const ReleasePage = lazy(() => import("./trading/ReleasePage.jsx"));
-const LedgerPage = lazy(() => import("./trading/LedgerPage.jsx"));
-const BriefPage = lazy(() => import("./trading/BriefPage.jsx"));
-const LabPage = lazy(() => import("./trading/LabPage.jsx"));
-const BuilderPage = lazy(() => import("./trading/BuilderPage.jsx"));
+const ReportsPage = page(() => import("./Reports.jsx"));
+const PicksPage = page(() => import("./trading/PicksPage.jsx"));
+const SpreadsPage = page(() => import("./trading/SpreadsPage.jsx"));
+const IdeasPage = page(() => import("./trading/IdeasPage.jsx"));
+const MapPage = page(() => import("./trading/MapPage.jsx"));
+const ScreenPage = page(() => import("./trading/ScreenPage.jsx"));
+const PlansPage = page(() => import("./trading/PlansPage.jsx"));
+const ReleasePage = page(() => import("./trading/ReleasePage.jsx"));
+const LedgerPage = page(() => import("./trading/LedgerPage.jsx"));
+const BriefPage = page(() => import("./trading/BriefPage.jsx"));
+const LabPage = page(() => import("./trading/LabPage.jsx"));
+const BuilderPage = page(() => import("./trading/BuilderPage.jsx"));
 
 // Hash routing, no router dependency: "#/reports" is the paper-strategy
 // reports page, "#/spreads", "#/picks", "#/ideas", "#/map/SYMBOL" and "#/plans/KEY" the trading pages (cockpit/src/trading/,
