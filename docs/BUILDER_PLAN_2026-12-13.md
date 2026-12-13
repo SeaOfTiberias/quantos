@@ -27,7 +27,7 @@
 |---|---|---|
 | 1 | **Engine** (`core/builder/`): rule format (JSON), indicators, conditions, entries/exits, option + futures legs, costs, gates | It reproduces rounds C and F exactly: the same trades and the same net per cell. Unit tests. |
 | 2 | **Data on the VM + price layer:** sync index/futures bars and the option cache to the VM; a fetch queue for missing contracts with progress | A new rule's missing contracts fetch on the VM and a re-run is cached |
-| 3 | **API:** `/api/builder/run` (queued, async), `/api/builder/runs/<id>`; trial registry `research/lab/builder_trials.jsonl` | A run from curl returns a result; N increments |
+| 3 | **API:** `/lab/builder/runs` (async, one job at a time), `/lab/builder/runs/<id>`; trial registry `~/.quantos/builder/trials.jsonl` | A run from curl returns a result; N increments |
 | 4 | **Cockpit Builder page:** form, run button with fetch progress, results page; past runs listed | A run made from the phone shows the same numbers as phase 1 |
 
 ## Rule format (v1)
@@ -72,10 +72,15 @@
 - **Futures:** fill at the next 5-minute bar open. Costs are the 2026 futures charges plus 1 bp in, 1 bp out, and 2 bps on stops.
 
 ## Discipline built in
-- Each run appends to the trial registry. The DSR uses N = 347 (to round F) + the number of builder runs.
+- Each completed distinct rule (hash of the rule, name ignored) appends to the trial registry `~/.quantos/builder/trials.jsonl` on the VM (not in git, so the VM tree stays clean). The DSR uses N = 347 (to round F) + the number of distinct builder rules.
 - Results tables mark 2024–26 as **seen**.
 - A run is research, not a pass. Going to paper needs a pre-registration document, as now.
 
 ## Known limits
 - **The option cache holds only the contracts past rounds needed** (~8,300). A new rule's first run fetches the rest from Breeze at about 1 a second, which needs that day's ICICI login. Re-runs come from the cache.
-- **Phase 2 has to copy the data to the VM:** index 3m/5m bars, futures 5m, and the option cache (~200 MB). That data currently lives on this PC.
+- **The data store is a copy, made on this PC** by `scripts/builder_sync.py` and copied by scp to `~/quantos/data_cache/builder/` (196 MB). It ends **2026-11-27**. No nightly refresh of bars or expiries is built yet; re-run the sync and copy to extend it.
+- **A contract Breeze never returned** is counted, not priced. "Run without them" grades on the cached contracts and lists the unpriced signals in the result. Example: one BANKNIFTY contract-day, 2026-02-03 60100 PE, was never in the round F cache.
+
+## Status (2026-12-13)
+- Phases 1-4 are done and deployed: 23a3f97, 1640cd0, 0de59bf, 99f9a2c. The page is at `#/builder`.
+- **VM acceptance:** preset `quantman_f_pe` (BANKNIFTY sell PE, version B) run through the VM API reproduces round F: 2019-23 PF 1.83, 2024-26 +1.49 bps (n 312), DSR 0.998, passes. It took 22 s; the VM peaked at 457 MB used.
