@@ -4,6 +4,7 @@ QuantOS — Strategy Builder routes (cockpit #/builder; docs/BUILDER_PLAN_2026-1
   GET  /lab/builder/meta              indicator types, operands, operators, presets, data window, trial count
   POST /lab/builder/runs              {"spec": {...}, "fetch": false} -> {"id"}: validates, starts one job
   POST /lab/builder/runs/{id}/fetch   fetch the run's missing option contracts from Breeze, then grade
+                                      (?skip=true: grade now on the cached contracts; signals without prices are counted, not priced)
   GET  /lab/builder/runs              recent runs (id, name, state, trades, pass)
   GET  /lab/builder/runs/{id}         status + result (gates, by year, equity, trades)
 
@@ -107,11 +108,15 @@ def start_run(body: dict = Body(...)):
 
 
 @router.post("/runs/{rid}/fetch")
-def fetch_run(rid: str):
+def fetch_run(rid: str, skip: bool = False):
     d = J.run_dir(rid)
     if not (d / "spec.json").exists():
         raise HTTPException(404, "unknown run")
-    (d / "request.json").write_text(json.dumps({"fetch": True}), encoding="utf-8")
+    b = _busy()
+    if b:
+        raise HTTPException(409, f"another run is in progress ({b}); try again when it finishes")
+    (d / "request.json").write_text(json.dumps({"skip": True} if skip else {"fetch": True}), encoding="utf-8")
+    (d / "status.json").write_text(json.dumps({"state": "queued", "name": json.loads((d / "spec.json").read_text(encoding="utf-8")).get("name")}), encoding="utf-8")
     _spawn(rid)
     return {"id": rid}
 

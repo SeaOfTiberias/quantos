@@ -73,3 +73,18 @@ def test_trial_count_counts_distinct_rules(tmp_path, monkeypatch):
     assert R.J.n_trials_for(h) == 348
     (R.J.home() / "trials.jsonl").write_text(json.dumps({"hash": h}) + "\n", encoding="utf-8")
     assert R.J.n_trials_for(h) == 348 and R.J.n_trials_for("other") == 349
+
+
+def test_resume_fetch_or_skip(client):
+    spec = PRESETS[0]["spec"]
+    rid = client.post("/lab/builder/runs", json={"spec": spec}).json()["id"]
+    d = R.J.run_dir(rid)
+    (d / "status.json").write_text(json.dumps({"state": "needs_fetch", "missing": 1}), encoding="utf-8")
+    assert client.post(f"/lab/builder/runs/{rid}/fetch?skip=true").status_code == 200
+    assert json.loads((d / "request.json").read_text(encoding="utf-8")) == {"skip": True}
+    assert json.loads((d / "status.json").read_text(encoding="utf-8"))["state"] == "queued"
+    assert client.post(f"/lab/builder/runs/{rid}/fetch").status_code == 409     # still queued: one run at a time
+    (d / "status.json").write_text(json.dumps({"state": "needs_fetch", "missing": 1}), encoding="utf-8")
+    assert client.post(f"/lab/builder/runs/{rid}/fetch").status_code == 200
+    assert json.loads((d / "request.json").read_text(encoding="utf-8")) == {"fetch": True}
+    assert client.post("/lab/builder/runs/nope/fetch").status_code == 404

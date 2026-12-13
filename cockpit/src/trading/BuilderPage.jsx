@@ -208,7 +208,8 @@ function Result({ r }) {
       <div className="q-row" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <h2 className="q-h" style={{ margin: 0, fontSize: 18 }}>{r.name} · {r.underlying}</h2>
         {g && <span className={`q-pill ${g.pass ? "green" : "red"}`}>{g.pass ? "passes all five gates" : "fails"}</span>}
-        <span className="q-muted">{r.window?.[0]} → {r.window?.[1]} · {r.signals} signals · {r.n_trades} priced trades</span>
+        <span className="q-muted">{r.window?.[0]} → {r.window?.[1]} · {r.signals} signals · {r.n_trades} priced trades
+          {r.missing && Object.keys(r.missing).length > 0 && ` · not priced: ${Object.entries(r.missing).map(([k, v]) => `${v} ${k}`).join(", ")}`}</span>
       </div>
       <div className="q-banner blue" style={{ marginTop: 10 }}>
         A backtest is research, not a pass: going to paper needs a written pre-registration. 2024–26 has been seen. This run is trial {r.n_trials} in the deflated Sharpe.
@@ -251,13 +252,16 @@ function Result({ r }) {
   </>;
 }
 
-function Status({ run, onFetch, busy }) {
+function Status({ run, onFetch, onSkip, busy }) {
   const s = run?.status || {};
   if (!run) return null;
   if (s.state === "needs_fetch") return (
     <div className="q-banner amber">
       {s.message}. Fetching them from ICICI Breeze takes about {s.est_minutes} min and needs today's ICICI login (chip, top right).
-      <div style={{ marginTop: 8 }}><button className="q-btn primary" disabled={busy} onClick={onFetch}>Fetch and run</button></div>
+      <div className="q-row" style={{ gap: 8, marginTop: 8 }}>
+        <button className="q-btn primary" disabled={busy} onClick={onFetch}>Fetch and run</button>
+        <button className="q-btn ghost" disabled={busy} onClick={onSkip}>Run without them</button>
+      </div>
     </div>
   );
   if (s.state === "fetching") return (
@@ -300,9 +304,9 @@ export default function BuilderPage({ hash }) {
     try { const d = await postJson("/lab/builder/runs", { spec }); window.location.hash = `#/builder/${d.id}`; }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
-  const fetchRun = async () => {
+  const fetchRun = async (skip = false) => {
     setErr(""); setBusy(true);
-    try { await postJson(`/lab/builder/runs/${rid}/fetch`); setTick(x => x + 1); }
+    try { await postJson(`/lab/builder/runs/${rid}/fetch${skip ? "?skip=true" : ""}`); setTick(x => x + 1); }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
 
@@ -331,7 +335,7 @@ export default function BuilderPage({ hash }) {
           {err && <span style={{ color: T.red }}>{err}</span>}
         </div>
       )}
-      <Status run={shown} onFetch={fetchRun} busy={busy} />
+      <Status run={shown} onFetch={() => fetchRun(false)} onSkip={() => fetchRun(true)} busy={busy} />
       {shown?.result && shown.status?.state === "done" && <Result key={shown.id} r={shown.result} />}
       {runs.length > 0 && (
         <div className="q-card">

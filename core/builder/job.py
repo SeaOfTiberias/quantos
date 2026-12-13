@@ -99,6 +99,8 @@ def main(rid: str) -> int:
         sigs = B.signals(m, spec, ops)
         keys = sorted({k for s in sigs for leg in spec.legs if leg.kind == "option" for k in [B.leg_key(m, s, leg)] if k})
         missing = [k for k in keys if k not in store]
+        if req.get("skip"):
+            missing = []                       # grade on what is cached; unpriced signals show in result["missing"]
         if missing and not req.get("fetch"):
             _status(rid, state="needs_fetch", message=f"{len(sigs)} signals; {len(missing)} option contract-days not cached",
                     missing=len(missing), est_minutes=round(len(missing) * 1.0 / 60, 1), signals=len(sigs))
