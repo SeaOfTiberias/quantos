@@ -1,0 +1,17 @@
+ST-RSI round F data check. Window 2019-04-01 .. 2026-11-27. Index only, no P&L.
+
+NIFTY version A: 715 trades on 715 days | 2019 62, 2020 117, 2021 102, 2022 98, 2023 95, 2024 84, 2025 92, 2026 65
+   A signal close hour: 09 466, 10 52, 11 54, 12 62, 13 38, 14 42, 15 1
+   A exit reasons: {'st': 669, 'eod': 46}; expiry-day trades 146
+   A signals also above D-1 high (round C filter): 602/715
+NIFTY version B: 921 trades on 715 days | 2019 78, 2020 148, 2021 128, 2022 119, 2023 129, 2024 113, 2025 117, 2026 89
+   B trades per active day: {1: 530, 2: 164, 3: 21}
+
+BANKNIFTY version A: 687 trades on 687 days | 2019 59, 2020 94, 2021 89, 2022 106, 2023 87, 2024 88, 2025 87, 2026 77
+   A signal close hour: 09 413, 10 70, 11 57, 12 43, 13 52, 14 49, 15 3
+   A exit reasons: {'st': 635, 'eod': 52}; expiry-day trades 106
+   A signals also above D-1 high (round C filter): 555/687
+BANKNIFTY version B: 883 trades on 687 days | 2019 77, 2020 122, 2021 120, 2022 137, 2023 110, 2024 105, 2025 111, 2026 101
+   B trades per active day: {1: 503, 2: 172, 3: 12}
+
+Breeze requests not cached: 2070 ({'PE': 1648, 'CE': 422}) -> data_cache\st_rsi_c\requests_f.csv
