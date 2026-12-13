@@ -91,3 +91,26 @@ A cell that passes all five goes to 1-lot forward paper, reviewed at 40 trades. 
    - the list of Breeze requests not already cached;
    - the fetch on the VM.
 3. The full run. Results go to `docs/ST_RSI_ROUND_F_RESULTS_<date>.md`, committed before they are reported, with Lab entries and trade files.
+
+## Amendment 1 (user, 2026-12-13, before any data check or P&L): sell the ATM put instead of buying the call
+
+Asked by the user: "what happens if instead of buying a call we sell a put?", then "yes lets add and start".
+
+**Four more trials:** versions A and B × both indices, with a different leg.
+- **Leg:** **sell 1 lot of the current-week ATM PE** at the same signal, with the same strike rule. Buy it back at the same exit: a close < Supertrend, or 15:15.
+- **Unchanged:** entries, re-entry rules (version B), days, window, fills (option 1-minute open at the signal or exit close) and gates.
+- **P&L:** sale price − buy-back price − costs.
+- **Costs:**
+  - The sale leg pays the 2026 charges, including STT at 0.15% of the premium.
+  - The buy-back pays the 2026 charges without STT, plus stamp duty.
+  - The p75 half-spread is paid on both sides. It uses the call figures, because spreads were recorded on calls; recorded put spreads are reported next to them where the chains have them.
+- **G3 is the same test as the call cell.** The placebo is the index move, signed long, so each short-put cell shares G3 with the call cell of the same version.
+
+**N = 331 + 8 + 4 + 4 = 347.** It applies to all 8 cells of round F.
+
+**Reported, not graded, for the short-put cells:**
+- **Return on margin:** net rupees per lot ÷ an assumed margin of 12% of index notional per lot. The assumption is stated and is not a broker quote.
+- **Worst trade** in rupees and in multiples of the premium received.
+- **By DTE:** 0 DTE separately.
+
+**Data:** the round F fetch requests the ATM PE alongside the CE for every entry.
