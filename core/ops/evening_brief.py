@@ -188,6 +188,7 @@ def text(b: dict) -> str:
             L.append(f"   results {c['results']}")
     L += b.get("atr_vwap") or []
     L += b.get("st_rsi") or []
+    L += b.get("st_rsi_f") or []
     if b.get("warnings"):
         L += [""] + [f"⚠ {w}" for w in b["warnings"]]
     L += ["", "Turn this into ledger calls by docs/TRADE_REASONING.md (scripts/ledger.py add)."]

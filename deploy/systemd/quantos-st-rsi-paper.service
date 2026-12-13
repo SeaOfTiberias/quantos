@@ -1,10 +1,12 @@
-# ST-RSI NIFTY forward paper (docs/ST_RSI_ROUND_C_RESULTS_2026-12-12.md): the round-C pick (3m close > Supertrend(10,2),
+# ST-RSI forward paper. Book 1 (docs/ST_RSI_ROUND_C_RESULTS_2026-12-12.md): the round-C NIFTY pick (3m close > Supertrend(10,2),
 # RSI(14) > 70, close > D-1 high; 0.25 ATR index stop; one trade a day; current-week ATM CE), paper fills on live
 # Fyers bid/ask. Writes ~/.quantos/st_rsi_paper/. Fyers data only: no order, no model. Enable once:
 #   sudo systemctl enable --now quantos-st-rsi-paper.timer
+# Book 2 (docs/ST_RSI_ROUND_F_RESULTS_2026-12-13.md): the user's Quantman 4-condition rule, NIFTY + BANKNIFTY, buy CE and
+# sell PE legs, up to 3 trades a day; writes f_trades.jsonl / f_state_<INDEX>_<date>.json in the same folder.
 
 [Unit]
-Description=QuantOS ST-RSI NIFTY forward paper (paper record, never an order)
+Description=QuantOS ST-RSI forward paper, round C NIFTY + round F NIFTY/BANKNIFTY (paper record, never an order)
 After=network-online.target
 Wants=network-online.target
 

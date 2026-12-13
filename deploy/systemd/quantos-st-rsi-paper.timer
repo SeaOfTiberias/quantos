@@ -1,5 +1,5 @@
 [Unit]
-Description=Fires the ST-RSI NIFTY forward paper job every 3 minutes, 09:18-15:21 IST
+Description=Fires the ST-RSI forward paper job (round C NIFTY, round F NIFTY/BANKNIFTY) every 3 minutes, 09:18-15:21 IST
 
 [Timer]
 # The VM clock is UTC. 3-minute bars close at IST minutes divisible by 3; IST = UTC + 5:30, so the same UTC

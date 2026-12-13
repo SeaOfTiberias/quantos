@@ -1,4 +1,7 @@
-"""ST-RSI NIFTY forward paper job: every 3 minutes, 09:18-15:18 IST (core/ops/st_rsi_paper.py has the rule).
+"""ST-RSI forward paper job: every 3 minutes, 09:18-15:21 IST. Two books, each isolated from the other's failures:
+  - round C pick, NIFTY (core/ops/st_rsi_paper.py has the rule; journal trades.jsonl);
+  - round F, the user's Quantman 4-condition rule, NIFTY and BANKNIFTY, buy CE + sell PE legs
+    (core/ops/st_rsi_f_paper.py; journal f_trades.jsonl, state f_state_<INDEX>_<date>.json).
 
 Each run: today's state from ~/.quantos/st_rsi_paper/state_<date>.json; 3-minute NIFTY 50 bars for the last
 ~8 days (warm indicators) and daily bars for D-1 high and ATR(14), from Fyers; one decision; on an entry or
@@ -26,9 +29,9 @@ LATEST = Path.home() / ".quantos" / "st_rsi_paper_latest.json"
 SYM = "NSE:NIFTY50-INDEX"
 
 
-def chain(client, expiry_epoch: str = "") -> tuple[list, list[dict]]:
+def chain(client, expiry_epoch: str = "", sym: str = SYM) -> tuple[list, list[dict]]:
     from core.marketdata.option_chain_recorder import flatten, parse_expiries
-    r = client.optionchain(data={"symbol": SYM, "strikecount": 10, "timestamp": expiry_epoch})
+    r = client.optionchain(data={"symbol": sym, "strikecount": 10, "timestamp": expiry_epoch})
     if r.get("code") != 200:
         raise RuntimeError(f"optionchain failed: {r.get('message')}")
     data = r.get("data", {})
@@ -46,15 +49,30 @@ def main(argv=None) -> int:
         print(f"{d} is not a trading day")
         return 0
     DIR.mkdir(parents=True, exist_ok=True)
-    sp = DIR / f"state_{d.isoformat()}.json"
-    state = json.loads(sp.read_text()) if sp.exists() else P.new_state(d)
-
     from agent.main import load_config
     from core.brokers import get_broker
     broker = get_broker(load_config("agent/config.yaml"))
     if not broker.connect():
         print("broker connect() failed: refresh the Fyers token", file=sys.stderr)
         return 1
+    msgs, rc = {}, 0
+    for name, fn in (("C NIFTY", lambda: run_c(broker, now, d)),
+                     ("F NIFTY", lambda: run_f(broker, now, d, "NIFTY")),
+                     ("F BANKNIFTY", lambda: run_f(broker, now, d, "BANKNIFTY"))):
+        try:
+            msgs[name] = fn()
+        except Exception as e:                                             # noqa: BLE001
+            msgs[name] = f"ERROR {type(e).__name__}: {str(e)[:160]}"
+            rc = 1
+    LATEST.write_text(json.dumps(dict(run=now.isoformat(), messages=msgs, ok=rc == 0), default=str), encoding="utf-8")
+    for k, v in msgs.items():
+        print(f"{now:%H:%M} [{k}] {v}")
+    return rc
+
+
+def run_c(broker, now: datetime, d: date) -> str:
+    sp = DIR / f"state_{d.isoformat()}.json"
+    state = json.loads(sp.read_text()) if sp.exists() else P.new_state(d)
     t0 = datetime(d.year, d.month, d.day, 9, 0, tzinfo=IST)
     raw = broker.get_historical_data("NIFTY 50", "3m", t0 - timedelta(days=8), t0 + timedelta(hours=7))
     bars = sorted((P.Bar(c.timestamp.astimezone(IST).replace(tzinfo=None), c.open, c.high, c.low, c.close) for c in raw),
@@ -62,8 +80,7 @@ def main(argv=None) -> int:
     daily = broker.get_historical_data("NIFTY 50", "1d", t0 - timedelta(days=60), t0 - timedelta(hours=1))
     prior = [(c.high, c.low, c.close) for c in sorted(daily, key=lambda c: c.timestamp) if c.timestamp.astimezone(IST).date() < d]
     if len(prior) < 15:
-        print("not enough daily bars for ATR(14)", file=sys.stderr)
-        return 1
+        raise RuntimeError("not enough daily bars for ATR(14)")
     prev_high, atr = prior[-1][0], P.wilder_atr(prior)
 
     act = P.decide(state, bars, prev_high, atr, now)
@@ -105,9 +122,75 @@ def main(argv=None) -> int:
             state.pop("pending_exit", None)
             msg = f"EXIT ({act['reason']}) at {px} ({how}); net {tr['net_pts']:+.2f} pts = Rs {tr['net_rs_lot']:+,.0f}/lot"
     sp.write_text(json.dumps(state, default=str), encoding="utf-8")
-    LATEST.write_text(json.dumps(dict(run=now.isoformat(), state=state, message=msg), default=str), encoding="utf-8")
-    print(f"{now:%H:%M} {msg}")
-    return 0
+    return msg
+
+
+def run_f(broker, now: datetime, d: date, index: str) -> str:
+    """Round F book for one index: up to 5 decisions a run (catches up after a missed run)."""
+    from core.marketdata.option_chain_recorder import flatten
+    from core.ops import st_rsi_f_paper as F
+    cfg = F.INDEX[index]
+    sp = DIR / f"f_state_{index}_{d.isoformat()}.json"
+    state = json.loads(sp.read_text()) if sp.exists() else F.new_state(d)
+    t0 = datetime(d.year, d.month, d.day, 9, 0, tzinfo=IST)
+    raw = broker.get_historical_data(cfg["hist"], "3m", t0 - timedelta(days=8), t0 + timedelta(hours=7))
+    bars = sorted((F.Bar(c.timestamp.astimezone(IST).replace(tzinfo=None), c.open, c.high, c.low, c.close) for c in raw),
+                  key=lambda b: b.start)
+    daily = broker.get_historical_data(cfg["hist"], "1d", t0 - timedelta(days=15), t0 - timedelta(hours=1))
+    prior = [(c.high, c.low, c.close) for c in sorted(daily, key=lambda c: c.timestamp) if c.timestamp.astimezone(IST).date() < d]
+    if not prior:
+        raise RuntimeError("no previous daily bar for R1")
+    r1 = F.pivot_r1(*prior[-1])
+    out = []
+    for _ in range(5):
+        act = F.decide(state, bars, r1, cfg["step"], now)
+        if not act:
+            break
+        if act["action"] == "enter":
+            exps, data = chain(broker._client, sym=cfg["chain"])
+            x = P.current_week([e[0] for e in exps], d)
+            epoch = next(e[1] for e in exps if e[0] == x)
+            if x != exps[0][0]:
+                exps, data = chain(broker._client, epoch, cfg["chain"])
+            rows = flatten(data, index, x, "", datetime.now(timezone.utc))
+            state["n_trades"] += 1
+            legs = {}
+            for right in F.LEGS:
+                row = P.pick_row(rows, act["strike"], right)
+                px, how = F.leg_fill(row or {}, right, opening=True)
+                if px is not None:
+                    legs[right] = dict(strike=int(float(row["strike"])), symbol=row.get("symbol"), entry_px=px, entry_how=how,
+                                       entry_bid=row.get("bid"), entry_ask=row.get("ask"), entry_time=now.strftime("%H:%M:%S"))
+            if not legs:
+                out.append(f"signal {act['bar']} but no {act['strike']} quotes: no paper entry")
+                continue
+            state["position"] = dict(date=d.isoformat(), n_in_day=state["n_trades"], signal_bar=act["bar"], late_min=act["late_min"],
+                                     index=act["close"], rsi=act["rsi"], bb_upper=act["bb_upper"], r1=act["r1"], strike=act["strike"],
+                                     expiry=x.isoformat(), expiry_epoch=epoch, legs=legs)
+            out.append(f"ENTER #{state['n_trades']} {x} " + ", ".join(f"{r} {l['strike']} {F.LEGS[r]} {l['entry_px']} ({l['entry_how']})"
+                                                                      for r, l in legs.items()) + f"; index {act['close']}")
+        else:
+            pos = state["position"]
+            exps, data = chain(broker._client, pos["expiry_epoch"], cfg["chain"])
+            rows = flatten(data, index, date.fromisoformat(pos["expiry"]), "", datetime.now(timezone.utc))
+            for right in list(pos["legs"]):
+                row = P.pick_row(rows, pos["legs"][right]["strike"], right)
+                px, how = F.leg_fill(row or {}, right, opening=False)
+                if px is None:
+                    continue
+                tr = F.close_leg(index, pos, right, px, how, act, now)
+                with open(DIR / "f_trades.jsonl", "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(tr) + "\n")
+                del pos["legs"][right]
+                out.append(f"EXIT {right} ({act['reason']}) at {px} ({how}); net {tr['net_pts']:+.2f} pts = Rs {tr['net_rs_lot']:+,.0f}/lot")
+            if pos["legs"]:
+                state["pending_exit"] = act
+                out.append(f"exit ({act['reason']}) due, no quote for {list(pos['legs'])}: retry next run")
+                break
+            state["position"] = None
+            state.pop("pending_exit", None)
+    sp.write_text(json.dumps(state, default=str), encoding="utf-8")
+    return "; ".join(out) or "no action"
 
 
 if __name__ == "__main__":

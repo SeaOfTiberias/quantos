@@ -65,6 +65,20 @@ def st_rsi_lines(session: str) -> list[str]:
         return ["", f"ST-RSI NIFTY paper: {type(e).__name__}: {str(e)[:100]}"]
 
 
+def st_rsi_f_lines(session: str) -> list[str]:
+    try:
+        from core.ops import st_rsi_f_paper as fp
+        from core.ops import st_rsi_paper as sp
+        d = QUANTOS / "st_rsi_paper"
+        states = {}
+        for n in fp.INDEX:
+            f = d / f"f_state_{n}_{session}.json"
+            states[n] = json.loads(f.read_text()) if f.exists() else None
+        return fp.brief_lines(sp.read_journal(d / "f_trades.jsonl"), states, session)
+    except Exception as e:                                                 # noqa: BLE001
+        return ["", f"ST-RSI round F paper: {type(e).__name__}: {str(e)[:100]}"]
+
+
 def next_weekday(d: date) -> date:
     from scripts.call_plans import next_weekday as nw
     return nw(d)
@@ -172,6 +186,7 @@ def build(st: Store, top: int, now: datetime, state_path: Path = CALL_PLANS, dar
                 candidates=[candidate(c, st, as_of, last, cal) for c in calls],
                 atr_vwap=atr_vwap_lines(last.isoformat()),
                 st_rsi=st_rsi_lines(last.isoformat()),
+                st_rsi_f=st_rsi_f_lines(last.isoformat()),
                 warnings=warn, seconds=round(time.time() - t0), status="map v3 UNTESTED: markers, never signals")
 
 
