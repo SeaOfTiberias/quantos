@@ -104,7 +104,8 @@ class Market:
 
 def load_market(name: str, tf: int, fo: dict, start: date, end: date, square_off: time = time(15, 15),
                 bars_csv: Optional[Path] = None) -> Market:
-    df = pd.read_csv(bars_csv or DATA / f"index_{tf}m/{name}.csv")
+    from core.builder.store import bars_path
+    df = pd.read_csv(bars_csv or bars_path(f"index_{tf}m", name))
     df["ts"] = pd.to_datetime(df["ts_ist"])
     df = df.drop(columns="ts_ist").sort_values("ts").reset_index(drop=True)
     df["d"] = df["ts"].dt.date
@@ -429,7 +430,8 @@ class Trade:
 
 
 def load_futures(name: str) -> dict:
-    fu = pd.read_csv(DATA / f"futvol_5m/{name}.csv")
+    from core.builder.store import bars_path
+    fu = pd.read_csv(bars_path("futvol_5m", name))
     ts = pd.to_datetime(fu["ts_ist"])
     return {t.to_pydatetime(): (o, h, l, c) for t, o, h, l, c in zip(ts, fu["open"], fu["high"], fu["low"], fu["close"])}
 
