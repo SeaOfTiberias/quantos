@@ -5,9 +5,11 @@
 1. NSE F&O bhavcopy for each weekday since the store's end: listed option expiries (expiries.json) and the
    front-month future per day. A day without a bhavcopy (holiday, or not published yet) is skipped and picked
    up the next night.
-2. Fyers bars up to the last bhavcopy day: index 3m and 5m ("NIFTY 50", "NIFTY BANK") and the front-month
-   futures 5m with volume (NSE:<INDEX><YY><MON>FUT). Bars are written before expiries.json, because the
-   expiries define where a run ends.
+2. Fyers bars up to the last bhavcopy day: index 3m and 5m ("NIFTY 50", "NIFTY BANK") and futures 5m with
+   volume, fetched as the original file was built: the nearest live contract (NSE:<INDEX><YY><MON>FUT, expiry
+   after today) with Fyers' continuous flag, which returns the then-front contract for past days (checked
+   2026-12-13: Nov-20 bars identical to the stored ones; an expired symbol is refused by Fyers). Bars are
+   written before expiries.json, because the expiries define where a run ends.
 3. Best effort: Breeze 1-minute option prices for the presets' missing contract-days (at most PREFETCH_CAP),
    only if today's ICICI Direct session exists. Without it the presets still run; a new contract waits for
    "Fetch and run".
@@ -40,7 +42,7 @@ def home() -> Path:
 
 
 def bhavcopy(days: list[date], log: list) -> tuple[dict, dict]:
-    """-> ({day: {index: option expiries}}, {day: {index: front future expiry}})."""
+    """-> ({day: {index: option expiries}}, {day: {index: listed future expiries, sorted}})."""
     from core.options.vrp.bhavcopy import BhavcopyNotAvailable, fetch_raw
     from research.atr_vwap.index_options import parse_day
     exps, front = {}, {}
@@ -56,7 +58,7 @@ def bhavcopy(days: list[date], log: list) -> tuple[dict, dict]:
             log.append(f"{d}: bhavcopy lacks an index, skipped")
             continue
         exps[d] = {n: parsed[n].expiries for n in NAMES}
-        front[d] = {n: min(x for x in parsed[n].futs if x >= d) for n in NAMES}
+        front[d] = {n: sorted(parsed[n].futs) for n in NAMES}
         time.sleep(0.5)
     return exps, front
 
@@ -79,7 +81,7 @@ def history(broker, sym: str, tf: str, first: date, last: date) -> list:
     return out
 
 
-def refresh_bars(broker, front: dict, last_day: date) -> dict:
+def refresh_bars(broker, front: dict, last_day: date, today: date) -> dict:
     added = {}
     for n in NAMES:
         for kind, tf in (("index_3m", "3m"), ("index_5m", "5m")):
@@ -93,11 +95,12 @@ def refresh_bars(broker, front: dict, last_day: date) -> dict:
             added[f"{kind}/{n}"] = R.merge_bars(p, rows, ["ts_ist", "open", "high", "low", "close"])
         p = BDIR / "futvol_5m" / f"{n}.csv"
         lt = R.last_ts(p)
-        todo = {d: v for d, v in front.items() if lt.date() < d <= last_day}
-        rows = []
-        for x, a, b in R.futures_plan(todo, n):
-            rows += [r for r in R.candle_rows(history(broker, R.fut_symbol(n, x), "5m", a, b), volume=True)
-                     if a.isoformat() <= r[0][:10] <= b.isoformat()]
+        first = lt.date() + timedelta(days=1)
+        if first > last_day:
+            continue
+        live = R.live_future(front[last_day][n], today)
+        rows = [r for r in R.candle_rows(history(broker, R.fut_symbol(n, live), "5m", first, last_day), volume=True)
+                if first.isoformat() <= r[0][:10] <= last_day.isoformat()]
         if rows:
             added[f"futvol_5m/{n}"] = R.merge_bars(p, rows, ["ts_ist", "open", "high", "low", "close", "volume"])
     return added
@@ -155,7 +158,7 @@ def main() -> int:
             broker = get_broker(load_config(str(ROOT / "agent/config.yaml")))
             if not broker.connect():
                 raise RuntimeError("Fyers connect() failed: refresh the token from the cockpit")
-            out["bars_added"] = refresh_bars(broker, front, last_day)
+            out["bars_added"] = refresh_bars(broker, front, last_day, today)
             out["days_added"] = R.merge_expiries(BDIR / "expiries.json", {d: v for d, v in exps.items() if d > exp_last})
         out["store_end"] = R.last_expiry_day(BDIR / "expiries.json").isoformat()
         out["prefetch"] = prefetch(log)

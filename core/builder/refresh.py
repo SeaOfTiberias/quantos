@@ -78,14 +78,13 @@ def days_between(first: date, last: date) -> list[date]:
     return out
 
 
-def futures_plan(front: dict[date, dict[str, date]], name: str) -> list[tuple[date, date, date]]:
-    """{day: {index: front future expiry}} -> [(expiry, first day, last day)] for one index, in date order."""
-    spans: dict[date, list[date]] = {}
-    for d in sorted(front):
-        x = front[d].get(name)
-        if x:
-            spans.setdefault(x, []).append(d)
-    return [(x, ds[0], ds[-1]) for x, ds in sorted(spans.items(), key=lambda kv: kv[1][0])]
+def live_future(listed: Iterable[date], today: date) -> date:
+    """The nearest futures expiry still live after today (on an expiry evening the next one), for Fyers'
+    continuous history; Fyers refuses an expired symbol."""
+    later = sorted(x for x in listed if x > today)
+    if not later:
+        raise ValueError(f"no futures contract listed after {today}")
+    return later[0]
 
 
 def merge_expiries(path: Path, new: dict[date, dict[str, Iterable[date]]]) -> int:

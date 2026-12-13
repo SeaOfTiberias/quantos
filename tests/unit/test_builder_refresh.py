@@ -45,12 +45,13 @@ def test_days_between_skips_weekends():
     assert R.days_between(date(2026, 12, 2), date(2026, 12, 1)) == []
 
 
-def test_futures_plan_groups_days_by_contract():
-    dec, jan = date(2026, 12, 29), date(2027, 1, 26)
-    front = {date(2026, 12, 28): {"NIFTY": dec}, date(2026, 12, 29): {"NIFTY": dec}, date(2026, 12, 30): {"NIFTY": jan},
-             date(2026, 12, 31): {"NIFTY": jan}}
-    assert R.futures_plan(front, "NIFTY") == [(dec, date(2026, 12, 28), date(2026, 12, 29)), (jan, date(2026, 12, 30), date(2026, 12, 31))]
-    assert R.futures_plan(front, "BANKNIFTY") == []
+def test_live_future_skips_expired_and_expiring():
+    dec, jan, feb = date(2026, 12, 29), date(2027, 1, 26), date(2027, 2, 23)
+    assert R.live_future([jan, dec, feb], date(2026, 12, 11)) == dec
+    assert R.live_future([dec, jan, feb], date(2026, 12, 29)) == jan          # expiry evening: the next contract
+    import pytest
+    with pytest.raises(ValueError):
+        R.live_future([dec], date(2026, 12, 30))
 
 
 def test_merge_expiries_keeps_the_store_shape(tmp_path):

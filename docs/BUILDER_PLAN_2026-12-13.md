@@ -78,7 +78,13 @@
 
 ## Known limits
 - **The option cache holds only the contracts past rounds needed** (~8,300). A new rule's first run fetches the rest from Breeze at about 1 a second, which needs that day's ICICI login. Re-runs come from the cache.
-- **The data store is a copy, made on this PC** by `scripts/builder_sync.py` and copied by scp to `~/quantos/data_cache/builder/` (196 MB). It ends **2026-11-27**. No nightly refresh of bars or expiries is built yet; re-run the sync and copy to extend it.
+- **The data store was seeded from this PC** by `scripts/builder_sync.py` and copied by scp to `~/quantos/data_cache/builder/` (196 MB).
+- **Nightly refresh:** `scripts/builder_refresh.py` (timer `quantos-builder-refresh`, weekdays 19:45 IST) extends it on the VM:
+  - NSE F&O bhavcopy gives the listed expiries.
+  - Fyers gives the index 3m/5m bars, and the futures 5m bars from the live contract with the continuous flag. That is how the original file was built: the Nov-20 bars come back identical.
+  - Breeze gives the presets' missing option prices: best effort, at most 300 a night, only with that day's ICICI session.
+  - The output is `~/.quantos/builder_refresh_latest.json`, checked by the job watchdog.
+  - The first run (2026-12-13) moved the end from 2026-11-27 to 2026-12-11 and fetched 14 preset contract-days. The round F preset's 2019-23 numbers were unchanged.
 - **A contract Breeze never returned** is counted, not priced. "Run without them" grades on the cached contracts and lists the unpriced signals in the result. Example: one BANKNIFTY contract-day, 2026-02-03 60100 PE, was never in the round F cache.
 
 ## Status (2026-12-13)
