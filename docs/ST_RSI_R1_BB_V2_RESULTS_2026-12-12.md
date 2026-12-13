@@ -289,3 +289,27 @@ The user's TradingView strategy (same rules, traded on the spot index, 75 qty, c
   - expiry days are skipped (1 in range, 2026-10-27).
 - The TradingView result matches the spot reference table above (BANKNIFTY 2024-26 gross +6.39 bps, net +2.89 at 3.5 bps). It is a spot/futures-like result. The options grading differs because premium decay, IV and spread cost more than the 3.5 bps the Pine commission charges.
 - The TradingView equity was Rs -1.46 lakh on 21 Oct 2026. Seven November trades took it positive.
+
+## Diagnostic 8: NIFTY TradingView replication, and v2 on real futures bars (2026-12-13)
+
+**NIFTY, user's TradingView list (10 Nov 2025 - 30 Nov 2026):**
+- TradingView has 76 trades; this engine signals on 74 of those days, 71 at the same bar.
+- Days on one side only: TradingView 2026-01-28 and 2026-05-07; this engine 2026-07-30.
+- Spot gross per trade on the shared days: TradingView +0.09 bps, this engine +0.71. TradingView net Rs -58,695.
+- The NIFTY/BANKNIFTY split is real, not a replication error. v2 spot gross by year for NIFTY: 2024 +5.98, 2025 +0.22, 2026 -2.53.
+
+**v2 on front-month futures** (`data_cache/futvol_5m`, Fyers continuous 5m):
+- Signals come from the index, as frozen. Entry is the next futures bar open. Stop, trail, flip and 15:15 are walked on futures bars, with index-ATR distances.
+- Costs are the futures charges from `core/pairs/costs.py`: STT on the sell leg 0.0125% -> 0.02% from 2024-10-01 -> 0.05% from 2026-04-01. Slippage is 1 bp in, 1 bp out, 2 bps on stops.
+- The "then" column uses the charges in force on the trade date.
+
+| Index | Period | n | Gross | Net, 2026 costs | PF, 2026 costs | Net, costs then |
+|---|---|---|---|---|---|---|
+| NIFTY | 2019-23 | 336 | +9.16 | +0.72 | 1.04 | +4.47 |
+| NIFTY | 2024-26 | 185 | +1.14 | -7.15 | 0.59 | -4.75 |
+| BANKNIFTY | 2019-23 | 306 | +11.50 | +3.00 | 1.10 | +6.75 |
+| BANKNIFTY | 2024-26 | 209 | +5.17 | -3.10 | 0.84 | -0.79 |
+
+- **Cost per round trip:** about 5.9 bps in charges since the April 2026 STT rise, plus 2-3 bps slippage.
+- **The TradingView script's 0.0175% a side (3.5 bps)** is close to the pre-April 2026 charges, before slippage.
+- **Conclusion:** at 2026 costs, v2 on futures fails G1 in discovery on both indices and is negative in 2024-26. This is a reported diagnostic on years already read, not a graded trial.
