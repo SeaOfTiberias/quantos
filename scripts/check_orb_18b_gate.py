@@ -74,7 +74,9 @@ OUTAGES = ((date(2026, 10, 8), date(2026, 11, 17)),      # inclusive; sessions t
            # 2026-11-23 (user-approved): Fyers token dead 09:15-10:04 IST, entry window missed, no trade
            (date(2026, 11, 23), date(2026, 11, 23)),
            # 2026-11-26 (user-approved 11-27): Fyers token dead the whole session, every fire failed, no trade
-           (date(2026, 11, 26), date(2026, 11, 26)))
+           (date(2026, 11, 26), date(2026, 11, 26)),
+           # 2026-12-14 (user-approved same day): Fyers token dead 09:00-10:13 IST, NIFTY entry window missed
+           (date(2026, 12, 14), date(2026, 12, 14)))
 SESSIONS_FILE = Path.home() / ".quantos" / "l1_store" / "bars" / "HDFCBANK.csv"   # bhavcopy dates = NSE sessions
 BASE_CAPITAL = 50_000.0
 UNDERLYINGS = ("NIFTY", "BANKNIFTY")
