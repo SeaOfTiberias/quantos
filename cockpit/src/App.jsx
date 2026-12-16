@@ -1431,6 +1431,7 @@ function BreezeSession() {
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.detail || `start failed (${res.status})`);
       // ICICI posts back to /auth/breeze/callback, which saves the session and returns to the cockpit.
+      setStartedAt(Date.now());
       window.location.assign(d.auth_url);
     } catch (e) { setPhase("error"); setMessage(String(e.message || e)); }
   };
