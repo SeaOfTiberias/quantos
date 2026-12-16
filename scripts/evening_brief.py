@@ -60,7 +60,8 @@ def st_rsi_lines(session: str) -> list[str]:
         from core.ops import st_rsi_paper as sp
         d = QUANTOS / "st_rsi_paper"
         st = d / f"state_{session}.json"
-        return sp.brief_lines(sp.read_journal(d / "trades.jsonl"), json.loads(st.read_text()) if st.exists() else None, session)
+        return sp.brief_lines(sp.read_journal(d / "trades.jsonl"), json.loads(st.read_text()) if st.exists() else None, session,
+                              sp.read_journal(d / "missed.jsonl"))
     except Exception as e:                                                 # noqa: BLE001
         return ["", f"ST-RSI NIFTY paper: {type(e).__name__}: {str(e)[:100]}"]
 
@@ -74,7 +75,7 @@ def st_rsi_f_lines(session: str) -> list[str]:
         for n in fp.INDEX:
             f = d / f"f_state_{n}_{session}.json"
             states[n] = json.loads(f.read_text()) if f.exists() else None
-        return fp.brief_lines(sp.read_journal(d / "f_trades.jsonl"), states, session)
+        return fp.brief_lines(sp.read_journal(d / "f_trades.jsonl"), states, session, sp.read_journal(d / "f_missed.jsonl"))
     except Exception as e:                                                 # noqa: BLE001
         return ["", f"ST-RSI round F paper: {type(e).__name__}: {str(e)[:100]}"]
 

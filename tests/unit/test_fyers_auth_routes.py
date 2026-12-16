@@ -31,7 +31,52 @@ async def test_start_returns_auth_url(client):
         async with client as c:
             resp = await c.post("/auth/fyers/start")
     assert resp.status_code == 200
-    assert resp.json() == {"auth_url": "https://fyers.example/authorize"}
+    assert resp.json() == {"auth_url": "https://fyers.example/authorize", "returns_here": False}
+
+
+@pytest.mark.asyncio
+async def test_start_says_returns_here_when_redirect_is_our_callback(client):
+    cfg = {"credentials": {"redirect_uri": "https://vm.example/auth/fyers/callback"}}
+    with patch.object(routes, "load_config", return_value=cfg), \
+         patch.object(routes, "generate_auth_url", return_value="https://fyers.example/authorize"):
+        async with client as c:
+            resp = await c.post("/auth/fyers/start")
+    assert resp.json()["returns_here"] is True
+
+
+@pytest.mark.asyncio
+async def test_callback_saves_token_restarts_agent_and_goes_back(client):
+    with patch.object(routes, "load_config", return_value={"credentials": {}}), \
+         patch.object(routes, "exchange_auth_code", return_value="real-access-token") as mock_exchange, \
+         patch.object(routes, "save_token") as mock_save, \
+         patch("subprocess.run", return_value=MagicMock(returncode=0, stderr="")):
+        async with client as c:
+            resp = await c.get("/auth/fyers/callback?s=ok&code=200&auth_code=abc123&state=quantos")
+    assert resp.status_code == 200
+    assert mock_exchange.call_args.args[1] == "abc123"
+    mock_save.assert_called_once_with("real-access-token")
+    assert "Fyers connected" in resp.text and "url=/#/" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_callback_without_code_fails_and_saves_nothing(client):
+    with patch.object(routes, "save_token") as mock_save:
+        async with client as c:
+            resp = await c.get("/auth/fyers/callback?s=error&message=cancelled")
+    assert resp.status_code == 400
+    assert "cancelled" in resp.text and "url=/#/" not in resp.text
+    mock_save.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_callback_bad_code_shows_error_page(client):
+    with patch.object(routes, "load_config", return_value={"credentials": {}}), \
+         patch.object(routes, "exchange_auth_code", side_effect=RuntimeError("Token exchange failed")), \
+         patch.object(routes, "save_token") as mock_save:
+        async with client as c:
+            resp = await c.get("/auth/fyers/callback?s=ok&auth_code=stale")
+    assert resp.status_code == 400
+    mock_save.assert_not_called()
 
 
 @pytest.mark.asyncio

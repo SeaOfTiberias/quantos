@@ -62,6 +62,9 @@ function FyersChip() {
     setMsg("");
     try {
       const d = await postJson("/auth/fyers/start");
+      // Fyers sends the browser back to /auth/fyers/callback, which saves the token and returns to the
+      // cockpit: open the login in this tab (a phone has no tab to come back to). Otherwise paste flow.
+      if (d.returns_here) { window.location.assign(d.auth_url); return; }
       window.open(d.auth_url, "_blank", "noopener,noreferrer");
       setPhase("code");
     } catch (e) { setMsg(String(e.message || e)); }
@@ -123,8 +126,8 @@ function IciciChip() {
     setMsg("");
     try {
       const d = await postJson("/auth/breeze/start");
-      window.open(d.auth_url, "_blank", "noopener,noreferrer");
-      setWaitingSince(Date.now() - 5000);
+      // ICICI posts back to /auth/breeze/callback, which saves the session and returns to the cockpit.
+      window.location.assign(d.auth_url);
     } catch (e) { setMsg(String(e.message || e)); }
   };
   const paste = async () => {
@@ -145,7 +148,7 @@ function IciciChip() {
       <div className="q-row" style={{ marginTop: 12 }}>
         <button className="q-btn primary" onClick={start}>{waitingSince ? "Waiting for login…" : "Log in to ICICI Direct"}</button>
       </div>
-      {waitingSince > 0 && (
+      {!ok && (
         <div className="q-row" style={{ marginTop: 10 }}>
           <input className="q-input" style={{ flex: 1 }} value={code} onChange={e => setCode(e.target.value)}
                  placeholder="Only if it doesn't connect: paste the URL" />

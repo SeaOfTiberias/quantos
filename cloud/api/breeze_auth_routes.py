@@ -44,11 +44,12 @@ def start_breeze_login():
 
 def _page(ok: bool, text: str) -> HTMLResponse:
     colour = "#22c55e" if ok else "#ef4444"
-    body = (f"<!doctype html><meta charset='utf-8'><meta name='viewport' content='width=device-width'>"
+    back = "<meta http-equiv='refresh' content='2;url=/#/'>" if ok else ""   # phone: no other tab to go back to
+    body = (f"<!doctype html><meta charset='utf-8'><meta name='viewport' content='width=device-width'>{back}"
             f"<title>ICICI Direct login</title>"
             f"<body style='background:#0A0E1A;color:#e5e7eb;font-family:monospace;padding:32px'>"
             f"<h2 style='color:{colour}'>{'ICICI Direct connected' if ok else 'ICICI Direct login failed'}</h2>"
-            f"<p>{html.escape(text)}</p><p><a style='color:#60a5fa' href='/'>Back to the cockpit</a></p></body>")
+            f"<p>{html.escape(text)}</p><p><a style='color:#60a5fa' href='/#/'>Back to the cockpit</a></p></body>")
     return HTMLResponse(body, status_code=200 if ok else 400)
 
 
@@ -70,7 +71,7 @@ async def breeze_callback(request: Request):
     except Exception as e:
         logger.error("Breeze session creation failed unexpectedly: %s", e)
         return _page(False, "Unexpected error; see the cloud API log.")
-    return _page(True, f"Session saved at {record['created_at']}. You can close this tab.")
+    return _page(True, f"Session saved at {record['created_at']}. Going back to the cockpit...")
 
 
 class CompleteRequest(BaseModel):

@@ -70,6 +70,11 @@ def main(argv=None) -> int:
     return rc
 
 
+def log_missed(name: str, rec: dict) -> None:
+    with open(DIR / name, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, default=str) + "\n")
+
+
 def run_c(broker, now: datetime, d: date) -> str:
     sp = DIR / f"state_{d.isoformat()}.json"
     state = json.loads(sp.read_text()) if sp.exists() else P.new_state(d)
@@ -85,7 +90,11 @@ def run_c(broker, now: datetime, d: date) -> str:
 
     act = P.decide(state, bars, prev_high, atr, now)
     msg = "no action"
-    if act and act["action"] == "enter":
+    if act and act["action"] == "missed":
+        state["traded"] = True                     # the backtest would have taken this as the day's one trade
+        log_missed("missed.jsonl", dict(date=d.isoformat(), book="C NIFTY", seen_at=now.strftime("%H:%M:%S"), **act))
+        msg = f"MISSED signal on the {act['bar']} bar ({act['late_min']} min late): not traded"
+    elif act and act["action"] == "enter":
         exps, data = chain(broker._client)
         x = P.current_week([e[0] for e in exps], d)
         epoch = next(e[1] for e in exps if e[0] == x)
@@ -146,6 +155,21 @@ def run_f(broker, now: datetime, d: date, index: str) -> str:
         act = F.decide(state, bars, r1, cfg["step"], now)
         if not act:
             break
+        if act["action"] == "missed":
+            # Too late to be the backtest's trade. Hold a ghost (no fills) until its exit, as the backtest would
+            # have held it, so re-entries and the A/B numbering stay the same as in the test.
+            state["n_trades"] += 1
+            state["position"] = dict(ghost=True, date=d.isoformat(), n_in_day=state["n_trades"], signal_bar=act["bar"],
+                                     late_min=act["late_min"], index=act["close"])
+            log_missed("f_missed.jsonl", dict(date=d.isoformat(), index_name=index, n_in_day=state["n_trades"],
+                                              seen_at=now.strftime("%H:%M:%S"), **{k: v for k, v in act.items() if k != "action"}))
+            out.append(f"MISSED #{state['n_trades']} signal on the {act['bar']} bar ({act['late_min']} min late): not traded")
+            continue
+        if act["action"] == "exit" and state["position"].get("ghost"):
+            out.append(f"missed signal #{state['position']['n_in_day']} would have exited ({act['reason']}) on the {act['bar']} bar")
+            state["position"] = None
+            state.pop("pending_exit", None)
+            continue
         if act["action"] == "enter":
             exps, data = chain(broker._client, sym=cfg["chain"])
             x = P.current_week([e[0] for e in exps], d)

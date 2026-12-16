@@ -10,6 +10,10 @@ reusing fyers_auth.py's exact session-creation/parse/exchange logic
 (single source of truth, not a second implementation):
 
   POST /auth/fyers/start    -> generates the Fyers login URL server-side
+  GET  /auth/fyers/callback -> (added 2026-12-16) Fyers' redirect lands here
+                                when the app's redirect URL is this VM; same
+                                exchange as /complete, then back to the
+                                cockpit -- no pasting, works on a phone
   POST /auth/fyers/complete -> exchanges a pasted code for a real token,
                                 writes it to the same path
                                 quantos-token-refreshed.path already
@@ -40,10 +44,14 @@ even though the underlying OS-level door is already open regardless.
 
 from __future__ import annotations
 
+import html
 import logging
 import subprocess
+from urllib.parse import urlparse
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from agent.auth.fyers_auth import TOKEN_PATH, exchange_auth_code, generate_auth_url, load_config, save_token
@@ -56,17 +64,65 @@ AGENT_SERVICE = "quantos-agent"
 RESTART_TIMEOUT_SECS = 15
 
 
+CALLBACK_PATH = "/auth/fyers/callback"
+
+
+def _returns_here(config: dict) -> bool:
+    """True when the Fyers app's redirect URL is our own callback, so the browser comes back to
+    the cockpit by itself (no copying the URL back). Otherwise the paste flow is the only way."""
+    uri = str(config.get("credentials", {}).get("redirect_uri", ""))
+    return urlparse(uri).path.rstrip("/") == CALLBACK_PATH
+
+
 @router.post("/start")
 async def start_fyers_login():
-    """Returns the Fyers login URL for the browser to open in a new tab
-    -- no side effects, safe to call repeatedly."""
+    """Returns the Fyers login URL -- no side effects, safe to call repeatedly.
+    returns_here tells the cockpit whether Fyers will send the browser back to /auth/fyers/callback
+    (open the login in the same tab) or to Fyers' own page (new tab, paste the URL back)."""
     try:
         config = load_config(CONFIG_PATH)
         auth_url = generate_auth_url(config)
     except Exception as e:
         logger.error("Fyers auth URL generation failed: %s", e)
         raise HTTPException(status_code=500, detail=str(e))
-    return {"auth_url": auth_url}
+    return {"auth_url": auth_url, "returns_here": _returns_here(config)}
+
+
+def _page(ok: bool, text: str) -> HTMLResponse:
+    """Result page for the redirect. On success it goes back to the cockpit by itself after 2 s
+    (on a phone there is no other tab to go back to)."""
+    colour = "#22c55e" if ok else "#ef4444"
+    back = "<meta http-equiv='refresh' content='2;url=/#/'>" if ok else ""
+    body = (f"<!doctype html><meta charset='utf-8'><meta name='viewport' content='width=device-width'>{back}"
+            f"<title>Fyers login</title>"
+            f"<body style='background:#0A0E1A;color:#e5e7eb;font-family:monospace;padding:32px'>"
+            f"<h2 style='color:{colour}'>{'Fyers connected' if ok else 'Fyers login failed'}</h2>"
+            f"<p>{html.escape(text)}</p><p><a style='color:#60a5fa' href='/#/'>Back to the cockpit</a></p></body>")
+    return HTMLResponse(body, status_code=200 if ok else 400)
+
+
+@router.get("/callback")
+async def fyers_callback(request: Request):
+    """Fyers sends the browser here after login (when the app's redirect URL is
+    https://<vm>/auth/fyers/callback) with ?s=ok&auth_code=...&state=quantos. Same exchange, save
+    and agent restart as /complete, then back to the cockpit."""
+    q = request.query_params
+    code = q.get("auth_code") or q.get("code") or ""
+    if q.get("s", "ok") != "ok" or not code:
+        return _page(False, f"Fyers did not return a login code ({q.get('message') or q.get('s') or 'no code'}). "
+                            "Log in again from the cockpit.")
+    try:
+        config = load_config(CONFIG_PATH)
+        access_token = await run_in_threadpool(exchange_auth_code, config, code)
+    except (ValueError, RuntimeError) as e:
+        return _page(False, f"{e}. Log in again from the cockpit.")
+    except Exception as e:
+        logger.error("Fyers token exchange failed unexpectedly: %s", e)
+        return _page(False, "Unexpected error; see the cloud API log.")
+    save_token(access_token)
+    restarted, detail = await run_in_threadpool(_restart_agent)
+    note = "Token saved." if restarted else f"Token saved; agent restart failed ({detail})."
+    return _page(True, f"{note} Going back to the cockpit...")
 
 
 class CompleteRequest(BaseModel):

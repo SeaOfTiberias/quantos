@@ -29,7 +29,7 @@ def test_entry_needs_all_four_conditions(stub):
     # bar 0: RSI 65; bar 1: close under R1; bar 2: close under BB upper; bar 3: Supertrend down; bar 4: all four
     stub([-1, -1, -1, 1, -1], [65, 75, 75, 75, 75], [0, 0, 25100, 0, 0])
     st = F.new_state(D)
-    act = F.decide(st, bars([25050, 24990, 25050, 25050, 25060]), r1=25000, step=50, now=datetime(2027, 1, 4, 9, 35))
+    act = F.decide(st, bars([25050, 24990, 25050, 25050, 25060]), r1=25000, step=50, now=datetime(2027, 1, 4, 9, 30, 25))
     assert act["action"] == "enter" and act["bar"] == "09:27" and act["strike"] == 25050
 
 
@@ -38,8 +38,28 @@ def test_reentry_after_exit_and_max_three(stub):
     st = F.new_state(D) | {"n_trades": 3}
     assert F.decide(st, bars([25100] * 10), 25000, 50, datetime(2027, 1, 4, 9, 50)) is None
     st = F.new_state(D) | {"n_trades": 1, "last_bar": "09:21"}           # previous trade exited on the 09:21 bar
-    act = F.decide(st, bars([25100] * 10), 25000, 50, datetime(2027, 1, 4, 9, 50))
+    act = F.decide(st, bars([25100] * 10), 25000, 50, datetime(2027, 1, 4, 9, 27, 25))
     assert act["action"] == "enter" and act["bar"] == "09:24"
+
+
+def test_late_signal_is_missed_and_its_ghost_exits_like_a_trade(stub):
+    # signal on the 09:18 bar seen at 09:30 (job down): missed; the ghost then exits on the Supertrend flip
+    stub([-1, -1, -1, -1, -1, 1], [80] * 6, [0] * 6)
+    st = F.new_state(D)
+    act = F.decide(st, bars([25100] * 6), 25000, 50, datetime(2027, 1, 4, 9, 30, 30))
+    assert act["action"] == "missed" and act["bar"] == "09:15" and act["late_min"] > F.MAX_LATE_MIN
+    st |= {"n_trades": 1, "position": dict(ghost=True, n_in_day=1)}
+    act = F.decide(st, bars([25100] * 6), 25000, 50, datetime(2027, 1, 4, 9, 33, 25))
+    assert act == dict(action="exit", reason="st", bar="09:30", index=25100)
+
+
+def test_brief_shows_missed_and_ignores_ghost_position():
+    m = [dict(date="2027-01-04", index_name="BANKNIFTY", n_in_day=1, signal_bar="09:18", late_min=9.5)]
+    states = {"BANKNIFTY": dict(date="2027-01-04", position=dict(ghost=True, n_in_day=1)), "NIFTY": None}
+    L = F.brief_lines([], states, "2027-01-04", m)
+    assert any("BANKNIFTY #1: MISSED" in x for x in L)
+    assert not any("still open" in x for x in L) and not any("no trade" in x for x in L)
+    assert "1 missed signals" in L[-1]
 
 
 def test_exit_on_supertrend_then_eod_no_stop(stub):

@@ -43,6 +43,16 @@ class Bar:
         return self.start + timedelta(minutes=3)
 
 
+# A signal first seen more than this long after its bar closed is MISSED, not traded: the backtest enters at the
+# bar's close, and a fill after an outage (dead token, 12-15: 9.5 min) is a different trade (user, 2026-12-16).
+# The timer runs every 3 minutes, 25 s after the bar closes, so an on-time run is ~0.5-1 min late; 4 min allows one slow run.
+MAX_LATE_MIN = 4.0
+
+
+def entry_or_missed(late_min: float) -> str:
+    return "missed" if late_min > MAX_LATE_MIN else "enter"
+
+
 def completed(bars: list[Bar], now: datetime) -> list[Bar]:
     """Bars whose 3 minutes are over at `now` (the forming bar is dropped)."""
     return [b for b in bars if b.close_t <= now]
@@ -72,7 +82,8 @@ def new_state(d: date) -> dict:
 def decide(state: dict, bars: list[Bar], prev_high: float, atr: float, now: datetime) -> Optional[dict]:
     """The next action for today's session, from completed bars after state['last_bar'] (bars: oldest first,
     several sessions so the indicators are warm). Returns None, {"action": "enter", ...} or {"action": "exit", ...}.
-    Updates state['last_bar'] to the last bar examined."""
+    Updates state['last_bar'] to the last bar examined. A signal seen more than MAX_LATE_MIN after its bar closed
+    comes back as {"action": "missed", ...}: the job logs it and takes no trade (the day's one trade is used up)."""
     if state.get("pending_exit"):              # an exit decided earlier that had no quote: retry it first
         return state["pending_exit"]
     d = date.fromisoformat(state["date"])
@@ -96,9 +107,9 @@ def decide(state: dict, bars: list[Bar], prev_high: float, atr: float, now: date
                 return dict(action="exit", reason="eod", bar=b.start.strftime("%H:%M"), index=b.c)
         elif not state["traded"] and FIRST_CLOSE <= ct <= LAST_CLOSE:
             if st[i] == -1 and r[i] > 70 and b.c > prev_high:
-                return dict(action="enter", bar=b.start.strftime("%H:%M"), close=b.c, rsi=round(float(r[i]), 1),
-                            stop=round(b.c - STOP_ATR * atr, 2), strike=int(round(b.c / STEP) * STEP),
-                            late_min=round((now - b.close_t).total_seconds() / 60, 1))
+                late = round((now - b.close_t).total_seconds() / 60, 1)
+                return dict(action=entry_or_missed(late), bar=b.start.strftime("%H:%M"), close=b.c, rsi=round(float(r[i]), 1),
+                            stop=round(b.c - STOP_ATR * atr, 2), strike=int(round(b.c / STEP) * STEP), late_min=late)
     if pos and now.time() >= EOD:
         return dict(action="exit", reason="eod", bar=bars[-1].start.strftime("%H:%M"), index=bars[-1].c)
     return None
@@ -148,12 +159,16 @@ def read_journal(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def brief_lines(trades: list[dict], state: Optional[dict], session: str) -> list[str]:
+def brief_lines(trades: list[dict], state: Optional[dict], session: str, missed: Optional[list[dict]] = None) -> list[str]:
+    missed = missed or []
     L = ["", f"ST-RSI NIFTY paper (round-C pick, tuned; paper only, never an order; review at {REVIEW_AT} trades):"]
     today = [t for t in trades if t["date"] == session]
     for t in today:
         L.append(f"  {session}: CE {t['strike']} {t['expiry']} bought {t['entry_time'][:5]} at {t['entry_px']:.2f} ({t['entry_how']}), "
                  f"sold {t['exit_time'][:5]} at {t['exit_px']:.2f} ({t['exit_reason']}); net {t['net_pts']:+.2f} pts = Rs {t['net_rs_lot']:+,.0f}/lot")
+    for m in missed:
+        if m["date"] == session:
+            L.append(f"  {session}: MISSED signal on the {m['signal_bar']} bar (seen {m['late_min']:.1f} min late, job down); not traded")
     if not today:
         if state and state.get("date") == session and state.get("position"):
             L.append(f"  {session}: position still open in the state file (check the job)")
@@ -165,5 +180,5 @@ def brief_lines(trades: list[dict], state: Optional[dict], session: str) -> list
         sd = statistics.stdev(xs) if n > 1 else 0
         L.append(f"  {n} closed trades: mean {statistics.mean(xs):+.2f} bps of index, t {statistics.mean(xs) / (sd / math.sqrt(n)) if sd else 0:+.2f}: REVIEW DUE")
     else:
-        L.append(f"  {n} of {REVIEW_AT} closed trades (no means until then)")
+        L.append(f"  {n} of {REVIEW_AT} closed trades (no means until then)" + (f"; {len(missed)} missed signals" if missed else ""))
     return L

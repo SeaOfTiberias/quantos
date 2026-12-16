@@ -21,7 +21,7 @@ from typing import Optional
 
 import numpy as np
 
-from core.ops.st_rsi_paper import Bar, completed  # noqa: F401  (Bar re-exported for the job)
+from core.ops.st_rsi_paper import MAX_LATE_MIN, Bar, completed, entry_or_missed  # noqa: F401  (re-exported for the job)
 from research.st_rsi import engine as E
 
 FIRST_CLOSE, LAST_CLOSE, EOD = time(9, 18), time(15, 0), time(15, 15)
@@ -51,7 +51,9 @@ def new_state(d: date) -> dict:
 
 def decide(state: dict, bars: list[Bar], r1: float, step: int, now: datetime) -> Optional[dict]:
     """The next action for today's session from completed bars after state['last_bar'] (oldest first, several
-    sessions so the indicators are warm): None, {"action": "enter", ...} or {"action": "exit", ...}."""
+    sessions so the indicators are warm): None, {"action": "enter", ...} or {"action": "exit", ...}.
+    {"action": "missed", ...} is a signal seen more than MAX_LATE_MIN after its bar closed: the job holds it as a
+    ghost position (no fills, counts toward the 3 a session) until its exit, as the backtest would have."""
     if state.get("pending_exit"):
         return state["pending_exit"]
     d = date.fromisoformat(state["date"])
@@ -73,9 +75,10 @@ def decide(state: dict, bars: list[Bar], r1: float, step: int, now: datetime) ->
                 return dict(action="exit", reason="eod", bar=b.start.strftime("%H:%M"), index=b.c)
         elif state["n_trades"] < MAX_TRADES and FIRST_CLOSE <= ct <= LAST_CLOSE:
             if st[i] == -1 and r[i] > 70 and b.c > r1 and not math.isnan(bbu[i]) and b.c > bbu[i]:
-                return dict(action="enter", bar=b.start.strftime("%H:%M"), close=b.c, rsi=round(float(r[i]), 1),
+                late = round((now - b.close_t).total_seconds() / 60, 1)
+                return dict(action=entry_or_missed(late), bar=b.start.strftime("%H:%M"), close=b.c, rsi=round(float(r[i]), 1),
                             bb_upper=round(float(bbu[i]), 2), r1=round(r1, 2), strike=int(round(b.c / step) * step),
-                            late_min=round((now - b.close_t).total_seconds() / 60, 1))
+                            late_min=late)
     if pos and now.time() >= EOD:
         return dict(action="exit", reason="eod", bar=bars[-1].start.strftime("%H:%M"), index=bars[-1].c)
     return None
@@ -122,7 +125,8 @@ def close_leg(index: str, pos: dict, right: str, exit_px: float, exit_how: str, 
                              net_bps=round(pts / pos["index"] * 1e4, 2), net_rs_lot=round(pts * lot, 0))
 
 
-def brief_lines(trades: list[dict], states: dict, session: str) -> list[str]:
+def brief_lines(trades: list[dict], states: dict, session: str, missed: Optional[list[dict]] = None) -> list[str]:
+    missed = missed or []
     L = ["", f"ST-RSI round F paper (your Quantman 4-condition rule; buy CE / sell PE; paper only, never an order; "
              f"review each cell at {REVIEW_AT}):"]
     today = [t for t in trades if t["date"] == session]
@@ -131,10 +135,14 @@ def brief_lines(trades: list[dict], states: dict, session: str) -> list[str]:
         L.append(f"  {t['index_name']} #{t['n_in_day']} {t['right']} {t['strike']} {t['expiry']}: {verb[0]} {t['entry_time'][:5]} at "
                  f"{t['entry_px']:.2f}, {verb[1]} {t['exit_time'][:5]} at {t['exit_px']:.2f} ({t['exit_reason']}); "
                  f"net {t['net_pts']:+.2f} pts = Rs {t['net_rs_lot']:+,.0f}/lot")
+    for m in missed:
+        if m["date"] == session:
+            L.append(f"  {m['index_name']} #{m['n_in_day']}: MISSED signal on the {m['signal_bar']} bar "
+                     f"(seen {m['late_min']:.1f} min late, job down); not traded")
     for name, st in states.items():
-        if st and st.get("date") == session and st.get("position"):
+        if st and st.get("date") == session and st.get("position") and not st["position"].get("ghost"):
             L.append(f"  {name}: position still open in the state file (check the job)")
-    if not today:
+    if not today and not any(m["date"] == session for m in missed):
         L.append(f"  {session}: no trade")
     by = defaultdict(list)
     for t in trades:
@@ -148,5 +156,6 @@ def brief_lines(trades: list[dict], states: dict, session: str) -> list[str]:
             parts.append(f"{n} {r} {v}: {len(xs)}, mean {statistics.mean(xs):+.2f} bps t {tt:+.2f} REVIEW DUE")
         else:
             parts.append(f"{n} {r} {v}: {len(xs)}/{REVIEW_AT}")
-    L.append("  closed trades per cell (no means before review): " + ("; ".join(parts) if parts else "none yet"))
+    L.append("  closed trades per cell (no means before review): " + ("; ".join(parts) if parts else "none yet")
+             + (f"; {len(missed)} missed signals (not traded)" if missed else ""))
     return L

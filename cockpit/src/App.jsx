@@ -1282,6 +1282,8 @@ function FyersTokenRefresh() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `start failed (${res.status})`);
       setAuthUrl(data.auth_url);
+      // Fyers returns to /auth/fyers/callback (saves the token, back to the cockpit): same tab.
+      if (data.returns_here) { window.location.assign(data.auth_url); return; }
       window.open(data.auth_url, "_blank", "noopener,noreferrer");
       setStatus("awaiting_code");
     } catch (e) {
@@ -1424,13 +1426,12 @@ function BreezeSession() {
 
   const start = async () => {
     setMessage("");
-    setStartedAt(Date.now() - 5000);
     try {
       const res = await fetch(`${CLOUD_API_URL}/auth/breeze/start`, { method: "POST" });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.detail || `start failed (${res.status})`);
-      window.open(d.auth_url, "_blank", "noopener,noreferrer");
-      setPhase("waiting");
+      // ICICI posts back to /auth/breeze/callback, which saves the session and returns to the cockpit.
+      window.location.assign(d.auth_url);
     } catch (e) { setPhase("error"); setMessage(String(e.message || e)); }
   };
 
@@ -1467,7 +1468,7 @@ function BreezeSession() {
         }}>
           {phase === "waiting" ? "Waiting for ICICI login…" : "Log in to ICICI Direct"}
         </button>
-        {(phase === "waiting" || phase === "error") && (
+        {(!state.connected || phase === "error") && (
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <input type="text" value={code} onChange={e => setCode(e.target.value)}
               placeholder="Only if it doesn't connect by itself: paste the redirect URL or apisession"

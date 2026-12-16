@@ -33,10 +33,26 @@ def test_enters_on_first_qualifying_close_above_prev_high(stub):
     stub([-1, -1, -1, -1], [65, 75, 75, 75])
     st = P.new_state(D)
     b = bars([24990, 25010, 25020, 25030])
-    act = P.decide(st, b, prev_high=25000, atr=200, now=datetime(2027, 1, 4, 9, 30))
+    act = P.decide(st, b, prev_high=25000, atr=200, now=datetime(2027, 1, 4, 9, 21, 25))   # the on-time run
     assert act["action"] == "enter" and act["bar"] == "09:18"            # 09:15 has RSI 65; 09:18 closes 25010 > 25000
     assert act["stop"] == pytest.approx(25010 - 50) and act["strike"] == 25000
     assert st["last_bar"] == "09:18"
+
+
+def test_signal_seen_late_is_missed_not_entered(stub):
+    # 12-15: the job came back at 09:30 after a dead token and saw the 09:18 bar's signal 9 minutes late
+    stub([-1, -1, -1, -1], [65, 75, 75, 75])
+    b = bars([24990, 25010, 25020, 25030])
+    act = P.decide(P.new_state(D), b, prev_high=25000, atr=200, now=datetime(2027, 1, 4, 9, 30))
+    assert act["action"] == "missed" and act["bar"] == "09:18" and act["late_min"] == 9.0
+    act = P.decide(P.new_state(D), b, prev_high=25000, atr=200, now=datetime(2027, 1, 4, 9, 25))   # 4.0 min: still on time
+    assert act["action"] == "enter"
+
+
+def test_brief_lists_missed_signals():
+    m = [dict(date="2027-01-04", signal_bar="09:18", late_min=9.5)]
+    L = P.brief_lines([], {"date": "2027-01-04", "position": None}, "2027-01-04", m)
+    assert any("MISSED signal on the 09:18 bar" in x for x in L) and "1 missed signals" in L[-1]
 
 
 def test_no_entry_below_prev_high_or_after_trade(stub):
