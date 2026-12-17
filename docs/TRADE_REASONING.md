@@ -178,11 +178,11 @@ Exits are placed by code (the position manager), never decided by a model.
 
    These rules were fitted to these same 8 picks, so the replay shows the code reads like the hand read, not that it makes money. New calls score it.
 
-8. **2026-12-17: an intraday emergency stop needs an alert, and exits must work through the gateway** (a stock call butterfly).
+8. **2026-12-17: an intraday emergency stop needs an alert; one channel per exit** (a stock call butterfly).
    - The plan had a daily-close stop and an intraday emergency stop just under the D protected low. The stock gapped down and traded through the emergency stop in the first minutes. Nobody was watching, so the stop was only seen about 15 minutes later, after a bounce back above it.
    - We followed the plan anyway and closed on the bounce, not on its promise. The sweep-and-reclaim looked bullish, but "it came back" is the rationalisation the salvage rule exists to stop.
-   - The order gateway refused the closing tickets: it reported "held 0" for a position the broker listed, and its quotes were stale. The user closed the legs by hand.
-   - Two rules follow. (a) Every intraday stop on an open position gets a price alert at entry; a stop nobody sees is not a stop. (b) Before an advisory position is opened, its close must preview clean through `qorder` (checks pass, live prices). If it doesn't, fix the gateway first or don't open it.
+   - The user closed the legs in the broker app while Claude was previewing the same close through `qorder`. The previews said "held 0" and were right: those legs had just filled. Claude misread this as a gateway bug and also called the gateway's quotes stale, when its own option-chain snapshot was the stale one (about 30 minutes old; the gateway's 2.55 was the actual fill). Checked the same day: the gateway matches open option positions correctly. No code change.
+   - Rules that follow. (a) Every intraday stop on an open position gets a price alert at entry; a stop nobody sees is not a stop. (b) One channel per exit: either the user closes in the app or the close goes through `qorder`, never both at once. (c) Quote prices for an order from a live read taken at that moment (the `qorder` preview), never from an earlier snapshot. (d) Before an advisory position is opened, its close previews clean through `qorder`.
    - Close order for multi-leg spreads: buy back the short legs first, then sell the longs. Never place a second sell order against a leg that already has one working.
 
 **Use these lessons in judgment immediately.** Sweep-week grouping and an intraday index guard are book management, and they apply now (the 2026-11-13 book, amendment 1). Only a change to the playbook's own entry rules (for example a shallower P2 entry at 50% of the shift leg) goes through an S8-style test before it replaces a v1 rule, because that is a research claim about the rules.
