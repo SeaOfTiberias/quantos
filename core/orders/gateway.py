@@ -137,7 +137,7 @@ def _gtt_live(g: dict) -> bool:
 
 
 class Gateway:
-    def __init__(self, client, account: str = "icici-spouse", limits: Limits = Limits(), live: bool = False,
+    def __init__(self, client, account: str = "icici-own", limits: Limits = Limits(), live: bool = False,
                  journal: Path = JOURNAL, kill_switch: Path = KILL_SWITCH,
                  clock: Callable[[], datetime] = lambda: datetime.now(IST), fo_master: Path = FO_MASTER):
         self.client, self.account, self.limits, self.live = client, account, limits, live

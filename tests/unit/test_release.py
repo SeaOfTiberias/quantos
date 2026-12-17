@@ -50,7 +50,7 @@ def test_no_secret_means_no_release(tmp_path):
 # ─── tickets ─────────────────────────────────────────────────────────────────
 
 def leg(qty=1000, price=782.0, product="futures", action="buy", right="others", strike=0.0, purpose="entry"):
-    return Intent(account="icici-spouse", product=product, code="INDHOT", expiry=EXP, action=action, qty=qty,
+    return Intent(account="icici-own", product=product, code="INDHOT", expiry=EXP, action=action, qty=qty,
                   price=price, purpose=purpose, right=right, strike=strike)
 
 

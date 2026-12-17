@@ -10,11 +10,11 @@ FUT = ("INDHOT", EXP, "others", 0.0)
 
 
 def fut(action="buy", qty=1000, price=782.0, purpose="entry", **kw):
-    return Intent("icici-spouse", "futures", "INDHOT", EXP, action, qty, price, purpose, **kw)
+    return Intent("icici-own", "futures", "INDHOT", EXP, action, qty, price, purpose, **kw)
 
 
 def opt(action, strike, qty=1000, price=10.0, purpose="entry", right="call", **kw):
-    return Intent("icici-spouse", "options", "INDHOT", EXP, action, qty, price, purpose, right=right, strike=strike, **kw)
+    return Intent("icici-own", "options", "INDHOT", EXP, action, qty, price, purpose, right=right, strike=strike, **kw)
 
 
 def ctx(**kw):

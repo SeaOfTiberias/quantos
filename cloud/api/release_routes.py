@@ -34,7 +34,7 @@ from core.orders.totp import Verifier
 router = APIRouter(prefix="/release", tags=["release"])
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "agent" / "config.yaml"
-ACCOUNT = "icici-spouse"
+ACCOUNT = "icici-own"
 
 
 def orders_cfg() -> dict:

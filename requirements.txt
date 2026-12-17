@@ -12,7 +12,7 @@ mcp==2.3.0; python_version >= "3.10"   # mcp_server/quantos_mcp.py (VM); 2.x ren
 # Broker SDKs
 fyers-apiv3>=3.0.0
 kiteconnect>=5.0.0
-breeze-connect>=1.0.69  # ICICI Direct (spouse account): read-only positions/quotes for the spread watcher
+breeze-connect>=1.0.69  # ICICI Direct (user's own account): read-only positions/quotes for the spread watcher
 
 # Data & quant
 pandas>=2.2.0

@@ -15,7 +15,7 @@ KEY = ("INFTEC", CASH_EXPIRY, "others", 0.0)
 
 
 def buy(qty=20, price=1500.0, **kw):
-    return Intent(**{**dict(account="icici-spouse", product="cash", code="INFTEC", expiry=CASH_EXPIRY,
+    return Intent(**{**dict(account="icici-own", product="cash", code="INFTEC", expiry=CASH_EXPIRY,
                             action="buy", qty=qty, price=price, purpose="entry"), **kw})
 
 

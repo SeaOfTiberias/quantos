@@ -86,36 +86,36 @@ def test_a_preview_or_stale_draft_cannot_be_released():
 def test_release_prices_one_limit_through_the_touch_inside_the_band(tmp_path):
     b = CashBreeze()
     g = cgw(b, tmp_path)
-    out = bk.release(live_basket([bline()]), g, "icici-spouse", THU)
+    out = bk.release(live_basket([bline()]), g, "icici-own", THU)
     o = out["lines"][0]["order"]
     assert o["ok"] and o["sent"] and o["state"] == "sent"
     kw = b.calls[0][1]
     assert kw["product"] == "cash" and kw["quantity"] == "20" and float(kw["price"]) <= 1500.0 * 1.01
     assert float(kw["price"]) == pytest.approx(1503.8, abs=0.1)      # ask 1500 + 0.25%, on the 0.10 step
-    bk.release(out, g, "icici-spouse", THU)                          # released lines are never sent twice
+    bk.release(out, g, "icici-own", THU)                          # released lines are never sent twice
     assert len(b.calls) == 1
 
 
 def test_release_skips_a_line_whose_price_moved_since_the_draft(tmp_path):
     b = CashBreeze()
-    out = bk.release(live_basket([bline(ref=1470.0)]), cgw(b, tmp_path), "icici-spouse", THU)   # ask 1500 = +2.0%
+    out = bk.release(live_basket([bline(ref=1470.0)]), cgw(b, tmp_path), "icici-own", THU)   # ask 1500 = +2.0%
     assert not out["lines"][0]["order"]["ok"] and "re-draft" in out["lines"][0]["order"]["state"]
     assert b.calls == []
 
 
 def test_release_still_meets_the_gateway_caps(tmp_path):
     g = cgw(CashBreeze(), tmp_path, limits=Limits(max_cash_order=10_000, max_cash_day=100_000))
-    o = bk.release(live_basket([bline()]), g, "icici-spouse", THU)["lines"][0]["order"]
+    o = bk.release(live_basket([bline()]), g, "icici-own", THU)["lines"][0]["order"]
     assert not o["ok"] and "REFUSED" in o["state"]
     off = cgw(CashBreeze(), tmp_path, limits=Limits())                # cash caps not set: off
-    assert not bk.release(live_basket([bline()]), off, "icici-spouse", THU)["lines"][0]["order"]["ok"]
+    assert not bk.release(live_basket([bline()]), off, "icici-own", THU)["lines"][0]["order"]["ok"]
 
 
 # ── fills ───────────────────────────────────────────────────────────────────
 
 def test_paper_release_fills_in_full_at_the_limit(tmp_path):
     g = cgw(CashBreeze(), tmp_path, live=False)
-    b = bk.release(live_basket([bline()]), g, "icici-spouse", THU)
+    b = bk.release(live_basket([bline()]), g, "icici-own", THU)
     lb = book()
     bk.sync(b, g, lb, "2027-01-01")
     assert lb.shares() == {"INFY": 20} and lb.cash == pytest.approx(300_000 - 20 * b["lines"][0]["order"]["price"])

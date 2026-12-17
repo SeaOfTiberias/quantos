@@ -8,7 +8,7 @@ One view of the whole household's investments, not only the ICICI Direct equity 
 
 ## Done on 2026-11-29
 
-- ICICI Direct equity account (the spouse's, via Breeze on the VM) reviewed read-only: holdings, live quotes, map reads, trends, concentration.
+- ICICI Direct equity account (the user's own, via Breeze on the VM; corrected 2026-12-17) reviewed read-only: holdings, live quotes, map reads, trends, concentration.
 - Rebalance drafted for that account: exit the broken small-cap downtrends and the speculative names, cut the Adani concentration, keep the large-cap core, put the proceeds into NIFTYBEES and keep a cash buffer. The user enters these orders in the ICICI app (the order gateway handles F&O only).
 - FY 2026-27 realised gains estimated from the Breeze trade list (FIFO). The planned sells are mostly long-term losses, so they save little tax this year and carry forward. To be confirmed with ICICI's capital-gains report or a CA.
 - Nifty 50 ETF as margin collateral: yes (haircut, and the 50% cash rule apply).

@@ -17,7 +17,7 @@ saved session is always one that worked. Credentials (api_key, api_secret)
 live in ~/.quantos/breeze_credentials.json, outside the repo, chmod 600; the
 session in ~/.quantos/breeze_session.json, same.
 
-Account: the spouse's ICICI Direct account (the one spreads are traded in).
+Account: the user's own ICICI Direct account (the one spreads are traded in; label icici-own, corrected 2026-12-17).
 Read-only use for now; Breeze orders also need the registered static IP and
 stay gated behind an explicit go-ahead (docs/TERMINAL_ARCHITECTURE.md §7c).
 

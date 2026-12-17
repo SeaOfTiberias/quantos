@@ -32,7 +32,7 @@ It should do this while keeping household financial data on household hardware, 
 | LLM use | About 10 single-shot calls (morning brief, screener ranker, vault compile and narrator, analyst chat, pre-trade score, alpha attribution, versioning). `claude-sonnet-4-6` is **hard-coded in each file**. Prompts are versioned files in `prompts/`. `pre_trade.py` uses a forced tool call for structured output. |
 | Claude Code | One project skill (`vault-compile`). |
 | Trading loop (as of 2026-10-23) | F&O screener (evening Telegram + cockpit `#/picks`; spread sized to the 5-session move; calls labelled "no measured edge", puts carry the backtested retest plan); structure picker (`pick_structure.py`); trade-idea log scored daily; spread watcher on ICICI spreads with daily-close stops; **position manager** reading ICICI futures by itself (daily-close stop, 1R target, 10 sessions). All alerts only. |
-| Accounts connected | Fyers (spouse, API trading account) and the spouse's ICICI Direct via Breeze (daily login from the cockpit; the session connects automatically). The static IP (161.118.189.29) is registered with the Breeze app, which fixed the 2026-10-22 mismatch. API orders go through the order gateway (§8, phase 6). |
+| Accounts connected | Fyers (spouse, API trading account) and the user's own ICICI Direct via Breeze (corrected 2026-12-17; earlier text said the spouse's) (daily login from the cockpit; the session connects automatically). The static IP (161.118.189.29) is registered with the Breeze app, which fixed the 2026-10-22 mismatch. API orders go through the order gateway (§8, phase 6). |
 
 ### 2.2 Stakeholders and accounts
 
@@ -263,7 +263,7 @@ Rules pick the strike pairs; a model only explains them. This uses public data o
 
 ## 7c. ICICI Direct spreads and trailing exits (added 2026-10-19)
 
-The user trades spreads in the spouse's ICICI Direct account, so it is the first account connected (phase 2) and the first one the trade watcher manages for spreads (phase 3).
+The user trades spreads in the user's own ICICI Direct account (corrected 2026-12-17), so it is the first account connected (phase 2) and the first one the trade watcher manages for spreads (phase 3).
 
 - **Connection:** ICICI's Breeze API (`breeze-connect`).
   - API key and secret from her ICICI Direct login.
@@ -323,7 +323,7 @@ Reordered 2026-10-23: the trading loop works now, so foundations and the market 
 |---|---|---|---|
 | **0 Foundations** | `CLAUDE.md` with the standing rules; model registry; LLM call log; P2/P3 commit hook; synthetic household fixture; Tailscale on the VM, the laptop and the user's phone, with nginx bound to the tailnet | Cockpit unreachable from the public internet; every LLM call goes through the registry and is logged | **Partly done.** Registry, call log, `CLAUDE.md` and hook shipped. The synthetic fixture moves to phase 1. **Tailscale deferred** by the user, so the cockpit stays on HTTPS + basic auth. |
 | **0b Market tools (MCP T0)** | `quote`, `option_chain`, `price_spread`, `pick_structure`, levels and ATR, screener state, idea log, as one MCP server used by Claude Code and the cockpit | A "what about <stock>?" question is answered from tools with no ad-hoc script (six were written by hand on 2026-10-23) | **Done** for Claude Code. The cockpit doesn't use the tools yet. |
-| **1 Accounts (read-only)** | Portfolio store (ADR-17); synthetic household fixture; sync for Fyers, Breeze (spouse) and Kite Connect (user's Zerodha); T1 MCP tools; account dashboards | The connected accounts reconcile with each broker's own holdings and funds screens | **Next.** Fyers and the spouse's Breeze are already connected. **Kite Connect deferred** by the user. The son's account is deferred (OTP unavailable). |
+| **1 Accounts (read-only)** | Portfolio store (ADR-17); synthetic household fixture; sync for Fyers, Breeze (user's own) and Kite Connect (user's Zerodha); T1 MCP tools; account dashboards | The connected accounts reconcile with each broker's own holdings and funds screens | **Next.** Fyers and the spouse's Breeze are already connected. **Kite Connect deferred** by the user. The son's account is deferred (OTP unavailable). |
 | **2 Trades view** | Strategies across accounts as one view: spreads grouped, futures with their managed plans; per-strategy P&L, max loss and breakeven | A spread and a managed future show as one line each with correct numbers | Not started. The spread watcher and position manager already do the per-position maths. |
 | **3 Mutual funds** | CAS import, AMFI NAV job, XIRR and category mix | Values match the CAS to the rupee on statement date | Not started |
 | **4 Net worth** | All holdings: demat, MFs, FDs, EPF/PPF, gold (no property, no loans); person and household views, history and allocation | Monthly letter generated | Not started |

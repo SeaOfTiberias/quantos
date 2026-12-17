@@ -8,7 +8,7 @@ known, then scored daily against the market, including the ones passed on.
              "action": "enter_if", "trigger": {"kind": "close_below", "level": 1238},
              "structure": {"kind": "bear_put", "expiry": "2026-11-23", "long_strike": 1250,
              "short_strike": 1200, "lot": 500}, "spot": 1236.6, "debit": 20.4, "note": "..."}'
-  take     python scripts/trade_ideas.py take <id> --debit 20.5 [--lots 1] [--account icici-spouse]
+  take     python scripts/trade_ideas.py take <id> --debit 20.5 [--lots 1] [--account icici-own]
   close    python scripts/trade_ideas.py close <id> --value 31.0
   list     python scripts/trade_ideas.py list
   evaluate python scripts/trade_ideas.py evaluate [--no-telegram]
@@ -221,7 +221,7 @@ def main(argv: Optional[list] = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("add"); a.add_argument("--json", required=True)
     t = sub.add_parser("take"); t.add_argument("id"); t.add_argument("--debit", type=float, required=True)
-    t.add_argument("--lots", type=int, default=1); t.add_argument("--account", default="icici-spouse")
+    t.add_argument("--lots", type=int, default=1); t.add_argument("--account", default="icici-own")
     c = sub.add_parser("close"); c.add_argument("id"); c.add_argument("--value", type=float, required=True)
     sub.add_parser("list")
     e = sub.add_parser("evaluate"); e.add_argument("--no-telegram", action="store_true")

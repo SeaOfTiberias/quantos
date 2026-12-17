@@ -2,7 +2,7 @@
 """
 QuantOS — Spread Watcher (ICICI Direct)
 ───────────────────────────────────────
-Manages the EXIT of option spreads you open yourself in the spouse's ICICI
+Manages the EXIT of option spreads you open yourself in the user's own ICICI
 Direct account, the way scripts/run_trade_watcher.py does for single options
 at Fyers. Every CLOSE alert spells out both closing orders.
 
