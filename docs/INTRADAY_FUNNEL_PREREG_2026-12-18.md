@@ -56,6 +56,9 @@ Only bars closing 09:30–13:30 IST are considered. VWAP is the session's cumula
 
 ### Entry and exits (the test adds these; the live watcher only alerts)
 - **Entry:** at the next 5-minute bar's open, taken as the 1-minute option bars' first minute of that bar.
+- **Missing option prints** (fixed 2026-12-18, before any run). Breeze returns only the minutes that traded: a 2021 SUNPHARMA call had 118 of 375 minutes. Each leg fills at the open of its **first traded minute within the 5-minute bar** of the event. If a leg has no trade in that bar, then:
+  - at entry, there is no trade, and it is counted as "no option print";
+  - at exit, the leg fills at its next traded minute, and the delay is reported.
 - **Exits:** the v2 exits, frozen in `docs/ST_RSI_R1_BB_V2_PREREG_2026-12-12.md`, measured on the stock's 5-minute path. They are checked in this order on each bar after entry:
   1. **Stop:** entry − 0.25 × ATR, intrabar. The exit is at the stop, or at the open if the bar opened through it.
   2. **Profit-lock trail:** once the peak move since entry reaches 0.60 × ATR, the stop rises to entry + 0.50 × the peak move, from the next bar. The stop never moves down.
@@ -137,6 +140,8 @@ The questions as asked, each answered with Claude's recommendation:
 2. **Shorts.** Should the short side (bear put spreads) be graded as a cell, or only reported? Claude recommends grading it: the live watcher alerts on shorts too.
 3. **Spread calibration.** The plan is 5 live sessions of pool-stock chains, so step 3 cannot start before about 2026-12-25. The faster choice is a fixed 1.5% of premium per side, with 3% as the stress test. Claude recommends the calibration, because cost is what killed every intraday rule before.
 4. **Gate R4** (timing placebo) is graded; the selection placebo is not. Is that the right way round? The user's point on 2026-12-18 was that the timing is what was missing.
+
+**Data check, item 1 done 2026-12-18:** Breeze returned 1-minute stock-option bars for 4 of 5 probes: SUNPHARMA 2019, 2021 and 2025 (calls and puts), and L&T 2023. A BIOCON 2026-11 probe returned nothing, either from the code or from the strike; it is checked in step 1.
 
 **Settled:**
 1. **Exits:** v2's intraday exits are graded; the 3-session hold is reported only.
