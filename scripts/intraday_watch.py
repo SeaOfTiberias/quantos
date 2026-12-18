@@ -35,6 +35,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 CHAIN_STRIKES = 12
 PACE_S, RETRY_S = 0.3, 3.0      # Fyers data calls: shared quota with the other jobs
 MOVERS_SHOWN = 5
+SPREAD_SLOTS = {(10, 0), (11, 30), (13, 0)}   # chain snapshots for the backtest's spread calibration
 
 
 def home() -> Path:
@@ -226,20 +227,29 @@ def icici_code(sym: str) -> Optional[str]:
     return str(n.get("isec_stock_code") or "").strip().upper() or None
 
 
-def trigger_structure(client, sym: str, ctx: dict, spot: float, d: date, errors: list):
-    """(spread, ICICI code, expiry ISO) for a trigger; any part may be None."""
+def chain_rows(client, sym: str, d: date) -> tuple[list[dict], Optional[date], Optional[float]]:
+    """The stock's nearest monthly chain at least 3 days out: (rows {strike, right, bid, ask, ltp}, expiry, spot)."""
     from core.marketdata.option_chain_recorder import flatten, parse_expiries
     r = _limited(client.optionchain, data={"symbol": fsym(sym), "strikecount": CHAIN_STRIKES, "timestamp": ""})
     if r.get("code") != 200:
         raise RuntimeError(f"optionchain: {r.get('message')}")
     exps = parse_expiries(r.get("data", {}))
     if not exps:
-        return None, None, None
+        return [], None, None
     x, epoch, flag = next((e for e in exps if (e[0] - d).days >= 3), exps[0])
     if x != exps[0][0]:
         r = _limited(client.optionchain, data={"symbol": fsym(sym), "strikecount": CHAIN_STRIKES, "timestamp": epoch})
-    rows = [dict(strike=float(x_["strike"]), right=x_["option_type"], bid=x_["bid"], ask=x_["ask"])
-            for x_ in flatten(r.get("data", {}), sym, x, flag, datetime.now(timezone.utc)) if x_.get("strike")]
+    flat = flatten(r.get("data", {}), sym, x, flag, datetime.now(timezone.utc))
+    rows = [dict(strike=float(x_["strike"]), right=x_["option_type"], bid=x_["bid"], ask=x_["ask"], ltp=x_.get("ltp"))
+            for x_ in flat if x_.get("strike")]
+    return rows, x, (flat[0].get("spot") if flat else None)
+
+
+def trigger_structure(client, sym: str, ctx: dict, spot: float, d: date, errors: list):
+    """(spread, ICICI code, expiry ISO) for a trigger; any part may be None."""
+    rows, x, _ = chain_rows(client, sym, d)
+    if not rows:
+        return None, None, None
     spread = W.pick_spread(rows, ctx["side"], spot, ctx["atr"], int(ctx.get("lot") or 0))
     code = None
     try:
@@ -247,6 +257,24 @@ def trigger_structure(client, sym: str, ctx: dict, spot: float, d: date, errors:
     except Exception as e:                                                 # noqa: BLE001
         errors.append(f"{sym} ICICI code: {type(e).__name__}: {str(e)[:80]}")
     return spread, code, x.isoformat()
+
+
+def sample_spreads(client, doc: dict, now: datetime, errors: list) -> int:
+    """Bid-ask snapshot of every pool stock's chain, for the backtest's spread calibration
+    (docs/INTRADAY_FUNNEL_PREREG_2026-12-18.md, answer 3). Appends to spread_samples.jsonl; returns the rows written."""
+    n = 0
+    with open(home() / "spread_samples.jsonl", "a", encoding="utf-8") as fh:
+        for ctx in doc["pool"]:
+            try:
+                rows, x, spot = chain_rows(client, ctx["sym"], now.date())
+            except Exception as e:                                         # noqa: BLE001
+                errors.append(f"{ctx['sym']} spread sample: {type(e).__name__}: {str(e)[:60]}")
+                continue
+            for r in rows:
+                fh.write(json.dumps(dict(at=now.isoformat(timespec="seconds"), sym=ctx["sym"], expiry=str(x), spot=spot,
+                                         atr=ctx["atr"], lot=ctx.get("lot"), **r)) + "\n")
+                n += 1
+    return n
 
 
 def scan_movers(client, doc: dict, seen: set, now: datetime) -> list[str]:
@@ -319,6 +347,9 @@ def cmd_run(no_tg: bool, now: datetime) -> int:
                     continue                     # the first arming a session is sent; re-arms are logged only
                 s["armed_sent"] = True
             msgs.append(W.event_text(sym, ctx, ev, spread, code, expiry))
+    if (now.hour, now.minute - now.minute % 5) in SPREAD_SLOTS:
+        se: list = []
+        print(f"spread samples: {sample_spreads(client, doc, now, se)} rows; {len(se)} errors {se[:2]}")
     if now.minute % W.MOVER_EVERY < 5:
         seen = set(state.get("_movers_seen", []))
         try:

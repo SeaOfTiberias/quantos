@@ -1,10 +1,10 @@
-# Intraday funnel on F&O stocks (daily pool, 5-minute arm and trigger): pre-registration (DRAFT 2026-12-18)
+# Intraday funnel on F&O stocks (daily pool, 5-minute arm and trigger): pre-registration (SIGNED OFF 2026-12-18)
 
 **Asked by the user 2026-12-18:** test the intraday watcher's funnel before it is trusted with money. The watcher went live the same day as alerts only (`core/ops/intraday_watch.py`, fe5d52d).
 
 **Kind:** a confirmation round. The rule is the watcher's code as deployed, frozen before any historical run. There are 2 graded cells: long and short. A fail is reported as failed and is not re-tuned in this round. Under the grade-then-improve rule, the results doc ends with a proposed next round drawn from the diagnostics.
 
-**Status:** DRAFT, waiting for the user's answers to the open questions at the end. Nothing has been run on history. The only data the rule has met is one session: the 2026-12-18 replay, which the rule was not fitted to (the thresholds came from the user's addendum). Nothing here leads to an order. The live watcher keeps sending alerts while this runs.
+**Status:** signed off by the user's answers (2026-12-18, see the end: Claude's recommendation on all four). Nothing has been run on history. The only data the rule has met is one session: the 2026-12-18 replay, which the rule was not fitted to (the thresholds came from the user's addendum). Nothing here leads to an order. The live watcher keeps sending alerts while this runs.
 
 **On record:**
 - Every intraday **index** direction rule tested here has failed on costs: ORB 18, the 10:10 breakout, the trend-day filter, EMT VWAP, the with-trend level plan, ATR-30m-VWAP, and ST-RSI v2 on index options (its pass was a pricing artifact).
@@ -129,9 +129,17 @@ Only bars closing 09:30–13:30 IST are considered. VWAP is the session's cumula
 - **Pass (R1–R7 on a cell):** that cell's alerts become a **forward paper book** priced on live quotes: buy at the ask, sell at the bid, on the watcher's own chain snapshot. Each trade goes in the ledger (who=system, paper). The book is reviewed at 40 closed trades. Real money needs that review **and** the user's go-ahead, under the advisory terms (₹5,000 a trade, ₹20,000 a month).
 - **Fail:** reported as failed, with the failing lines. The watcher stays on as alerts for discretionary use. The results doc ends with the next round, drawn from the diagnostics (for example the hold variant, or a selection-only rule if R4 fails but the selection placebo passes).
 
-## Open questions for the user (answer before step 1)
+## Answers (user, 2026-12-18, before any run: "go with your recommendations on all four")
+
+The questions as asked, each answered with Claude's recommendation:
 
 1. **Exits.** The watcher alerts but has no exit. The test uses v2's intraday exits: a 0.25 ATR stop, the profit-lock trail, the Supertrend flip and 15:15. The other choice is to grade the 3-session hold (item 4) instead. Claude recommends intraday, since that is the watcher's purpose; the hold is reported either way.
 2. **Shorts.** Should the short side (bear put spreads) be graded as a cell, or only reported? Claude recommends grading it: the live watcher alerts on shorts too.
 3. **Spread calibration.** The plan is 5 live sessions of pool-stock chains, so step 3 cannot start before about 2026-12-25. The faster choice is a fixed 1.5% of premium per side, with 3% as the stress test. Claude recommends the calibration, because cost is what killed every intraday rule before.
 4. **Gate R4** (timing placebo) is graded; the selection placebo is not. Is that the right way round? The user's point on 2026-12-18 was that the timing is what was missing.
+
+**Settled:**
+1. **Exits:** v2's intraday exits are graded; the 3-session hold is reported only.
+2. **Shorts:** graded as their own cell.
+3. **Spread:** calibrated from 5 live sessions of pool-stock chains, sampled by the watcher at 10:00, 11:30 and 13:00 IST. The full run (step 3) waits for it.
+4. **Gate:** the timing placebo (R4) is graded; the selection placebo is reported.
