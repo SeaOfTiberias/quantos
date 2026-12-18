@@ -74,6 +74,8 @@ def main(argv=None) -> int:
     ap.add_argument("--backfill", action="store_true")
     ap.add_argument("--extra", default="")
     ap.add_argument("--limit", type=int, default=None, help="at most this many symbols (a test run)")
+    ap.add_argument("--start", default=None, help="backfill start YYYY-MM-DD (Fyers refused 2017-12-01 on 2026-12-18)")
+    ap.add_argument("--only-extra", action="store_true", help="backfill only the --extra symbols")
     ap.add_argument("--config", default="agent/config.yaml")
     a = ap.parse_args(argv)
     logging.disable(logging.INFO)          # the broker's connect log names the account holder
@@ -91,13 +93,15 @@ def main(argv=None) -> int:
     basis = now.date().isoformat()           # Fyers' bars are adjusted up to this day (m5_store)
     state = m5.state()
     todo = [s for s in syms if not (a.backfill and state.get(s, {}).get("backfilled"))]
+    if a.only_extra:
+        todo = [s for s in todo if s in {x.strip() for x in a.extra.split(",") if x.strip()}]
     if a.limit:
         todo = todo[:a.limit]
     t0, done, failed = time.time(), 0, []
     for i, sym in enumerate(todo, 1):
         st = state.get(sym, {})
         if a.backfill:
-            start = START
+            start = datetime.fromisoformat(a.start).replace(tzinfo=timezone.utc) if a.start else START
         elif st.get("last_ts"):
             start = datetime.fromtimestamp(st["last_ts"], timezone.utc) + timedelta(minutes=5)
         else:
