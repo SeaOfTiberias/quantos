@@ -165,3 +165,10 @@ def test_event_text_rearm_label():
     t = W.event_text("SUNPHARMA", dict(ctx(), why="breakout"), ev)
     assert t.startswith("SUNPHARMA LONG RE-ARMED (#3 today) on the 13:20 5m bar")
     assert "ARMED on" in W.event_text("SUNPHARMA", dict(ctx(), why=""), dict(ev, n_armed=1))
+
+
+def test_rearm_alert_cooldown():
+    assert W.send_arm_alert(None, "09:45")
+    assert not W.send_arm_alert("09:45", "09:55")             # 10 minutes: held back
+    assert W.send_arm_alert("09:45", "10:00")                 # 15 minutes: sent
+    assert W.send_arm_alert("12:50", "13:20")

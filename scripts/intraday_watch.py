@@ -342,9 +342,12 @@ def cmd_run(no_tg: bool, now: datetime) -> int:
                                          **ev), default=str) + "\n")
             if ev["event"] == "disarmed":
                 continue
-            if ev["event"] == "armed":                 # every arming is sent (user 2026-12-18), numbered
-                s["n_armed"] = s.get("n_armed", 0) + 1
+            if ev["event"] == "armed":                 # re-arms are sent too (user 2026-12-18), numbered,
+                s["n_armed"] = s.get("n_armed", 0) + 1     # at most one every REARM_ALERT_MIN minutes a stock
                 ev["n_armed"] = s["n_armed"]
+                if not W.send_arm_alert(s.get("last_arm_alert"), ev["bar"]):
+                    continue
+                s["last_arm_alert"] = ev["bar"]
             msgs.append(W.event_text(sym, ctx, ev, spread, code, expiry))
     if (now.hour, now.minute - now.minute % 5) in SPREAD_SLOTS:
         se: list = []

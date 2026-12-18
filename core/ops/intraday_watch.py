@@ -45,6 +45,7 @@ RVOL_MIN = 1.3
 RVOL_DAYS = 20
 NOCHASE_ATR = 0.6
 COOLDOWN_BARS = 6
+REARM_ALERT_MIN = 15        # a re-arm alert waits this long after the stock's previous armed alert
 MAX_TRIGGERS = 2
 POOL_MAX = 15
 BREAKOUT_N = 20
@@ -283,6 +284,15 @@ def mover(chg_pct: float, vol_today: float, avg_daily_vol: float, now: datetime)
         return None
     vx = vol_today / (avg_daily_vol * min(1.0, mins / SESSION_MIN))
     return round(vx, 2) if vx >= MOVER_VOL_X else None
+
+
+def send_arm_alert(last_bar: str | None, bar: str) -> bool:
+    """Whether an armed event on `bar` ("HH:MM") is sent, given the bar of the stock's last SENT armed alert.
+    The first arming is always sent; a re-arm only REARM_ALERT_MIN minutes or more after the last one sent."""
+    if not last_bar:
+        return True
+    to_min = lambda hm: int(hm[:2]) * 60 + int(hm[3:])                      # noqa: E731
+    return to_min(bar) - to_min(last_bar) >= REARM_ALERT_MIN
 
 
 # ─── text ────────────────────────────────────────────────────────────────────
