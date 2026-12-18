@@ -50,13 +50,26 @@ def fo_by_month() -> dict[str, set]:
     return out
 
 
+_CHAIN = []
+_CANON: dict = {}
+
+
 def fo_for(fo: dict, d: date) -> set:
-    """D's month's F&O list; a month after the local archive ends carries the last known list forward (flagged)."""
+    """D's month's F&O list under today's symbols (renames joined through data_cache/nse_symbolchange.csv, so a stock
+    the stores keep under its new name is found); a month after the local archive ends carries the last list forward."""
     k = f"{d:%Y-%m}"
-    if k in fo:
-        return fo[k]
-    prev = [m for m in fo if m < k]
-    return fo[max(prev)] if prev else set()
+    if k not in fo:
+        prev = [m for m in fo if m < k]
+        k = max(prev) if prev else None
+    if k is None:
+        return set()
+    if k not in _CANON:
+        if not _CHAIN:
+            from core.techno_funda.symbols import SymbolChain
+            _CHAIN.append(SymbolChain.load(ROOT / "data_cache" / "nse_symbolchange.csv"))
+        on = date(int(k[:4]), int(k[5:]), 1)
+        _CANON[k] = {_CHAIN[0].canonical(s, on) for s in fo[k]}
+    return _CANON[k]
 
 
 # ─── pool, vectorised (checked against W.pool_row) ───────────────────────────
