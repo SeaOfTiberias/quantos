@@ -18,6 +18,8 @@
 - **Survivorship:** the M5 store holds the current top-500 universe plus earlier names. F&O stocks that left the market and are missing from the M5 store cannot be tested. The data check counts them; this is stated as a limit.
 - **Options:**
   - **Listed strikes, lot sizes and expiries per day:** the F&O bhavcopy of D−1.
+    - The new format (from 2024-07) prints the lot size.
+    - The old format does not. There the lot is the GCD of the stock's open interest and change in open interest over its near-month future and options. This was fixed 2026-12-18 before any run, and checked against known lots: SBIN 3,000 in 2019 and 1,500 in 2023, RELIANCE 500 in 2019 and 250 in 2021, L&T 375 in 2019, 575 in 2021 and 300 in 2023.
   - **Prices:** real 1-minute option bars from ICICI Breeze (`get_historical_data_v2`, read-only), the source used in ST-RSI rounds C to G, cached under `data_cache/intraday_funnel/`. Breeze serves expired contracts. Whether it covers stock options as well as index options is checked first, in the data check.
   - **Bid-ask:** no history exists for stock options. Each leg pays half a **calibrated spread** on entry and on exit. The calibration is fixed before any P&L is computed: the p75 bid-ask % by moneyness bucket from live chains of the pool stocks, sampled at 10:00, 11:30 and 13:00 IST over 5 sessions with the existing chain calls. It is stated as a limit.
 - **Charges:** 2026 rates (`core/options/vrp/costs.py`): STT on the sale premium, exchange, SEBI, stamp, GST and brokerage, on every leg.
