@@ -63,6 +63,22 @@ def bhav_before(D: date) -> tuple[str, date]:
     return bo.read_zip_text(p.read_bytes()), datetime.strptime(p.stem, "%Y%m%d").date()
 
 
+_CHAIN = []
+
+
+def listed_name(sym: str, d: date, text: str) -> str:
+    """The stores keep today's symbol; an old bhavcopy prints the symbol of its day (CADILAHC for ZYDUSLIFE)."""
+    if f",{sym}," in text:
+        return sym
+    if not _CHAIN:
+        from core.techno_funda.symbols import SymbolChain
+        _CHAIN.append(SymbolChain.load(ROOT / "data_cache" / "nse_symbolchange.csv"))
+    for old in _CHAIN[0].renamed():
+        if f",{old}," in text and _CHAIN[0].canonical(old, d) == sym:
+            return old
+    return sym
+
+
 def cmd_requests() -> int:
     from core.fno import bhavcopy_options as bo
     from core.market_map.l1_store import Store, default_root
@@ -82,13 +98,14 @@ def cmd_requests() -> int:
         ex = E.exits(bars[first:], k - first, t["side"], t["atr"], list(dirs[first:]))
         exit_bar = bars[first + ex.i]
         text, bday = bhav_before(D)
-        rows = bo.parse_csv(text, bday, {t["sym"]})
+        name = listed_name(t["sym"], bday, text)                 # the symbol as the bhavcopy printed it then
+        rows = bo.parse_csv(text, bday, {name})
         exps = [r.expiry for r in rows]
         x = E.monthly_expiry(exps, D)
         right = "CE" if t["side"] == "long" else "PE"
         raw_px, raw_atr = bars[k].o * t["raw_f"], t["atr"] * t["raw_f"]
         ks = E.candidate_strikes([r.strike for r in rows if r.expiry == x and r.opt == right], t["side"], raw_px, raw_atr)
-        lot = E.lot_new(text, t["sym"]) if "TradDt" in text.splitlines()[0] else E.lot_gcd(text, t["sym"])
+        lot = E.lot_new(text, name) if "TradDt" in text.splitlines()[0] else E.lot_gcd(text, name)
         trades.append(dict(t, entry_bar=bars[k].start.isoformat(), entry_px=bars[k].o, raw_entry=round(raw_px, 2),
                            raw_atr=round(raw_atr, 2), exit_bar=exit_bar.start.isoformat(), exit_at=ex.at,
                            exit_reason=ex.reason, exit_stock=ex.stock_px, expiry=x.isoformat(), right=right,

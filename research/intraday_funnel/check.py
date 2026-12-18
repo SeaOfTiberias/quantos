@@ -299,11 +299,12 @@ def est_requests(tr: pd.DataFrame) -> dict:
             continue
         raw = zips[prev[-1]].read_bytes()
         text = bo.read_zip_text(raw)
-        syms = set(g.sym)
-        rows = bo.parse_csv(text, d, syms)
-        fut = {r.symbol: r for r in bf.parse_csv(text, d, syms, kind="stock")}
+        from research.intraday_funnel.worked import listed_name
+        names = {s_: listed_name(s_, d, text) for s_ in set(g.sym)}
+        rows = bo.parse_csv(text, d, set(names.values()))
+        fut = {r.symbol: r for r in bf.parse_csv(text, d, set(names.values()), kind="stock")}
         for r in g.itertuples():
-            sr = [x for x in rows if x.symbol == r.sym]
+            sr = [x for x in rows if x.symbol == names[r.sym]]
             exps = sorted({x.expiry for x in sr if (x.expiry - d).days >= 3})
             monthly = [e for e in exps if not any(e2.month == e.month and e2.year == e.year and e2 > e for e2 in exps)]
             if not monthly:
@@ -317,7 +318,7 @@ def est_requests(tr: pd.DataFrame) -> dict:
             n_strikes.append(len(ks))
             for k in ks:
                 uniq.add((r.sym, day, x.isoformat(), k, right))
-            f = fut.get(r.sym)
+            f = fut.get(names[r.sym])
             if f is not None and getattr(f, "lot_size", None):
                 lots_new += 1
             else:
