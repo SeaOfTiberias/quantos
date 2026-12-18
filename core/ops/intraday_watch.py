@@ -292,7 +292,10 @@ def event_text(sym: str, ctx: dict, ev: dict, spread: Optional[dict] = None, cod
     side = ctx["side"]
     late = f" (seen {ev['late_min']} min after the bar: LATE)" if ev.get("late_min", 0) > MAX_LATE_MIN else ""
     rv = f", RVOL {ev['rvol']}" if ev.get("rvol") is not None else ""
-    head = f"{sym} {side.upper()} {ev['event'].upper()} on the {ev['bar']} 5m bar{late}: close {ev['close']:g}, VWAP {ev['vwap']:g}{rv}"
+    label = ev["event"].upper()
+    if ev["event"] == "armed" and ev.get("n_armed", 1) > 1:
+        label = f"RE-ARMED (#{ev['n_armed']} today)"
+    head = f"{sym} {side.upper()} {label} on the {ev['bar']} 5m bar{late}: close {ev['close']:g}, VWAP {ev['vwap']:g}{rv}"
     if ev["event"] == "armed":
         return f"{head}\nWatching for the v2 trigger (P {ctx['P']:g}, {'R1' if side == 'long' else 'S1'} " \
                f"{ctx['R1'] if side == 'long' else ctx['S1']:g}). Pool: {ctx.get('why', '')}"

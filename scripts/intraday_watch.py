@@ -342,10 +342,9 @@ def cmd_run(no_tg: bool, now: datetime) -> int:
                                          **ev), default=str) + "\n")
             if ev["event"] == "disarmed":
                 continue
-            if ev["event"] == "armed":
-                if s.get("armed_sent"):
-                    continue                     # the first arming a session is sent; re-arms are logged only
-                s["armed_sent"] = True
+            if ev["event"] == "armed":                 # every arming is sent (user 2026-12-18), numbered
+                s["n_armed"] = s.get("n_armed", 0) + 1
+                ev["n_armed"] = s["n_armed"]
             msgs.append(W.event_text(sym, ctx, ev, spread, code, expiry))
     if (now.hour, now.minute - now.minute % 5) in SPREAD_SLOTS:
         se: list = []

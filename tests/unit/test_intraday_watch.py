@@ -158,3 +158,10 @@ def test_event_text_trigger_has_release_line():
               band=2095.0, pivot=2089.9)
     t = W.event_text("SUNPHARMA", dict(ctx(), why="breakout"), ev, sp, "SUNPHA", "2026-12-29")
     assert "qorder spread-open SUNPHA 2026-12-29 call 2080 2100 350 --max-debit 13.91 --yes" in t
+
+
+def test_event_text_rearm_label():
+    ev = dict(event="armed", bar="13:20", close=2164.0, vwap=2137.5, rvol=3.45, late_min=0.8, n_armed=3)
+    t = W.event_text("SUNPHARMA", dict(ctx(), why="breakout"), ev)
+    assert t.startswith("SUNPHARMA LONG RE-ARMED (#3 today) on the 13:20 5m bar")
+    assert "ARMED on" in W.event_text("SUNPHARMA", dict(ctx(), why=""), dict(ev, n_armed=1))
