@@ -1,0 +1,10 @@
+[Unit]
+Description=Builds the intraday watcher's pool every weekday at 20:25 IST
+
+[Timer]
+# The VM clock is UTC. 14:55 UTC = 20:25 IST: after the L1 refresh (19:30 IST) and the evening brief (20:15 IST).
+OnCalendar=Mon..Fri *-*-* 14:55:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

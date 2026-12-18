@@ -1,0 +1,12 @@
+[Unit]
+Description=Fires the intraday watcher every 5 minutes, 09:30-13:30 IST bar closes
+
+[Timer]
+# The VM clock is UTC. 5-minute bars close at IST minutes divisible by 5 = the same UTC minutes (IST = UTC + 5:30).
+# Fires 50 s after each close: 04:00:50 UTC = 09:30:50 IST .. 08:00:50 UTC = 13:30:50 IST.
+OnCalendar=Mon..Fri *-*-* 04..07:00/5:50
+OnCalendar=Mon..Fri *-*-* 08:00:50
+Persistent=false
+
+[Install]
+WantedBy=timers.target

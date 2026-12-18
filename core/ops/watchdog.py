@@ -60,6 +60,8 @@ OUTPUTS = {
     "quantos-atr-vwap-forward.service": "atr_vwap_forward_latest.json",
     "quantos-st-rsi-paper.service": "st_rsi_paper_latest.json",
     "quantos-builder-refresh.service": "builder_refresh_latest.json",
+    "quantos-intraday-watch-pool.service": "intraday_watch/pool_latest.json",
+    "quantos-intraday-watch.service": "intraday_watch/latest.json",
 }
 
 

@@ -1,0 +1,17 @@
+# Intraday watcher (user 2026-12-18; rules core/ops/intraday_watch.py): the frozen pool on 5-minute Fyers bars,
+# ARMED / TRIGGERED / INVALIDATED + the mover scan to Telegram. ALERTS ONLY: the user releases orders with qorder.
+# Writes ~/.quantos/intraday_watch/ (state_<day>.json, events.jsonl, latest.json).
+
+[Unit]
+Description=QuantOS intraday watcher, 5-minute run 09:30-13:30 IST (alerts only, never an order)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/intraday_watch.py run
+Environment=HOME=/home/ubuntu
+TimeoutStartSec=4min
+ExecCondition=/bin/sh -c '[ "$(TZ=Asia/Kolkata date +%%u)" -le 5 ] && [ "$(TZ=Asia/Kolkata date +%%H%%M)" -ge 0930 ] && [ "$(TZ=Asia/Kolkata date +%%H%%M)" -le 1336 ]'

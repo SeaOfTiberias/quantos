@@ -1,0 +1,16 @@
+# Intraday watcher pool (user 2026-12-18; rules core/ops/intraday_watch.py): F&O breakouts/breakdowns from the L1 store
+# + manual adds -> the next session's frozen pool ~/.quantos/intraday_watch/pool_<day>.json + Telegram. No orders, no model.
+#   sudo systemctl enable --now quantos-intraday-watch-pool.timer quantos-intraday-watch.timer
+
+[Unit]
+Description=QuantOS intraday watcher: build the next session's pool (alerts only, never an order)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/quantos
+ExecStart=/home/ubuntu/quantos/.venv/bin/python /home/ubuntu/quantos/scripts/intraday_watch.py pool
+Environment=HOME=/home/ubuntu
+TimeoutStartSec=10min
