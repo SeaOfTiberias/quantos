@@ -58,7 +58,7 @@ def gw(client, tmp_path, live=True):
 
 
 def entry(price=782.0):
-    return Intent("icici-own", "futures", "INDHOT", EXP, "buy", 1000, price, "entry")
+    return Intent("icici-spouse", "futures", "INDHOT", EXP, "buy", 1000, price, "entry")
 
 
 def test_paper_mode_journals_but_sends_nothing(tmp_path):
@@ -92,8 +92,8 @@ def test_live_place_sends_breeze_fields(tmp_path):
 
 def test_oco_on_an_open_long(tmp_path):
     b = FakeBreeze(positions=[fut_row()])
-    tgt = Intent("icici-own", "futures", "INDHOT", EXP, "sell", 1000, 835.0, "target", trigger=835.0, gtt=True)
-    stp = Intent("icici-own", "futures", "INDHOT", EXP, "sell", 1000, 728.0, "stop", trigger=735.0, gtt=True)
+    tgt = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 1000, 835.0, "target", trigger=835.0, gtt=True)
+    stp = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 1000, 728.0, "stop", trigger=735.0, gtt=True)
     r = gw(b, tmp_path).place_oco(tgt, stp)
     assert r.ok and r.order_id == "GTT1"
     kw = b.calls[0][1]
@@ -104,8 +104,8 @@ def test_oco_on_an_open_long(tmp_path):
 
 def test_oco_refused_without_a_position_or_with_mismatched_legs(tmp_path):
     b = FakeBreeze()
-    tgt = Intent("icici-own", "futures", "INDHOT", EXP, "sell", 1000, 835.0, "target", trigger=835.0, gtt=True)
-    stp = Intent("icici-own", "futures", "INDHOT", EXP, "sell", 1000, 728.0, "stop", trigger=735.0, gtt=True)
+    tgt = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 1000, 835.0, "target", trigger=835.0, gtt=True)
+    stp = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 1000, 728.0, "stop", trigger=735.0, gtt=True)
     assert not gw(b, tmp_path).place_oco(tgt, stp).ok                 # nothing held: would open a short
     b.rows = [fut_row()]
     half = Intent(**{**stp.__dict__, "qty": 2000})
@@ -115,7 +115,7 @@ def test_oco_refused_without_a_position_or_with_mismatched_legs(tmp_path):
 
 def test_work_exit_reprices_until_filled(tmp_path):
     b = FakeBreeze(positions=[fut_row()], fill_after=12)               # not filled in the first 10 s window
-    ex = Intent("icici-own", "futures", "INDHOT", EXP, "sell", 1000, 781.5, "exit")
+    ex = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 1000, 781.5, "exit")
     r = gw(b, tmp_path).work_exit(ex, tries=3, wait_s=10, sleep=lambda s: None)
     assert r.ok
     kinds = [c[0] for c in b.calls]
@@ -125,7 +125,7 @@ def test_work_exit_reprices_until_filled(tmp_path):
 
 def test_work_exit_cannot_oversell(tmp_path):
     b = FakeBreeze(positions=[fut_row(qty=1000)])
-    ex = Intent("icici-own", "futures", "INDHOT", EXP, "sell", 2000, 781.5, "exit")
+    ex = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 2000, 781.5, "exit")
     r = gw(b, tmp_path).work_exit(ex, tries=2, wait_s=1, sleep=lambda s: None)
     assert not r.ok and b.calls == []
 
@@ -145,7 +145,7 @@ class BreezeQuotesLikeLive(FakeBreeze):
 
 
 def put_leg():
-    return Intent("icici-own", "options", "HDFBAN", EXP, "buy", 650, 22.65, "entry", right="put", strike=700.0)
+    return Intent("icici-spouse", "options", "HDFBAN", EXP, "buy", 650, 22.65, "entry", right="put", strike=700.0)
 
 
 def test_option_quote_matches_breeze_single_letter_right(tmp_path):
@@ -192,8 +192,8 @@ class TickyBreeze(FakeBreeze):
 
 
 def short_oco():
-    tgt = Intent("icici-own", "futures", "INDHOT", EXP, "buy", 1000, 3150.47, "target", trigger=3150.47, gtt=True)
-    stp = Intent("icici-own", "futures", "INDHOT", EXP, "buy", 1000, 3476.65, "stop", trigger=3442.23, gtt=True)
+    tgt = Intent("icici-spouse", "futures", "INDHOT", EXP, "buy", 1000, 3150.47, "target", trigger=3150.47, gtt=True)
+    stp = Intent("icici-spouse", "futures", "INDHOT", EXP, "buy", 1000, 3476.65, "stop", trigger=3442.23, gtt=True)
     return tgt, stp
 
 
@@ -329,9 +329,9 @@ def test_lot_is_read_for_the_contracts_own_expiry_after_a_lot_revision(tmp_path,
 def test_whole_position_exit_is_never_blocked_by_a_wrong_lot(tmp_path):
     g = gw(FakeBreeze(), tmp_path)
     g._lots["INDHOT"] = 300                              # wrong lot table: 1000 is not a multiple of 300
-    ex = Intent("icici-own", "futures", "INDHOT", EXP, "sell", 1000, 782.0, "exit")
+    ex = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 1000, 782.0, "exit")
     held = {ex.instrument: 1000}
     assert g.context(ex, {"bid": 781.0, "ask": 782.0}, held).lot == 1000
-    part = Intent("icici-own", "futures", "INDHOT", EXP, "sell", 500, 782.0, "exit")
+    part = Intent("icici-spouse", "futures", "INDHOT", EXP, "sell", 500, 782.0, "exit")
     assert g.context(part, {"bid": 781.0, "ask": 782.0}, held).lot == 300   # a part exit still meets the lot
     assert g.context(entry(), {"bid": 781.0, "ask": 782.0}, held).lot == 300

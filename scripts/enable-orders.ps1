@@ -97,7 +97,7 @@ orders:
   # stage 2 (approved 2026-10-22 / 2026-10-24). Set by scripts/enable-orders.ps1.
   # live: false = journal as paper, send nothing. Kill switch: ~/.quantos/ORDERS_OFF
   live: $live
-  accounts: [icici-own]
+  accounts: [icici-spouse]
   max_lots: 4
   max_fut_notional: 1000000
   max_opt_premium: 50000

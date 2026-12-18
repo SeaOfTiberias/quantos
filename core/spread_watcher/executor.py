@@ -36,7 +36,7 @@ def leg_exit(leg: Leg, account: str) -> Intent:
 
 
 class SpreadExecutor:
-    def __init__(self, gateway, notify: Callable[[str], None], account: str = "icici-own",
+    def __init__(self, gateway, notify: Callable[[str], None], account: str = "icici-spouse",
                  kinds: tuple = ()):
         self.gw, self.notify, self.account = gateway, notify, account
         self.kinds = tuple(kinds)                 # empty = every CLOSE kind

@@ -58,7 +58,7 @@ def cash_tick(price: float) -> float:
 
 @dataclass(frozen=True)
 class Limits:
-    accounts:          tuple = ("icici-own",)
+    accounts:          tuple = ("icici-spouse",)
     max_lots:          int = 4
     max_fut_notional:  float = 1_000_000.0    # rupees, futures entry
     max_opt_premium:   float = 50_000.0       # rupees, an option buy

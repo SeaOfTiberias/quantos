@@ -26,7 +26,7 @@ Option legs take --right call|put --strike K. Prices are limits.
 Every ticket shows the stock's map read above the confirm line (core/market_map/
 read.py: strong zones either side; untested, so markers only). It informs; the checks decide.
 
-Places orders only for the user's own ICICI Direct account (icici-own); the son's account
+Places orders only for the spouse's ICICI Direct account; the son's account
 can't be named here at all (core/orders/checks.Limits.accounts).
 """
 
@@ -46,7 +46,7 @@ from core.orders.checks import Intent  # noqa: E402
 from core.orders.gateway import JOURNAL, Gateway, limits_from  # noqa: E402
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "agent" / "config.yaml"
-ACCOUNT = "icici-own"
+ACCOUNT = "icici-spouse"
 
 
 def orders_cfg() -> dict:

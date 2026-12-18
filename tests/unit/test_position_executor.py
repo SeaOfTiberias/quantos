@@ -46,13 +46,13 @@ def long_plan():
 
 
 def test_oco_legs_for_long_and_short():
-    tgt, stp = oco_legs(long_plan(), "icici-own")
+    tgt, stp = oco_legs(long_plan(), "icici-spouse")
     assert (tgt.action, tgt.price, tgt.trigger, tgt.purpose, tgt.gtt) == ("sell", 835.0, 835.0, "target", True)
     assert (stp.action, stp.trigger, stp.price, stp.purpose) == ("sell", 735.4, 728.0, "stop")   # 1% under 735.4
     s = make_plan(FutPosition("POWFIN", EXP, -1300, 334.0), "PFC", 8.8, D)
-    tgt, stp = oco_legs(s, "icici-own")
+    tgt, stp = oco_legs(s, "icici-spouse")
     assert tgt.action == "buy" and tgt.price == 327.4 and stp.trigger == 349.4 and stp.price == 352.9
-    assert oco_legs(make_plan(FutPosition("X", EXP, 100, 10.0), "X", None, D), "icici-own") is None
+    assert oco_legs(make_plan(FutPosition("X", EXP, 100, 10.0), "X", None, D), "icici-spouse") is None
 
 
 def test_rest_places_and_replaces():
@@ -90,8 +90,8 @@ def test_daily_check_places_an_oco_for_a_position_opened_before_auto():
 
 def test_limits_from_config():
     from core.orders.gateway import limits_from
-    lim = limits_from({"live": True, "max_lots": 2, "accounts": ["icici-own"], "unknown": 1})
-    assert lim.max_lots == 2 and lim.accounts == ("icici-own",) and lim.max_fut_notional == 1_000_000.0
+    lim = limits_from({"live": True, "max_lots": 2, "accounts": ["icici-spouse"], "unknown": 1})
+    assert lim.max_lots == 2 and lim.accounts == ("icici-spouse",) and lim.max_fut_notional == 1_000_000.0
 
 
 def test_exit_now_cancels_the_gtt_first():
@@ -142,9 +142,9 @@ def test_an_unreadable_gtt_book_places_and_cancels_nothing():
 def test_profit_stop_moves_the_oco_stop_leg():
     from core.position_manager.rules import update_trail
     s = make_plan(FutPosition("POWFIN", EXP, -1300, 334.0), "PFC", 8.8, D)
-    assert oco_legs(s, "icici-own")[1].trigger == 349.4                 # the emergency until a gain is locked
+    assert oco_legs(s, "icici-spouse")[1].trigger == 349.4                 # the emergency until a gain is locked
     update_trail(s, 330.7)
-    tgt, stp = oco_legs(s, "icici-own")
+    tgt, stp = oco_legs(s, "icici-spouse")
     assert (tgt.price, stp.trigger, stp.action) == (327.4, 333.35, "buy")  # 333.34 rounded up for a buy
     gw, msgs = FakeGW(), []
     s.gtt_id = "GTT1"

@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.orders.checks import Intent  # noqa: E402
 from core.orders.tickets import IST, Store, now_ist  # noqa: E402
 
-ACCOUNT = "icici-own"
+ACCOUNT = "icici-spouse"
 
 
 def next_session_0925() -> datetime:

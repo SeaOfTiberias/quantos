@@ -64,7 +64,7 @@ def oco_legs(p: Plan, account: str) -> Optional[tuple[Intent, Intent]]:
 
 
 class Executor:
-    def __init__(self, gateway, notify: Callable[[str], None], account: str = "icici-own"):
+    def __init__(self, gateway, notify: Callable[[str], None], account: str = "icici-spouse"):
         self.gw, self.notify, self.account = gateway, notify, account
         self.verified: set[str] = set()               # plan keys whose GTT was checked today
 

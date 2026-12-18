@@ -32,7 +32,7 @@ def state():
 
 
 def test_leg_exit_orders():
-    s, lg = leg_exit(SP.short, "icici-own"), leg_exit(SP.long, "icici-own")
+    s, lg = leg_exit(SP.short, "icici-spouse"), leg_exit(SP.long, "icici-spouse")
     assert (s.action, s.qty, s.right, s.strike, s.purpose, s.product) == ("buy", 1000, "call", 860.0, "exit", "options")
     assert (lg.action, lg.qty, lg.strike) == ("sell", 1000, 820.0)
 
