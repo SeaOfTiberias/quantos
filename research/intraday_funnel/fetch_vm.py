@@ -26,14 +26,30 @@ b = B.connect()
 codes = json.loads(CODES.read_text()) if CODES.exists() else {}
 
 
+ALIASES = {"HDFCBANK": "HDFBAN"}                                         # ICICI codes known from live orders
+tried: set = set()
+
+
 def code(sym: str):
-    if sym not in codes:
+    """An exact get_names match is cached; a miss is retried next run (never cached) and its reply printed once."""
+    if codes.get(sym):
+        return codes[sym]
+    if sym in ALIASES:
+        return ALIASES[sym]
+    if sym in tried:
+        return None
+    tried.add(sym)
+    try:
         n = b.get_names(exchange_code="NSE", stock_code=sym) or {}
-        codes[sym] = (str(n.get("isec_stock_code") or "").strip().upper()
-                      if str(n.get("exchange_stock_code") or "").strip().upper() == sym else None)
+    except Exception as e:                                                # noqa: BLE001
+        n = {"error": f"{type(e).__name__}: {e}"}
+    time.sleep(PAUSE)
+    if str(n.get("exchange_stock_code") or "").strip().upper() == sym and n.get("isec_stock_code"):
+        codes[sym] = str(n["isec_stock_code"]).strip().upper()
         CODES.write_text(json.dumps(codes, indent=1))
-        time.sleep(PAUSE)
-    return codes[sym]
+        return codes[sym]
+    print(f"NO CODE {sym}: {str(n)[:200]}", flush=True)
+    return None
 
 
 def get(c, day, exp, k, right):
@@ -60,6 +76,8 @@ done = set()
 if OUT.exists():
     for line in OUT.open():
         r = json.loads(line)
+        if r.get("code") is None and r.get("note") == "no ICICI code":
+            continue                                                      # retried every run
         done.add((r["sym"], r["day"], r["expiry"], float(r["strike"]), r["right"]))
 reqs = list(csv.DictReader(REQ.open()))
 n_new = n_empty = n_fail = 0
