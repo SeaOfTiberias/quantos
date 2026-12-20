@@ -26,7 +26,8 @@ b = B.connect()
 codes = json.loads(CODES.read_text()) if CODES.exists() else {}
 
 
-ALIASES = {"HDFCBANK": "HDFBAN"}                                         # ICICI codes known from live orders
+ALIASES = {"HDFCBANK": "HDFBAN", "CHOLAFIN": "CHOINV", "M&MFIN": "MAHFIN", "ABFRL": "ADIWA1", "IIFL": "IIFHOL",
+           "360ONE": "IIFWEA"}   # checked against option bars 12-20; get_names merges bond/ETF rows (CHON44 = a bond)
 tried: set = set()
 
 
