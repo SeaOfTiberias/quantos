@@ -6,7 +6,7 @@ from D-1's bhavcopy (the symbol as printed then), and every listed strike of the
 (mirrored for a short). That covers the real entry and every same-session placebo entry. Unadjusted prices
 (the stores' adjusted prices x raw_c/c of D-1).
 
-    QUANTOS_L1_STORE=data_cache/l1_store_vm python -m research.intraday_funnel.requests
+    QUANTOS_L1_STORE=data_cache/l1_store_vm python -m research.intraday_funnel.request_list
       -> data_cache/intraday_funnel/full_requests.csv (copy to the VM as ~/.quantos/research_cache/if_full_requests.csv)
 """
 from __future__ import annotations
