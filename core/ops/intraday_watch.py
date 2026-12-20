@@ -330,3 +330,16 @@ def event_text(sym: str, ctx: dict, ev: dict, spread: Optional[dict] = None, cod
         lines.append(f"No debit spread within 1.5 ATR fits the Rs {CAP_RS:,} cap: no structure, skip.")
     lines.append("Alerts only, untested rule. Set the salvage plan before releasing.")
     return "\n".join(lines)
+
+
+SPREAD_SESSIONS = 5                     # prereg answer 3: calibrate the bid-ask from 5 full sessions
+
+
+def full_spread_sessions(ats, slots) -> int:
+    """Sessions whose spread samples cover every slot; `ats` are the samples' ISO timestamps, `slots` (hour, minute)."""
+    seen: dict = {}
+    for a in ats:
+        d, hm = a[:10], (int(a[11:13]), int(a[14:16]) - int(a[14:16]) % 5)
+        if hm in slots:
+            seen.setdefault(d, set()).add(hm)
+    return sum(1 for v in seen.values() if v >= set(slots))

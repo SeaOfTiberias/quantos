@@ -172,3 +172,11 @@ def test_rearm_alert_cooldown():
     assert not W.send_arm_alert("09:45", "09:55")             # 10 minutes: held back
     assert W.send_arm_alert("09:45", "10:00")                 # 15 minutes: sent
     assert W.send_arm_alert("12:50", "13:20")
+
+
+def test_full_spread_sessions_needs_every_slot():
+    slots = {(10, 0), (11, 30), (13, 0)}
+    ats = ["2026-12-18T13:00:40+05:30",                                            # partial day
+           "2026-12-21T10:00:50+05:30", "2026-12-21T11:31:10+05:30", "2026-12-21T13:02:00+05:30",
+           "2026-12-22T10:00:50+05:30", "2026-12-22T10:00:51+05:30", "2026-12-22T13:00:50+05:30"]
+    assert W.full_spread_sessions(ats, slots) == 1

@@ -352,6 +352,14 @@ def cmd_run(no_tg: bool, now: datetime) -> int:
     if (now.hour, now.minute - now.minute % 5) in SPREAD_SLOTS:
         se: list = []
         print(f"spread samples: {sample_spreads(client, doc, now, se)} rows; {len(se)} errors {se[:2]}")
+        flag = home() / "spread_samples_ready"
+        if not flag.exists():
+            with open(home() / "spread_samples.jsonl", encoding="utf-8") as fh:
+                n_full = W.full_spread_sessions((json.loads(l)["at"] for l in fh), SPREAD_SLOTS)
+            if n_full >= W.SPREAD_SESSIONS:
+                flag.write_text(now.isoformat(timespec="seconds"))
+                msgs.append(f"SPREAD SAMPLES READY: {n_full} full sessions (10:00/11:30/13:00) in spread_samples.jsonl. "
+                            f"The intraday-funnel full run (step 3) can start.")
     if now.minute % W.MOVER_EVERY < 5:
         seen = set(state.get("_movers_seen", []))
         try:
