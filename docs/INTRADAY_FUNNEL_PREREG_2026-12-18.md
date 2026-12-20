@@ -150,3 +150,7 @@ The questions as asked, each answered with Claude's recommendation:
 2. **Shorts:** graded as their own cell.
 3. **Spread:** calibrated from 5 live sessions of pool-stock chains, sampled by the watcher at 10:00, 11:30 and 13:00 IST. The full run (step 3) waits for it.
 4. **Gate:** the timing placebo (R4) is graded; the selection placebo is reported.
+
+## Amendments (before any P&L)
+
+- **2026-12-20, spread calibration sample (user: "use the 18th's partial session too if it helps").** The 5 sessions are the 4 full sessions 2026-12-21..24 (all three slots) plus 2026-12-18, which was sampled at 13:00 only because the sampler went live that afternoon. All rows are pooled into the p75 by moneyness bucket. The 18th adds about 750 of about 12,000 rows, so its 13:00-only timing moves the calibration little. This changes when step 3 can start (2026-12-24 after 13:00 IST instead of 2026-12-28), not the rule, the gate or any cost already fixed. No P&L has been computed.

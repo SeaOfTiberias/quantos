@@ -332,14 +332,20 @@ def event_text(sym: str, ctx: dict, ev: dict, spread: Optional[dict] = None, cod
     return "\n".join(lines)
 
 
-SPREAD_SESSIONS = 5                     # prereg answer 3: calibrate the bid-ask from 5 full sessions
+SPREAD_SESSIONS = 5                     # prereg answer 3: calibrate the bid-ask from 5 sessions
+SPREAD_FULL_MIN = 4                     # amendment 2026-12-20 (user): 12-18's partial session (13:00 only) counts
 
 
-def full_spread_sessions(ats, slots) -> int:
-    """Sessions whose spread samples cover every slot; `ats` are the samples' ISO timestamps, `slots` (hour, minute)."""
+def spread_sessions(ats, slots) -> tuple[int, int]:
+    """(sessions with every slot, sessions with any slot); `ats` are ISO timestamps, `slots` (hour, minute)."""
     seen: dict = {}
     for a in ats:
         d, hm = a[:10], (int(a[11:13]), int(a[14:16]) - int(a[14:16]) % 5)
         if hm in slots:
             seen.setdefault(d, set()).add(hm)
-    return sum(1 for v in seen.values() if v >= set(slots))
+    return sum(1 for v in seen.values() if v >= set(slots)), len(seen)
+
+
+def spread_ready(ats, slots) -> bool:
+    full, any_ = spread_sessions(ats, slots)
+    return full >= SPREAD_FULL_MIN and any_ >= SPREAD_SESSIONS

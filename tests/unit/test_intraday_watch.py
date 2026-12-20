@@ -179,4 +179,12 @@ def test_full_spread_sessions_needs_every_slot():
     ats = ["2026-12-18T13:00:40+05:30",                                            # partial day
            "2026-12-21T10:00:50+05:30", "2026-12-21T11:31:10+05:30", "2026-12-21T13:02:00+05:30",
            "2026-12-22T10:00:50+05:30", "2026-12-22T10:00:51+05:30", "2026-12-22T13:00:50+05:30"]
-    assert W.full_spread_sessions(ats, slots) == 1
+    assert W.spread_sessions(ats, slots) == (1, 3)
+
+
+def test_spread_ready_counts_one_partial_session():
+    slots = {(10, 0), (11, 30), (13, 0)}
+    full = [f"2026-12-2{d}T{t}:50+05:30" for d in (1, 2, 3, 4) for t in ("10:00", "11:30", "13:00")]
+    assert not W.spread_ready(full, slots)                                           # 4 sessions
+    assert W.spread_ready(full + ["2026-12-18T13:00:40+05:30"], slots)               # + 12-18 partial
+    assert not W.spread_ready(full[:-1] + ["2026-12-18T13:00:40+05:30"], slots)      # only 3 full
