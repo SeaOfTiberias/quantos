@@ -188,3 +188,19 @@ def test_spread_ready_counts_one_partial_session():
     assert not W.spread_ready(full, slots)                                           # 4 sessions
     assert W.spread_ready(full + ["2026-12-18T13:00:40+05:30"], slots)               # + 12-18 partial
     assert not W.spread_ready(full[:-1] + ["2026-12-18T13:00:40+05:30"], slots)      # only 3 full
+
+
+def test_paper_entry_long_and_short_stops():
+    ev = dict(event="triggered", n=1, bar="11:10", close=2026.4, spread={"debit": 26.2}, code="WAAENE", expiry="2026-12-29")
+    rec = W.paper_entry("2026-12-21", "WAAREEENER", dict(side="short", atr=78.19), ev, "2026-12-21T11:15:59")
+    assert rec["id"] == "2026-12-21-WAAREEENER-1"
+    assert rec["stop"] == round(2026.4 + 0.25 * 78.19, 2)
+    assert rec["spread"] == {"debit": 26.2} and rec["mode"] == "paper"
+    rec = W.paper_entry("2026-12-21", "X", dict(side="long", atr=10.0), dict(ev, close=100.0, n=2), "t")
+    assert rec["stop"] == 97.5 and rec["id"] == "2026-12-21-X-2"
+    assert "stop 97.5" in W.paper_line(rec)
+
+
+def test_paper_stop_matches_backtest_engine():
+    from research.intraday_funnel import engine as E
+    assert W.PAPER_STOP_ATR == E.STOP_ATR

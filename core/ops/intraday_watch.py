@@ -332,6 +332,28 @@ def event_text(sym: str, ctx: dict, ev: dict, spread: Optional[dict] = None, cod
     return "\n".join(lines)
 
 
+PAPER_STOP_ATR = 0.25                   # = research/intraday_funnel/engine.STOP_ATR (the frozen v2 exits)
+
+
+def paper_entry(day: str, sym: str, ctx: dict, ev: dict, at: str) -> dict:
+    """The forward paper record of one trigger (user, 2026-12-21: log every trigger, acted on or not), written
+    when it fires, before the outcome. Entry = the trigger bar's close; stop = PAPER_STOP_ATR x the pool's daily
+    ATR; the spread is the one the alert offered (None: no structure). Every trigger is logged; the scorer applies
+    the backtest's conventions (v2 exits, overlap triggers ignored), so nothing is filtered here."""
+    sg = 1 if ctx["side"] == "long" else -1
+    entry = float(ev["close"])
+    return dict(id=f"{day}-{sym}-{ev['n']}", day=day, at=at, sym=sym, side=ctx["side"], bar=ev["bar"],
+                n=ev["n"], entry=entry, atr=float(ctx["atr"]),
+                stop=round(entry - sg * PAPER_STOP_ATR * float(ctx["atr"]), 2),
+                spread=ev.get("spread"), code=ev.get("code"), expiry=ev.get("expiry"),
+                rule="intraday_watch v2 exits", mode="paper", acted=None)
+
+
+def paper_line(rec: dict) -> str:
+    return (f"PAPER logged {rec['id']}: entry {rec['entry']:g}, stop {rec['stop']:g} (0.25 ATR); "
+            f"v2 exits, scored after the close.")
+
+
 SPREAD_SESSIONS = 5                     # prereg answer 3: calibrate the bid-ask from 5 sessions
 SPREAD_FULL_MIN = 4                     # amendment 2026-12-20 (user): 12-18's partial session (13:00 only) counts
 

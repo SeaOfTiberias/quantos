@@ -340,6 +340,11 @@ def cmd_run(no_tg: bool, now: datetime) -> int:
             with open(h / "events.jsonl", "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(dict(day=d.isoformat(), sym=sym, side=ctx["side"], seen_at=now.isoformat(timespec="seconds"),
                                          **ev), default=str) + "\n")
+            paper = None
+            if ev["event"] == "triggered":
+                paper = W.paper_entry(d.isoformat(), sym, ctx, ev, now.isoformat(timespec="seconds"))
+                with open(h / "paper_book.jsonl", "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(paper, default=str) + "\n")
             if ev["event"] == "disarmed":
                 continue
             if ev["event"] == "armed":                 # re-arms are sent too (user 2026-12-18), numbered,
@@ -348,7 +353,8 @@ def cmd_run(no_tg: bool, now: datetime) -> int:
                 if not W.send_arm_alert(s.get("last_arm_alert"), ev["bar"]):
                     continue
                 s["last_arm_alert"] = ev["bar"]
-            msgs.append(W.event_text(sym, ctx, ev, spread, code, expiry))
+            text = W.event_text(sym, ctx, ev, spread, code, expiry)
+            msgs.append(f"{text}\n{W.paper_line(paper)}" if paper else text)
     if (now.hour, now.minute - now.minute % 5) in SPREAD_SLOTS:
         se: list = []
         print(f"spread samples: {sample_spreads(client, doc, now, se)} rows; {len(se)} errors {se[:2]}")
