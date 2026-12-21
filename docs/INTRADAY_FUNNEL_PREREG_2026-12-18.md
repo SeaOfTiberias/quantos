@@ -154,3 +154,17 @@ The questions as asked, each answered with Claude's recommendation:
 ## Amendments (before any P&L)
 
 - **2026-12-20, spread calibration sample (user: "use the 18th's partial session too if it helps").** The 5 sessions are the 4 full sessions 2026-12-21..24 (all three slots) plus 2026-12-18, which was sampled at 13:00 only because the sampler went live that afternoon. All rows are pooled into the p75 by moneyness bucket. The 18th adds about 750 of about 12,000 rows, so its 13:00-only timing moves the calibration little. This changes when step 3 can start (2026-12-24 after 13:00 IST instead of 2026-12-28), not the rule, the gate or any cost already fixed. No P&L has been computed.
+- **2026-12-21, step-3 implementation details (before the calibration was run and before any P&L).** The prereg left these open. They are fixed in `research/intraday_funnel/calibrate.py` and `run.py`, with synthetic tests only:
+  - **Spread %:** (ask − bid) ÷ mid. Rows with a zero bid or ask, or with the ask below the bid, are not quotes. They are counted and not used.
+  - **Moneyness buckets:** out-of-the-money distance in ATRs for the option's own right. The buckets are ITM, 0–0.25, 0.25–0.5, 0.5–1.0, 1.0–1.5 and above 1.5 ATR. Each takes its p75. A bucket with fewer than 30 quotes takes the p75 of all quotes.
+  - **Which bucket a fill pays:** half the p75 of the leg's moneyness at that moment. Entry fills use the entry price; exit fills use the stock's exit price.
+  - **Order, enforced in code:**
+    - `run.py` refuses to price anything until `spread_calibration.json` is committed.
+    - `discovery` prices only 2019-03..2024-12.
+    - `holdout` runs once, only after the discovery doc is committed, and refuses if the calibration changed.
+  - **Long leg with no print** in the entry bar: no trade, counted as "no option print". It is never moved to the next strike.
+  - **Timing placebo seeds:** 20261218 + s, s = 0..199. Each seed's mean is taken over the placebo trades that priced. The p95 is the 190th of the 200 sorted means.
+  - **Reported structures:**
+    - **Single option:** the listed strike nearest the entry.
+    - **Futures:** sized to ₹5,000 at the 0.25 ATR stop, net of 2026 charges with no slippage.
+  - **Not computed in step 3:** the selection placebo, the two ablations, the 3-session hold on the spread and the 2026-12-18 session. They need option bars outside the fetch and are listed as pending in the results doc. None of them is graded.

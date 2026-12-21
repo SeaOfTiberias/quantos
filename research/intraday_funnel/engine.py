@@ -135,24 +135,34 @@ def leg_costs(p_open: float, p_close: float, short: bool) -> float:
     return lc(p_open, p_close, short, COST_DATE)
 
 
-def choose_spread(entry_px: dict[float, float], side: str, spot: float, atr: float, lot: int, half_spread: float,
+def choose_spread(entry_px: dict[float, float], side: str, spot: float, atr: float, lot: int, half_spread,
                   cap: float = W.CAP_RS) -> Optional[dict]:
-    """entry_px: strike -> traded entry price (first traded minute). The live rule on bid/ask = px -/+ half spread."""
+    """entry_px: strike -> traded entry price (first traded minute). The live rule on bid/ask = px -/+ half spread.
+    half_spread: a fraction for every strike, or a function strike -> fraction (the calibrated bucket)."""
+    hs = half_spread if callable(half_spread) else (lambda k: half_spread)
     right = "CE" if side == "long" else "PE"
-    rows = [dict(strike=k, right=right, bid=p * (1 - half_spread), ask=p * (1 + half_spread))
+    rows = [dict(strike=k, right=right, bid=p * (1 - hs(k)), ask=p * (1 + hs(k)))
             for k, p in entry_px.items() if p and p > 0]
     return W.pick_spread(rows, side, spot, atr, lot, cap)
 
 
-def spread_pnl(sp: dict, long_in: float, short_in: float, long_out: float, short_out: float, half_spread: float,
+def spread_pnl(sp: dict, long_in: float, short_in: float, long_out: float, short_out: float, half_spread,
                cost_x: float = 1.0) -> dict:
-    """Per share and per lot, net of half the bid-ask on every fill and charges (cost_x scales both)."""
-    h = half_spread * cost_x
-    li, si = long_in * (1 + h), short_in * (1 - h)
-    lo, so = long_out * (1 - h), short_out * (1 + h)
+    """Per share and per lot, net of half the bid-ask on every fill and charges (cost_x scales both).
+    half_spread: one fraction for all four fills, or (long in, short in, long out, short out)."""
+    hli, hsi, hlo, hso = (half_spread,) * 4 if not isinstance(half_spread, (tuple, list)) else half_spread
+    li, si = long_in * (1 + hli * cost_x), short_in * (1 - hsi * cost_x)
+    lo, so = long_out * (1 - hlo * cost_x), short_out * (1 + hso * cost_x)
     gross = (lo - li) - (so - si)
     charges = cost_x * (leg_costs(li, lo, False) + leg_costs(si, so, True))
     net = gross - charges
     risk = li - si
     return dict(debit=round(risk, 2), gross=round(gross, 2), charges=round(charges, 3), net=round(net, 2),
                 net_rs=round(net * sp["lot"]), risk_rs=round(risk * sp["lot"]), R=round(net / risk, 3) if risk > 0 else None)
+
+
+def single_pnl(long_in: float, long_out: float, h_in: float, h_out: float, cost_x: float = 1.0) -> dict:
+    """One bought option: R = net / the premium paid (its maximum loss)."""
+    li, lo = long_in * (1 + h_in * cost_x), long_out * (1 - h_out * cost_x)
+    net = (lo - li) - cost_x * leg_costs(li, lo, False)
+    return dict(paid=round(li, 2), net=round(net, 2), R=round(net / li, 3) if li > 0 else None)

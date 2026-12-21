@@ -1830,6 +1830,26 @@
     "date": "2026-11-27",
     "detail": "Reproduced byte for byte at f8f6498. A spot-check then found the TradingView row-pairing bug; corrected figures above, verdict unchanged. 6 random trades match NSE prices (adjusted)."
    }
+  },
+  {
+   "id": "intraday_funnel",
+   "name": "Intraday funnel on F&O stocks (daily pool, 5-minute arm and trigger)",
+   "family": "Intraday stock options",
+   "tested": null,
+   "status": "PENDING",
+   "rationale": "The live watcher's rule (core/ops/intraday_watch.py): F&O stocks with a fresh 20-day breakout on volume form the day's pool; a 5-minute bar above VWAP and the pivot on 1.3x volume arms them; the ST-RSI-R1-BB-v2 conditions trigger a debit spread capped at Rs 5,000.",
+   "test": "Confirmation round, cells long and short. Gate R1-R7: PF > 1 and Sharpe > 0.5; both halves; 2x costs; same-session timing placebo p95; beats Alpha 50; DSR > 0.95 at N 446; locked holdout 2025-01..2026-12-17. Real Breeze 1-minute option prices, bid-ask calibrated from 5 live sessions.",
+   "result": "Not run yet. Runner built 2026-12-21 (research/intraday_funnel/run.py); waits for the spread calibration (ready Thu 2026-12-24 after 13:00 IST).",
+   "why": "",
+   "metrics": {},
+   "docs": [
+    "docs/INTRADAY_FUNNEL_PREREG_2026-12-18.md",
+    "docs/INTRADAY_FUNNEL_DATA_CHECK_2026-12-18.md",
+    "docs/INTRADAY_FUNNEL_WORKED_DAYS_2026-12-18.md"
+   ],
+   "trades": null,
+   "pnl_unit": "inr",
+   "trades_note": "One debit spread per trade at that day's lot size; net rupees after half the calibrated bid-ask on every fill and 2026 charges."
   }
  ]
 }
