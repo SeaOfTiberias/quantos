@@ -168,6 +168,8 @@ def main(argv=None) -> int:
         print(ticket(i), "->", r)
         return 0 if r.ok else 1
     if a.cmd in ("spread-open", "spread-close"):
+        from core.orders import spreads as SP
+        exp = date.fromisoformat(a.expiry)
         lng = leg(argparse.Namespace(code=a.code, expiry=a.expiry, right=a.right, strike=a.long_k), "buy", a.qty)
         sht = leg(argparse.Namespace(code=a.code, expiry=a.expiry, right=a.right, strike=a.short_k), "sell", a.qty)
         ql, qs = g.quote(lng), g.quote(sht)
@@ -187,18 +189,19 @@ def main(argv=None) -> int:
             dry(g, first)
             print("SECOND", ticket(second), "(checked after the first fills)")
             return 0
-        r1 = g.work(first)
-        print("1.", ticket(first), "->", r1)
-        if not r1.ok:
-            print("Stopped: the first leg didn't fill, so the second wasn't sent.")
-            return 1
-        r2 = g.work(second)
-        print("2.", ticket(second), "->", r2)
-        if not r2.ok:
-            print("⚠️  Second leg NOT filled. Open now:",
-                  "a lone long option (max loss = its premium)" if a.cmd == "spread-open"
-                  else "the long leg only (the short was bought back)")
-        return 0 if r2.ok else 1
+        if a.cmd == "spread-open":
+            r = SP.open_spread(g, a.code, exp, a.right, a.long_k, a.short_k, a.qty, a.max_debit)
+        else:
+            r = SP.close_spread(g, a.code, exp, a.right, a.long_k, a.short_k, a.qty)
+        for n, x in enumerate(r["legs"], 1):
+            print(f"{n}. {x['leg']} leg @ {x['price']} -> "
+                  + (f"{'SENT' if x['sent'] else 'PAPER'} order_id={x['order_id']}" if x["ok"]
+                     else "REFUSED: " + "; ".join(x["reasons"])))
+        if not r["ok"]:
+            print("Stopped:", "; ".join(r.get("reasons") or []))
+            if r.get("open"):
+                print("⚠️  Open now:", r["open"])
+        return 0 if r["ok"] else 1
     if a.cmd == "oco":
         held = g.positions()
         key = (a.code.upper(), date.fromisoformat(a.expiry), "others", 0.0)

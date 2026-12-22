@@ -80,6 +80,7 @@ class Result:
     order_id:  Optional[str] = None
     reasons:   list = field(default_factory=list)
     raw:       Optional[dict] = None
+    price:     Optional[float] = None         # the limit of the order that filled (set by work)
 
     def __str__(self) -> str:
         if not self.ok:
@@ -165,6 +166,36 @@ class Gateway:
                 qty = -qty
             out[key] = out.get(key, 0) + qty
         return out
+
+    def position_rows(self) -> list[dict]:
+        """Open F&O positions with their average price: [{key, qty (signed), avg}], one per instrument."""
+        r = self.client.get_portfolio_positions() or {}
+        if r.get("Status") != 200:
+            raise RuntimeError(f"positions: {r.get('Error')}")
+        out: dict = {}
+        for row in r.get("Success") or []:
+            key = _instrument_of(row)
+            try:
+                qty = int(float(row.get("quantity") or 0))
+                avg = float(row.get("average_price") or 0)
+            except (TypeError, ValueError):
+                continue
+            if key is None or qty == 0:
+                continue
+            if str(row.get("action", "")).lower() == "sell" and qty > 0:
+                qty = -qty
+            o = out.setdefault(key, dict(key=key, qty=0, cost=0.0, signs=set()))
+            o["qty"] += qty
+            o["cost"] += avg * abs(qty)
+            o["signs"].add(qty > 0)
+        res = []
+        for o in out.values():
+            if o["qty"] == 0:
+                continue
+            n = abs(o["qty"])                     # rows on both sides: no single average (shown as unknown)
+            avg = round(o["cost"] / n, 4) if len(o["signs"]) == 1 and o["cost"] > 0 else None
+            res.append(dict(key=o["key"], qty=o["qty"], avg=avg))
+        return res
 
     def cash_holdings(self) -> dict:
         """Demat holdings on NSE -> {(code, CASH_EXPIRY, "others", 0.0): shares}."""
@@ -481,10 +512,12 @@ class Gateway:
         return (r.get("Success") or [{}])[0]
 
     def work(self, i: Intent, tries: int = 6, wait_s: float = 10.0,
-             sleep: Callable[[float], None] = time.sleep) -> Result:
+             sleep: Callable[[float], None] = time.sleep, cap: Optional[float] = None) -> Result:
         """Fill now with a marketable limit at the touch (bid to sell, ask to buy), re-priced to the
         new touch every wait_s until filled or tries run out. Never priced beyond check()'s band,
-        so a gap shows up as 'not filled', not as a fill 5% away. Used for exits and spread legs."""
+        so a gap shows up as 'not filled', not as a fill 5% away. Used for exits and spread legs.
+        `cap`: the worst limit allowed (a buy never above it, a sell never below it); a touch past
+        the cap is not chased (2026-12-22: a re-priced long leg filled 0.20 over the spread's max debit)."""
         last: Optional[Result] = None
         ex = exchange_of(i)
         for n in range(tries):
@@ -494,12 +527,21 @@ class Gateway:
                 last = Result(False, False, reasons=["no bid/ask to price the exit"])
                 sleep(wait_s)
                 continue
-            leg = Intent(**{**asdict(i), "price": round_tick(touch, i.side > 0, self.tick(i))})
+            px = round_tick(touch, i.side > 0, self.tick(i))
+            if cap is not None and ((i.side > 0 and px > cap + 1e-9) or (i.side < 0 and px < cap - 1e-9)):
+                if last and last.sent and last.order_id:
+                    self.cancel(last.order_id, ex)
+                    if str(self.status(last.order_id, ex).get("status", "")).lower() == "executed":
+                        return last
+                return Result(False, bool(last and last.sent), last.order_id if last else None,
+                              [f"the touch {touch:g} is past the cap {cap:g}: not chased"])
+            leg = Intent(**{**asdict(i), "price": px})
             if last and last.sent and last.order_id:
                 self.cancel(last.order_id, ex)
                 if str(self.status(last.order_id, ex).get("status", "")).lower() == "executed":
                     return last                    # filled between the check and the cancel
             last = self.place(leg, quote=q)        # positions re-read: an exit can't exceed what's held
+            last.price = leg.price
             if not last.ok:
                 return last
             if not self.live:

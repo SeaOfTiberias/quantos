@@ -163,3 +163,74 @@ def test_route_kill_on_blocks_release(routes):
         rr.release(t["id"], rr.ReleaseBody(code="123456"))
     assert e.value.status_code == 409
     assert rr.list_tickets()["mode"] == "off"
+
+
+# ─── closing a position from the page (user 2026-12-22) ─────────────────────
+
+def _close_routes(monkeypatch, tmp_path, live_cfg=False):
+    from core.orders.gateway import Gateway as G
+    from tests.unit.test_qorder import OptBreeze
+    b = OptBreeze(fill_after=1, positions=[
+        {"stock_code": "INDHOT", "action": "Buy", "quantity": "1000", "product_type": "Options", "average_price": "13.0",
+         "expiry_date": "23-Nov-2026", "right": "Call", "strike_price": "820"},
+        {"stock_code": "INDHOT", "action": "Sell", "quantity": "1000", "product_type": "Options", "average_price": "5.0",
+         "expiry_date": "23-Nov-2026", "right": "Call", "strike_price": "860"}])
+
+    def make(live):
+        g = G(b, live=live, journal=tmp_path / "orders.jsonl", kill_switch=tmp_path / "ORDERS_OFF",
+              clock=lambda: MON, fo_master=tmp_path / "no_master.csv")
+        g._lots["INDHOT"] = 1000
+        return g
+    v, s, clock = _verifier(tmp_path)
+    monkeypatch.setattr(rr, "verifier", v)
+    monkeypatch.setattr(rr, "KILL_SWITCH", tmp_path / "ORDERS_OFF")
+    monkeypatch.setattr(rr, "JOBS_PATH", tmp_path / "close_jobs.json")
+    monkeypatch.setattr(rr, "make_gateway", make)
+    monkeypatch.setattr(rr, "orders_cfg", lambda: {"live": True, "release_page": "live"} if live_cfg else {})
+    monkeypatch.setattr(rr, "_spawn", lambda fn: fn())                 # run the close inline
+    import core.orders.gateway as gm
+    monkeypatch.setattr(gm.time, "sleep", lambda s: None)
+    return b, (lambda: code_at(s, int(clock[0] // 30))), clock
+
+
+def test_route_positions_pairs_the_spread_with_its_close_value(monkeypatch, tmp_path):
+    b, _, _ = _close_routes(monkeypatch, tmp_path)
+    d = rr.positions()
+    assert d["mode"] == "paper" and len(d["positions"]) == 1
+    p = d["positions"][0]
+    assert p["kind"] == "spread" and p["id"] == "INDHOT|2026-11-23|call|820|860|1000"
+    # long bid 12.9 - short ask 5.5 = 7.4 a share; cost 13.0 - 5.0 = 8.0; x1000
+    assert p["close"] == dict(per_share=7.4, cost_per_share=8.0, value=7400.0, pnl=-600.0)
+    assert b.calls == []
+
+
+def test_route_close_paper_needs_code_and_sends_nothing(monkeypatch, tmp_path):
+    b, code, _ = _close_routes(monkeypatch, tmp_path)
+    with pytest.raises(HTTPException) as e:
+        rr.close(rr.CloseBody(id="INDHOT|2026-11-23|call|820|860|1000", code="000000"))
+    assert e.value.status_code == 403
+    j = rr.close(rr.CloseBody(id="INDHOT|2026-11-23|call|820|860|1000", code=code()))
+    j = rr.close_job(j["id"])
+    assert j["mode"] == "paper" and j["status"] == "done"
+    assert [x["leg"] for x in j["result"]["legs"]] == ["short", "long"]
+    assert b.calls == []
+
+
+def test_route_close_live_buys_back_short_first(monkeypatch, tmp_path):
+    b, code, _ = _close_routes(monkeypatch, tmp_path, live_cfg=True)
+    j = rr.close(rr.CloseBody(id="INDHOT|2026-11-23|call|820|860|1000", code=code()))
+    assert rr.close_job(j["id"])["status"] == "done"
+    places = [c[1] for c in b.calls if c[0] == "place"]
+    assert [(p["action"], p["strike_price"]) for p in places] == [("buy", "860"), ("sell", "820")]
+
+
+def test_route_close_refuses_changed_position_and_kill_switch(monkeypatch, tmp_path):
+    b, code, clock = _close_routes(monkeypatch, tmp_path, live_cfg=True)
+    with pytest.raises(HTTPException) as e:
+        rr.close(rr.CloseBody(id="INDHOT|2026-11-23|call|820|860|2000", code=code()))
+    assert e.value.status_code == 409 and b.calls == []
+    (tmp_path / "ORDERS_OFF").write_text("")
+    clock[0] += 30
+    with pytest.raises(HTTPException) as e:
+        rr.close(rr.CloseBody(id="INDHOT|2026-11-23|call|820|860|1000", code=code()))
+    assert e.value.status_code == 409 and b.calls == []

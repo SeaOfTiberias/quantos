@@ -11,22 +11,34 @@ POST /release/{id}/release    {code, qty_scale?}: a 6-digit code from the user's
 POST /release/{id}/reject     drop a pending ticket
 POST /release/kill            turn the kill switch ON (stops every new order). Turning it OFF
                               stays a deliberate step: scripts/enable-orders.ps1 from the PC.
+GET  /release/positions       open option positions at the broker, paired into spreads, with what
+                              closing gets at the touch and the P&L against the average prices
+POST /release/close           {id, code}: the user closes one position (user 2026-12-22: the broker
+                              app has no clean spread close). A 6-digit code, then core/orders/spreads
+                              runs it in the background (short leg bought back first); poll
+GET  /release/close/{job}     for its result. One close at a time.
 
 Paper first: the page sends live only when BOTH `orders.live: true` and
 `orders.release_page: live` are in agent/config.yaml; anything else journals paper orders.
-Exits are not here: the position manager places them. The /release prefix must be in the VM's
+Rule-driven exits stay with the position manager; a close here is the user's own decision, released
+with a code like an entry, through the same gateway checks and journal. The /release prefix must be in the VM's
 nginx allowlist (deploy/nginx/quantos-locations.conf); the cockpit's basic auth covers it.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import threading
+import uuid
+from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from core.orders import spreads as SP
 from core.orders import tickets as tk
 from core.orders.gateway import KILL_SWITCH, JOURNAL
 from core.orders.totp import Verifier
@@ -137,3 +149,111 @@ def kill_on():
     KILL_SWITCH.parent.mkdir(parents=True, exist_ok=True)
     KILL_SWITCH.write_text("on from the release page\n")
     return dict(kill_switch=True)
+
+
+# ─── closing a position (user 2026-12-22) ────────────────────────────────────
+
+JOBS_PATH = Path.home() / ".quantos" / "close_jobs.json"
+_jobs_lock = threading.Lock()
+
+
+def _jobs() -> dict:
+    try:
+        return json.loads(JOBS_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_job(j: dict) -> None:
+    with _jobs_lock:
+        d = _jobs()
+        d[j["id"]] = j
+        d = dict(sorted(d.items(), key=lambda kv: kv[1]["created"])[-50:])
+        JOBS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        tmp = JOBS_PATH.with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, indent=1, default=str), encoding="utf-8")
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+        os.replace(tmp, JOBS_PATH)
+
+
+def _spawn(fn) -> None:
+    """Run the close off the request thread (two worked legs can take a minute); patched in tests."""
+    threading.Thread(target=fn, daemon=True).start()
+
+
+def _quotes(g, o: dict) -> dict:
+    strikes = [o["long_k"], o["short_k"]] if o["kind"] == "spread" else [o["strike"]]
+    out = {}
+    for k in strikes:
+        try:
+            q = g.quote(SP.option_leg(o["code"], date.fromisoformat(o["expiry"]), o["right"], k, "buy", 1))
+            out[float(k)] = dict(bid=q.get("bid"), ask=q.get("ask"))
+        except Exception:
+            out[float(k)] = {}
+    return out
+
+
+@router.get("/positions")
+def positions():
+    m = mode()
+    try:
+        g = make_gateway(live=False)              # reads only
+        groups = SP.group_positions(g.position_rows())
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"couldn't read positions from ICICI: {str(e)[:120]}")
+    for o in groups:
+        q = _quotes(g, o)
+        o["quotes"] = {f"{k:g}": v for k, v in q.items()}
+        o["close"] = SP.close_value(o, q)
+    running = [j for j in _jobs().values() if j["status"] == "running"]
+    return dict(mode=m, codes_ready=verifier.configured(), positions=groups, running=running[-1] if running else None)
+
+
+class CloseBody(BaseModel):
+    id: str
+    code: str = Field(..., min_length=6, max_length=6)
+
+
+@router.post("/close")
+def close(body: CloseBody):
+    m = mode()
+    if m == "off":
+        raise HTTPException(status_code=409, detail="the kill switch is on: no orders")
+    if any(j["status"] == "running" for j in _jobs().values()):
+        raise HTTPException(status_code=409, detail="a close is already running: wait for it")
+    bad = verifier.check(body.code)
+    if bad:
+        raise HTTPException(status_code=403, detail=bad)
+    g = make_gateway(live=(m == "live"))
+    o = next((x for x in SP.group_positions(g.position_rows()) if x["id"] == body.id), None)
+    if o is None:
+        raise HTTPException(status_code=409, detail="that position has changed or is closed: reload")
+    j = dict(id=uuid.uuid4().hex[:10], created=datetime.now(tk.IST).isoformat(timespec="seconds"),
+             position=body.id, mode=m, status="running", result=None)
+    _save_job(j)
+    exp = date.fromisoformat(o["expiry"])
+
+    def run():
+        try:
+            if o["kind"] == "spread":
+                r = SP.close_spread(g, o["code"], exp, o["right"], o["long_k"], o["short_k"], o["qty"])
+            else:
+                r = SP.close_single(g, o["code"], exp, o["right"], o["strike"], o["qty"])
+            j.update(status="done" if r["ok"] else "stopped", result=r)
+        except Exception as e:                                         # noqa: BLE001
+            j.update(status="error", result=dict(ok=False, reasons=[f"{type(e).__name__}: {str(e)[:160]}"]))
+        j["finished"] = datetime.now(tk.IST).isoformat(timespec="seconds")
+        _save_job(j)
+    _spawn(run)
+    return j
+
+
+@router.get("/close/{jid}")
+def close_job(jid: str):
+    j = _jobs().get(jid)
+    if j is None:
+        raise HTTPException(status_code=404, detail="no such close")
+    return j

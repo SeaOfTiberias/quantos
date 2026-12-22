@@ -147,5 +147,13 @@ details.q-det summary::-webkit-details-marker { display: none; }
   .q-head-right { text-align: left !important; }
   .q-big { font-size: 24px; }
   .q-card { padding: 14px; }
+  .q-h1 { font-size: 20px; }
+  .q-btn { font-size: 15px; padding: 11px 16px; min-height: 44px; }
+  .q-input { font-size: 16px; padding: 10px 12px; min-height: 44px; }
+  .q-act > * { flex: 1 1 140px; }
+  .q-table { font-size: 12px; }
+  .q-table th, .q-table td { padding: 7px 8px; }
+  .q-banner { padding: 10px 12px; }
+  .q-nav a { padding: 8px 12px; }
 }
 `;
