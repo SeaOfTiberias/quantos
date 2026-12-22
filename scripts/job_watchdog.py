@@ -12,6 +12,9 @@ also makes one live Fyers call (get_profile) and one live ICICI Direct call (tod
 session, get_funds) and alerts TOKEN when either fails; only error codes and messages are kept,
 never profile, funds or account data.
 
+Every run also reads memory (/proc only): MEMORY when swap in use passes 700 MB or the cloud API /
+agent pass their own alarm (core/ops/watchdog.py, user 2026-12-22).
+
     .venv/bin/python scripts/job_watchdog.py              # check, send
     .venv/bin/python scripts/job_watchdog.py --dry-run    # print, send nothing, keep no state
 """
@@ -98,6 +101,22 @@ def gather(now: datetime) -> list[wd.Unit]:
     return units
 
 
+def memory_now() -> tuple[dict, dict]:
+    """(/proc/meminfo in MB, {always-on service: resident + swapped MB or None})."""
+    try:
+        mi = wd.parse_meminfo(Path("/proc/meminfo").read_text())
+    except OSError:
+        mi = {}
+    procs = {}
+    for svc in wd.ALWAYS_ON:
+        pid = show(svc, ["MainPID"]).get("MainPID", "0")
+        try:
+            procs[svc] = wd.proc_mb(Path(f"/proc/{int(pid)}/status").read_text()) if int(pid) > 0 else None
+        except (OSError, ValueError):
+            procs[svc] = None
+    return mi, procs
+
+
 def _with_timeout(fn, name: str, timeout_s: float) -> Optional[str]:
     """fn() -> None or a reason, run in a daemon thread so a hung socket can't hold the watchdog."""
     box: dict = {}
@@ -158,6 +177,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     units = gather(now)
     cal, notes = wd.safe_calendar(is_trading_day)
     faults = wd.check(units, now, cal) + notes
+    faults += wd.memory_faults(*memory_now())
     if wd.in_token_window(now, cal):
         faults += wd.token_faults(probe_fyers(), now, cal, "fyers")
         faults += wd.token_faults(probe_icici(), now, cal, "icici")

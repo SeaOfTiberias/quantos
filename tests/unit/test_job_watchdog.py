@@ -167,3 +167,35 @@ def test_breeze_reason_reads_only_status_and_error():
     assert r == "status 401: Session key is expired" and "12345" not in r
     assert wd.breeze_reason(None) == "no response from ICICI"
     assert "no error message" in wd.breeze_reason({"Status": 500})
+
+
+# ─── memory alarm (user 2026-12-22) ──────────────────────────────────────────
+
+MEMINFO = "MemTotal:  979000 kB\nMemAvailable: 393216 kB\nSwapTotal: 2097148 kB\nSwapFree: {free} kB\n"
+STATUS = "Name:\tuvicorn\nVmRSS:\t {rss} kB\nVmSwap:\t {swap} kB\n"
+
+
+def test_meminfo_and_process_memory_parse():
+    mi = wd.parse_meminfo(MEMINFO.format(free=1772544))
+    assert mi["SwapTotal"] - mi["SwapFree"] == 316 and mi["MemAvailable"] == 384
+    assert wd.proc_mb(STATUS.format(rss=219750, swap=0)) == 214
+    assert wd.proc_mb("Name:\tkthreadd\n") is None                          # kernel thread: nothing to read
+
+
+def test_the_2026_12_22_evening_raises_memory_faults():
+    mi = wd.parse_meminfo(MEMINFO.format(free=2097148 - 1048576))           # 1,024 MB swap in use
+    procs = {"quantos-cloud-api.service": wd.proc_mb(STATUS.format(rss=266240, swap=450000)),
+             "quantos-agent.service": 70}
+    fs = wd.memory_faults(mi, procs)
+    assert {(f.kind, f.unit) for f in fs} == {("MEMORY", "vm-memory"), ("MEMORY", "quantos-cloud-api.service")}
+    vm = next(f for f in fs if f.unit == "vm-memory")
+    assert "1024 MB" in vm.detail and vm.detail.index("cloud-api") < vm.detail.index("agent")
+    assert "restart quantos-cloud-api" in wd.fix_hint(next(f for f in fs if f.unit != "vm-memory"))
+
+
+def test_a_clean_restart_is_quiet_and_clears():
+    mi = wd.parse_meminfo(MEMINFO.format(free=1772544))
+    assert wd.memory_faults(mi, {"quantos-cloud-api.service": 214, "quantos-agent.service": None}) == []
+    msgs, st = wd.notify([wd.Fault("vm-memory", "MEMORY", "x")], {}, date(2026, 12, 22))
+    msgs2, _ = wd.notify([], st, date(2026, 12, 22))
+    assert msgs[0].startswith("🐕 MEMORY vm-memory") and msgs2 == ["✅ cleared MEMORY vm-memory"]

@@ -244,6 +244,53 @@ def safe_calendar(fn: Callable[[date], bool]) -> tuple[Callable[[date], bool], l
     return day, notes
 
 
+# ─── memory (user 2026-12-22: the API piled up Breeze clients, the 1 GB VM swapped and a
+#     release stalled for minutes; the alarm makes that visible before an order waits on it) ──
+
+SWAP_ALARM_MB = 700                    # of 2 GB swap; 316 MB after a clean restart, 1,024 MB when it stalled
+PROC_ALARM_MB = {"quantos-cloud-api.service": 400,   # 214 MB with one Breeze client
+                 "quantos-agent.service": 300}       # ~70 MB
+
+
+def parse_meminfo(text: str) -> dict:
+    """/proc/meminfo -> {field: MB}."""
+    out = {}
+    for ln in text.splitlines():
+        k, _, v = ln.partition(":")
+        parts = v.split()
+        if parts and parts[0].isdigit():
+            out[k.strip()] = int(parts[0]) // 1024
+    return out
+
+
+def proc_mb(status_text: str) -> Optional[int]:
+    """/proc/<pid>/status -> resident + swapped MB (None when neither line is there)."""
+    kb, seen = 0, False
+    for ln in status_text.splitlines():
+        if ln.startswith(("VmRSS:", "VmSwap:")):
+            kb += int(ln.split()[1])
+            seen = True
+    return kb // 1024 if seen else None
+
+
+def memory_faults(meminfo: dict, procs: dict) -> list[Fault]:
+    """meminfo: parse_meminfo output; procs: {service: MB or None}. A MEMORY fault when swap in
+    use passes SWAP_ALARM_MB, or a service passes its PROC_ALARM_MB."""
+    out = []
+    used = meminfo.get("SwapTotal", 0) - meminfo.get("SwapFree", 0)
+    big = ", ".join(f"{u.replace('quantos-', '').replace('.service', '')} {mb} MB"
+                    for u, mb in sorted(procs.items(), key=lambda kv: -(kv[1] or 0)) if mb)
+    if used > SWAP_ALARM_MB:
+        out.append(Fault("vm-memory", "MEMORY",
+                         f"swap {used} MB in use (alarm {SWAP_ALARM_MB}), {meminfo.get('MemAvailable', 0)} MB "
+                         f"memory free; {big or 'no QuantOS service read'}"))
+    for unit, mb in procs.items():
+        lim = PROC_ALARM_MB.get(unit)
+        if mb is not None and lim and mb > lim:
+            out.append(Fault(unit, "MEMORY", f"{mb} MB resident + swapped (alarm {lim})"))
+    return out
+
+
 def fix_hint(f: Fault) -> str:
     if f.kind == "CALENDAR":
         return ("add the next year's NSE holiday list to core/reference/data/nse_holidays.txt, or run "
@@ -253,6 +300,12 @@ def fix_hint(f: Fault) -> str:
                 "position manager can't place or manage exits")
     if f.kind == "TOKEN":
         return "refresh the Fyers token (cockpit button); Fyers jobs that already failed today do not re-run by themselves"
+    if f.kind == "MEMORY" and f.unit == "vm-memory":
+        return ("ps -eo rss,etime,cmd --sort=-rss | head; restart the biggest QuantOS service outside "
+                "09:15-15:30 IST (in market hours only if orders or exits are stuck)")
+    if f.kind == "MEMORY":
+        return (f"sudo systemctl restart {f.unit} outside 09:15-15:30 IST (in market hours only if orders "
+                "or exits are stuck)")
     if f.kind == "STUCK":
         return f"sudo systemctl stop {f.unit}  (the timer starts a fresh run)"
     if f.kind in ("FAILED", "NO_OUTPUT"):
