@@ -64,11 +64,30 @@ def mode(cfg: Optional[dict] = None) -> str:
     return "live" if cfg.get("live") and cfg.get("release_page") == "live" else "paper"
 
 
+_breeze = {"token": None, "client": None}
+_breeze_lock = threading.Lock()
+
+
+def breeze_client():
+    """One Breeze client per session token, reused across requests (user 2026-12-22: each new
+    client re-downloads ICICI's SecurityMaster.zip; when ICICI's server resets those downloads,
+    every page poll hung for minutes and the phone gave up with "Load failed"). A new token
+    (the morning login) builds a new client; one builder at a time."""
+    from agent.auth import breeze_auth
+    rec = breeze_auth.load_session() or {}
+    if not breeze_auth.session_is_today(rec):
+        return breeze_auth.connect()                  # raises the usual "log in from the cockpit"
+    tok = rec.get("session_token")
+    with _breeze_lock:
+        if _breeze["client"] is None or _breeze["token"] != tok:
+            _breeze.update(client=breeze_auth.connect(), token=tok)
+        return _breeze["client"]
+
+
 def make_gateway(live: bool):
     """The same gateway qorder uses; patched in tests."""
-    from agent.auth import breeze_auth
     from core.orders.gateway import Gateway, limits_from
-    return Gateway(breeze_auth.connect(), account=ACCOUNT, live=live, limits=limits_from(orders_cfg()))
+    return Gateway(breeze_client(), account=ACCOUNT, live=live, limits=limits_from(orders_cfg()))
 
 
 store = tk.Store()

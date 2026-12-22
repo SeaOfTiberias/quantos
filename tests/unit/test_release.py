@@ -326,3 +326,17 @@ def test_route_close_refuses_changed_position_and_kill_switch(monkeypatch, tmp_p
     with pytest.raises(HTTPException) as e:
         rr.close(rr.CloseBody(id="INDHOT|2026-11-23|call|820|860|1000", code=code()))
     assert e.value.status_code == 409 and b.calls == []
+
+
+def test_breeze_client_reused_until_the_token_changes(monkeypatch):
+    from agent.auth import breeze_auth
+    rec = {"session_token": "T1"}
+    made = []
+    monkeypatch.setattr(breeze_auth, "load_session", lambda *a, **k: dict(rec))
+    monkeypatch.setattr(breeze_auth, "session_is_today", lambda r: True)
+    monkeypatch.setattr(breeze_auth, "connect", lambda: made.append(1) or object())
+    monkeypatch.setattr(rr, "_breeze", {"token": None, "client": None})
+    a, b = rr.breeze_client(), rr.breeze_client()
+    assert a is b and len(made) == 1                     # no new login (and SecurityMaster download) per poll
+    rec["session_token"] = "T2"
+    assert rr.breeze_client() is not a and len(made) == 2
