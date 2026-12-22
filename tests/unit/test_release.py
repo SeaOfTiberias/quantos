@@ -83,7 +83,7 @@ def test_draft_refuses_exit_legs(tmp_path):
 def test_release_paper_journals_and_sends_nothing(tmp_path):
     st, g = store(tmp_path), gw(tmp_path, live=False)
     t = st.draft([leg()], symbol="INDHOTEL", why="sweep reclaim", strategy="call-plan", ref_price=782,
-                 valid_until=MON + timedelta(hours=1), stop=770.0)
+                 valid_until=MON + timedelta(hours=1), stop=778.0)                    # Rs 4,000: inside the cap
     out = st.release(t["id"], g, price=782.0)
     assert out["status"] == "released" and out["paper"] and out["results"][0]["order_id"] == "paper"
     assert g.client.calls == []                                                         # nothing reached Breeze
@@ -106,7 +106,7 @@ def test_stale_by_time_and_by_move(tmp_path):
 def test_quantity_only_down_in_whole_lots(tmp_path):
     st, g = store(tmp_path), gw(tmp_path)
     t = st.draft([leg(qty=3000)], symbol="INDHOTEL", why="x", strategy="t", ref_price=782,
-                 valid_until=MON + timedelta(hours=1))
+                 valid_until=MON + timedelta(hours=1), stop=781.0)
     with pytest.raises(ValueError, match="lowered"):
         st.release(t["id"], g, qty_scale=1.5)
     out = st.release(t["id"], g, qty_scale=0.5)
@@ -116,9 +116,101 @@ def test_quantity_only_down_in_whole_lots(tmp_path):
 def test_refused_leg_marks_ticket_refused(tmp_path):
     st, g = store(tmp_path), gw(tmp_path)
     (tmp_path / "ORDERS_OFF").write_text("on")
-    t = st.draft([leg()], symbol="INDHOTEL", why="x", strategy="t", ref_price=782, valid_until=MON + timedelta(hours=1))
+    t = st.draft([leg()], symbol="INDHOTEL", why="x", strategy="t", ref_price=782, valid_until=MON + timedelta(hours=1),
+                 stop=778.0)
     out = st.release(t["id"], g)
     assert out["status"] == "refused" and out["results"][0]["reasons"]
+
+
+# ─── the per-trade loss cap and spread tickets (user 2026-12-22, after the phone test) ──
+
+def test_ticket_over_the_loss_cap_is_refused_and_stays_pending(tmp_path):
+    st, g = store(tmp_path), gw(tmp_path)
+    t = st.draft([leg()], symbol="INDHOTEL", why="x", strategy="t", ref_price=782,
+                 valid_until=MON + timedelta(hours=1), stop=770.0)                    # Rs 12,000 at risk
+    with pytest.raises(ValueError, match="over the Rs 5,000"):
+        st.release(t["id"], g, price=782.0)
+    assert st.get(t["id"])["status"] == "pending" and g.client.calls == []
+    assert not (tmp_path / "orders.jsonl").exists()                                  # nothing journalled
+
+
+def test_cut_quantity_passes_the_cap(tmp_path):
+    st, g = store(tmp_path), gw(tmp_path)
+    t = st.draft([leg(qty=3000)], symbol="INDHOTEL", why="x", strategy="t", ref_price=782,
+                 valid_until=MON + timedelta(hours=1), stop=779.0)                    # 3 lots: Rs 9,000
+    with pytest.raises(ValueError, match="over"):
+        st.release(t["id"], g)
+    out = st.release(t["id"], g, qty_scale=0.5)                                      # 1 lot: Rs 3,000
+    assert out["status"] == "released" and out["max_loss_sent"] == 3000.0
+
+
+def test_fno_ticket_with_unknown_max_loss_is_refused(tmp_path):
+    st, g = store(tmp_path), gw(tmp_path)
+    t = st.draft([leg()], symbol="INDHOTEL", why="x", strategy="t", ref_price=782,
+                 valid_until=MON + timedelta(hours=1))                                # futures, no stop
+    with pytest.raises(ValueError, match="unknown"):
+        st.release(t["id"], g)
+
+
+def test_the_2026_12_22_phone_ticket_would_be_refused():
+    lng = Intent(account="icici-spouse", product="options", code="WAAENE", expiry=date(2026, 12, 29), action="buy",
+                 qty=175, price=45.15, purpose="entry", right="put", strike=1920.0)
+    sht = Intent(account="icici-spouse", product="options", code="WAAENE", expiry=date(2026, 12, 29), action="sell",
+                 qty=175, price=11.15, purpose="entry", right="put", strike=1820.0)
+    assert tk.max_loss([lng, sht], None) == 5950.0
+    assert "over the Rs 5,000" in tk.cap_reason([lng, sht], None)
+    assert tk.debit_spread([lng, sht]) == (lng, sht)
+    assert tk.debit_spread([lng]) is None
+
+
+def _spread_ticket(st, long_px=13.1, short_px=5.3, qty=500):
+    from tests.unit.test_qorder import OptBreeze  # noqa: F401  (strikes 820/860 are quoted there)
+    legs = [Intent(account="icici-spouse", product="options", code="INDHOT", expiry=EXP, action="buy", qty=qty,
+                   price=long_px, purpose="entry", right="call", strike=820.0),
+            Intent(account="icici-spouse", product="options", code="INDHOT", expiry=EXP, action="sell", qty=qty,
+                   price=short_px, purpose="entry", right="call", strike=860.0)]
+    return st.draft(legs, symbol="INDHOTEL", why="x", strategy="t", ref_price=long_px,
+                    valid_until=MON + timedelta(hours=1))
+
+
+def _opt_gw(tmp_path, live):
+    from tests.unit.test_qorder import OptBreeze
+    g = Gateway(OptBreeze(fill_after=1), live=live, journal=tmp_path / "orders.jsonl",
+                kill_switch=tmp_path / "ORDERS_OFF", clock=lambda: MON, fo_master=tmp_path / "no_master.csv")
+    g._lots["INDHOT"] = 500
+    return g
+
+
+NOSLEEP = dict(sleep=lambda s: None, wait_s=2, tries=3)
+
+
+def test_spread_ticket_goes_through_open_spread_long_first(tmp_path):
+    st, g = store(tmp_path), _opt_gw(tmp_path, live=True)
+    t = _spread_ticket(st)                                                            # debit 7.80 x 500 = 3,900
+    out = st.release(t["id"], g, spread_kw=NOSLEEP)
+    assert out["status"] == "released" and out["spread"]["max_debit"] == 7.8
+    places = [c[1] for c in g.client.calls if c[0] == "place"]
+    assert [(p["action"], p["strike_price"]) for p in places] == [("buy", "820"), ("sell", "860")]
+    assert [r["leg"]["strike"] for r in out["results"]] == [820.0, 860.0]
+
+
+def test_spread_ticket_refused_when_the_debit_has_run(tmp_path):
+    st, g = store(tmp_path), _opt_gw(tmp_path, live=True)
+    t = _spread_ticket(st, long_px=13.1, short_px=5.6)                               # drafted debit 7.50 < quoted 7.80
+    out = st.release(t["id"], g, spread_kw=NOSLEEP)
+    assert out["status"] == "refused" and out["spread"]["stage"] == "quote"
+    assert "over the max" in out["spread"]["reasons"][0] and g.client.calls == []     # nothing sent
+
+
+def test_spread_ticket_runs_in_the_background_and_paper_sends_nothing(tmp_path):
+    st, g = store(tmp_path), _opt_gw(tmp_path, live=False)
+    t = _spread_ticket(st)
+    jobs = []
+    out = st.release(t["id"], g, background=jobs.append, spread_kw=NOSLEEP)
+    assert out["status"] == "releasing" and st.get(t["id"])["status"] == "releasing"
+    done = jobs[0]()
+    assert done["status"] == "released" and done["paper"] and st.get(t["id"])["status"] == "released"
+    assert [c for c in g.client.calls if c[0] == "place"] == []
 
 
 # ─── routes ──────────────────────────────────────────────────────────────────
@@ -147,7 +239,7 @@ def test_mode_is_paper_unless_both_flags(monkeypatch, tmp_path):
 def test_route_release_needs_the_code(routes, monkeypatch):
     monkeypatch.setattr(rr, "orders_cfg", lambda: {"live": True})                     # page not switched live
     t = rr.store.draft([leg()], symbol="INDHOTEL", why="x", strategy="t", ref_price=782,
-                       valid_until=MON + timedelta(hours=1))
+                       valid_until=MON + timedelta(hours=1), stop=778.0)
     with pytest.raises(HTTPException) as e:
         rr.release(t["id"], rr.ReleaseBody(code="000000" if code_at(routes["s"], 33333) != "000000" else "111111"))
     assert e.value.status_code == 403 and routes["made"] == []                        # no gateway on a bad code

@@ -127,7 +127,7 @@ def release(tid: str, body: ReleaseBody):
     except Exception:
         price = None                      # the gateway's own checks still need a fresh quote
     try:
-        return store.release(tid, g, qty_scale=body.qty_scale, price=price)
+        return store.release(tid, g, qty_scale=body.qty_scale, price=price, background=_spawn)
     except KeyError:
         raise HTTPException(status_code=404, detail="no such ticket")
     except ValueError as e:

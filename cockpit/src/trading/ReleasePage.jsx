@@ -68,11 +68,20 @@ function Ticket({ t, mode, onDone }) {
         <div style={{ marginTop: 10, fontSize: 12.5 }}>
           {t.results.map((r, k) => (
             <div key={k} className="q-num" style={{ color: r.ok ? T.green : T.red }}>
-              {legText(r.leg)} → {r.ok ? (r.sent ? `sent, order ${r.order_id}` : "paper") : `refused: ${(r.reasons || []).join("; ")}`}
+              {legText(r.leg)} → {r.ok ? (r.sent ? `sent, order ${r.order_id}${r.price != null ? ` @ ${px(r.price)}` : ""}` : "paper") : `refused: ${(r.reasons || []).join("; ")}`}
             </div>
           ))}
         </div>
       )}
+      {t.status === "releasing" && <div className="q-banner amber" style={{ marginTop: 10 }}>Working the legs (long first, capped at the drafted debit)…</div>}
+      {t.spread && t.status !== "releasing" && (
+        <div className="q-faint" style={{ marginTop: 6, fontSize: 12.5 }}>
+          spread: max debit <span className="q-num">{px(t.spread.max_debit)}</span>
+          {t.spread.debit_quote != null && <> · quoted <span className="q-num">{px(t.spread.debit_quote)}</span></>}
+          {t.spread.reasons?.length > 0 && <> · {t.spread.reasons.join("; ")}</>}
+        </div>
+      )}
+      {t.spread?.open && <div className="q-banner red" style={{ marginTop: 10 }}>Half open: {t.spread.open}</div>}
       {pending && mode !== "off" && (
         <div className="q-row q-act" style={{ marginTop: 14 }}>
           <select className="q-input" value={scale} onChange={e => setScale(Number(e.target.value))} title="Quantity can only go down">
@@ -196,7 +205,8 @@ export default function ReleasePage() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   const load = () => getJson("/release").then(x => (x ? (setD(x), setErr("")) : setErr("Couldn't load tickets. The API may be restarting.")));
-  useEffect(() => { load(); const id = setInterval(load, 30000); return () => clearInterval(id); }, []);
+  const working = (d?.tickets || []).some(t => t.status === "releasing");
+  useEffect(() => { load(); const id = setInterval(load, working ? 3000 : 30000); return () => clearInterval(id); }, [working]);
   const kill = async () => {
     if (!window.confirm("Turn the kill switch ON? Every new order stops. Turning it off again is done with enable-orders.ps1.")) return;
     try { await postJson("/release/kill"); load(); } catch (e) { setErr(String(e.message || e)); }

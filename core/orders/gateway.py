@@ -333,6 +333,22 @@ class Gateway:
             return []
         return [r for r in recs if r.get("day") == today]
 
+    def _with_paper_fills(self, held: dict) -> dict:
+        """A paper gateway adds its own F&O paper orders of today to the broker's positions, so a
+        paper spread's short leg sees the paper long that covers it (user 2026-12-22: the phone test
+        of a spread ticket). Live gateways never see this: only real positions count there."""
+        out = dict(held)
+        for r in self._today():
+            it = r.get("intent") or {}
+            if r.get("kind") != "place" or r.get("order_id") != "paper" or it.get("product") not in ("options", "futures"):
+                continue
+            try:
+                key = (it["code"], date.fromisoformat(str(it["expiry"])[:10]), it["right"], float(it["strike"]))
+                out[key] = out.get(key, 0) + int(it["qty"]) * (1 if it["action"] == "buy" else -1)
+            except (KeyError, ValueError, TypeError):
+                continue
+        return out
+
     @staticmethod
     def _is_cash(rec: dict) -> bool:
         return (rec.get("intent") or {}).get("product") == "cash"
@@ -366,6 +382,8 @@ class Gateway:
                            kill_switch=self.kill_switch.exists(), orders_today=self.orders_today(),
                            tick=self.tick(i), cash_orders_today=n, cash_bought_today=bought)
         held = positions if positions is not None else self.positions()
+        if positions is None and not self.live:
+            held = self._with_paper_fills(held)
         lot = self.lot(i.code, i.expiry)
         whole = abs(held.get(i.instrument, 0))
         if i.purpose != "entry" and (lot <= 0 or (whole and i.qty == whole)):
