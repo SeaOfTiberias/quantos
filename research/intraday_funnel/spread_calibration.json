@@ -1,0 +1,56 @@
+{
+ "buckets": {
+  "ITM": {
+   "n": 4311,
+   "p50": 0.04625,
+   "p75": 0.14787,
+   "source": "bucket"
+  },
+  "0-0.25": {
+   "n": 270,
+   "p50": 0.01642,
+   "p75": 0.02671,
+   "source": "bucket"
+  },
+  "0.25-0.5": {
+   "n": 269,
+   "p50": 0.01806,
+   "p75": 0.02673,
+   "source": "bucket"
+  },
+  "0.5-1.0": {
+   "n": 538,
+   "p50": 0.02312,
+   "p75": 0.0384,
+   "source": "bucket"
+  },
+  "1.0-1.5": {
+   "n": 518,
+   "p50": 0.03077,
+   "p75": 0.05381,
+   "source": "bucket"
+  },
+  ">1.5": {
+   "n": 2644,
+   "p50": 0.08219,
+   "p75": 0.25,
+   "source": "bucket"
+  }
+ },
+ "p75_all": 0.14322,
+ "n_rows": 9600,
+ "n_quotes": 8550,
+ "n_no_quote": 1050,
+ "n_bad": 0,
+ "frozen_at": "2026-12-24T14:36:02",
+ "samples_sha256": "14238539f63f6f8a5d3671dfd2f08c462ed90fb9e579042a5f6a1c35c465d2bf",
+ "sessions": [
+  "2026-12-18",
+  "2026-12-21",
+  "2026-12-22",
+  "2026-12-23",
+  "2026-12-24"
+ ],
+ "full_sessions": 4,
+ "definition": "(fixed 2026-12-21, before the calibration was run and before any P&L):\n  spread %     (ask - bid) / mid, mid = (ask + bid) / 2; rows with bid <= 0, ask <= 0 or ask < bid are not quotes\n               and are counted, not used\n  moneyness    how far the strike is out of the money for its own right, in ATRs of the stock:\n               CE (K - spot) / ATR, PE (spot - K) / ATR; negative = in the money\n  buckets      ITM (< 0) | 0-0.25 | 0.25-0.5 | 0.5-1.0 | 1.0-1.5 | > 1.5 ATR OTM\n  value        the p75 spread % of each bucket; a bucket with fewer than MIN_ROWS quotes takes the p75 of all quotes\n  a fill       pays half of its bucket's p75 (the engine's half_spread), at the leg's moneyness at that moment"
+}
