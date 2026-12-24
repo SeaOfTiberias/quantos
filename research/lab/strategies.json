@@ -5,14 +5,22 @@
    "id": "intraday_funnel",
    "name": "Intraday funnel on F&O stocks (daily pool, 5-minute arm and trigger)",
    "family": "Intraday stock options",
-   "tested": "2026-12-21",
-   "status": "PENDING",
+   "tested": "2026-12-24",
+   "status": "FAIL",
    "rationale": "The live watcher's rule (core/ops/intraday_watch.py): F&O stocks with a fresh 20-day breakout on volume form the day's pool; a 5-minute bar above VWAP and the pivot on 1.3x volume arms them; the ST-RSI-R1-BB-v2 conditions trigger a debit spread capped at Rs 5,000.",
    "test": "Confirmation round, cells long and short. Gate R1-R7: PF > 1 and Sharpe > 0.5; both halves; 2x costs; same-session timing placebo p95; beats Alpha 50; DSR > 0.95 at N 446; locked holdout 2025-01..2026-12-17. Real Breeze 1-minute option prices, bid-ask calibrated from 5 live sessions.",
-   "result": "Not run yet. Runner built 2026-12-21 (research/intraday_funnel/run.py); waits for the spread calibration (ready Thu 2026-12-24 after 13:00 IST).",
-   "why": "",
-   "metrics": {},
+   "result": "Discovery 2019-03..2024-12 FAIL in both cells, R1-R6 all fail: long n 811 PF 0.08 mean -0.351 R; short n 324 PF 0.27 mean -0.231 R. Real signals worse than the same-session timing placebo (long -0.351 vs placebo mean -0.318, p95 -0.252; short -0.231 vs -0.204, p95 -0.171). Holdout deliberately not run (verdict fixed by discovery; kept unread).",
+   "why": "Costs, and no timing value. At print prices before bid-ask and charges the spreads average about +0.10 R, but random entries gain the same; the calibrated half-spreads (ITM bucket p75 14.8%) turn that into -0.25 to -0.35 R. Stock futures on the same signals PF 1.06 / 1.10 before slippage only.",
+   "metrics": {
+    "long_n": 811,
+    "long_pf": 0.08,
+    "long_mean_R": -0.351,
+    "short_n": 324,
+    "short_pf": 0.27,
+    "short_mean_R": -0.231
+   },
    "docs": [
+    "docs/INTRADAY_FUNNEL_RESULTS_2026-12-24.md",
     "docs/INTRADAY_FUNNEL_PREREG_2026-12-18.md",
     "docs/INTRADAY_FUNNEL_DATA_CHECK_2026-12-18.md",
     "docs/INTRADAY_FUNNEL_WORKED_DAYS_2026-12-18.md"
@@ -21,8 +29,8 @@
    "pnl_unit": "inr",
    "trades_note": "One debit spread per trade at that day's lot size; net rupees after half the calibrated bid-ask on every fill and 2026 charges.",
    "verification": {
-    "status": "not_attempted",
-    "detail": "Not run yet; the runner has unit tests on synthetic fixtures only."
+    "status": "saved_at_run",
+    "detail": "research/intraday_funnel/run.py discovery, 2026-12-24 15:06 IST; calibration ea71430 committed before the run."
    }
   },
   {
