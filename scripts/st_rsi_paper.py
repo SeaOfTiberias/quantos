@@ -18,6 +18,7 @@ import json
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -52,7 +53,13 @@ def main(argv=None) -> int:
     from agent.main import load_config
     from core.brokers import get_broker
     broker = get_broker(load_config("agent/config.yaml"))
-    if not broker.connect():
+    try:
+        ok = broker.connect()
+    except Exception as e:                                                 # noqa: BLE001
+        note_down(DIR, now, f"broker connect raised {type(e).__name__}: {str(e)[:120]}")
+        raise
+    if not ok:
+        note_down(DIR, now, "broker connect failed (Fyers token)")
         print("broker connect() failed: refresh the Fyers token", file=sys.stderr)
         return 1
     msgs, rc = {}, 0
@@ -64,10 +71,55 @@ def main(argv=None) -> int:
         except Exception as e:                                             # noqa: BLE001
             msgs[name] = f"ERROR {type(e).__name__}: {str(e)[:160]}"
             rc = 1
+    w = close_down(DIR, now, msgs)
     LATEST.write_text(json.dumps(dict(run=now.isoformat(), messages=msgs, ok=rc == 0), default=str), encoding="utf-8")
+    if w:
+        print(f"{now:%H:%M} down window closed: {w['from']}-{w['to']} ({w['minutes']} min), caught up on the missed bars")
     for k, v in msgs.items():
         print(f"{now:%H:%M} [{k}] {v}")
     return rc
+
+
+# ─── down windows (user, 2026-12-24) ──────────────────────────────────────────
+# A run that cannot reach the broker opens a window (down_open.json); the next run that gets through closes it into
+# down_windows.jsonl with what the catch-up found. Each book's decide() walks every bar after its state's last_bar,
+# so a signal that formed while the job was down is logged as missed on that run (missed.jsonl / f_missed.jsonl).
+# A window still open from an earlier day is closed at that day's 15:30 with caught_up false.
+
+def note_down(dirp: Path, now: datetime, reason: str) -> None:
+    p = dirp / "down_open.json"
+    if p.exists():
+        w = json.loads(p.read_text(encoding="utf-8"))
+        if w["date"] == now.date().isoformat():
+            w["last_fail"], w["fails"] = now.strftime("%H:%M:%S"), w.get("fails", 1) + 1
+            p.write_text(json.dumps(w), encoding="utf-8")
+            return
+        _append_window(dirp, w, "15:30:00", None)
+    p.write_text(json.dumps(dict(date=now.date().isoformat(), **{"from": now.strftime("%H:%M:%S")},
+                                 last_fail=now.strftime("%H:%M:%S"), fails=1, reason=reason)), encoding="utf-8")
+
+
+def close_down(dirp: Path, now: datetime, msgs: dict) -> Optional[dict]:
+    p = dirp / "down_open.json"
+    if not p.exists():
+        return None
+    w = json.loads(p.read_text(encoding="utf-8"))
+    if w["date"] != now.date().isoformat():
+        rec = _append_window(dirp, w, "15:30:00", None)
+    else:
+        rec = _append_window(dirp, w, now.strftime("%H:%M:%S"), msgs)
+    p.unlink()
+    return rec
+
+
+def _append_window(dirp: Path, w: dict, to: str, msgs: Optional[dict]) -> dict:
+    t = lambda s: datetime.strptime(s, "%H:%M:%S")                          # noqa: E731
+    rec = dict(date=w["date"], **{"from": w["from"], "to": to}, minutes=round((t(to) - t(w["from"])).total_seconds() / 60, 1),
+               fails=w.get("fails", 1), reason=w.get("reason"), caught_up=msgs is not None,
+               after=msgs or {})
+    with open(dirp / "down_windows.jsonl", "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, default=str) + "\n")
+    return rec
 
 
 def log_missed(name: str, rec: dict) -> None:
